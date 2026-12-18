@@ -1,0 +1,443 @@
+{
+ "v": 3,
+ "createdOnFiles": {
+  "v": 1,
+  "at": "2026-12-18T10:28:29Z"
+ },
+ "title": "이음ON UI·UX",
+ "launch": {
+  "view": "canvas"
+ },
+ "pages": [],
+ "boards": {
+  "Main.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 375,
+   "h": 780,
+   "title": "U1 전화 걸기",
+   "radius": 40,
+   "is_interactive": true
+  },
+  "u1-2.dc.html": {
+   "x": 455,
+   "y": 0,
+   "w": 375,
+   "h": 780,
+   "title": "U1 하던 부탁이 있을 때",
+   "radius": 40,
+   "is_interactive": true
+  },
+  "u1-3.dc.html": {
+   "x": 910,
+   "y": 0,
+   "w": 375,
+   "h": 780,
+   "title": "U1 설정",
+   "radius": 40,
+   "is_interactive": true
+  },
+  "u2-1.dc.html": {
+   "x": 0,
+   "y": 1140,
+   "w": 375,
+   "h": 780,
+   "title": "U2 첫마디",
+   "radius": 40,
+   "is_interactive": true
+  },
+  "u2-2.dc.html": {
+   "x": 455,
+   "y": 1140,
+   "w": 375,
+   "h": 780,
+   "title": "U2 듣는 중",
+   "radius": 40,
+   "is_interactive": true
+  },
+  "u2-3.dc.html": {
+   "x": 910,
+   "y": 1140,
+   "w": 375,
+   "h": 780,
+   "title": "U2 되묻기",
+   "radius": 40,
+   "is_interactive": true
+  },
+  "u2-4.dc.html": {
+   "x": 1365,
+   "y": 1140,
+   "w": 375,
+   "h": 780,
+   "title": "U2 못 알아들었을 때",
+   "radius": 40,
+   "is_interactive": true
+  },
+  "u2-5.dc.html": {
+   "x": 1820,
+   "y": 1140,
+   "w": 375,
+   "h": 780,
+   "title": "U2 눌러서 고르기",
+   "radius": 40,
+   "is_interactive": true
+  },
+  "u2-6.dc.html": {
+   "x": 2275,
+   "y": 1140,
+   "w": 375,
+   "h": 780,
+   "title": "U2 글로 적기",
+   "radius": 40,
+   "is_interactive": true
+  },
+  "u2-7.dc.html": {
+   "x": 2730,
+   "y": 1140,
+   "w": 375,
+   "h": 780,
+   "title": "U2 정리하는 중",
+   "radius": 40,
+   "is_interactive": true
+  },
+  "u3-1.dc.html": {
+   "x": 0,
+   "y": 2280,
+   "w": 375,
+   "h": 780,
+   "title": "U3 부탁 확인",
+   "radius": 40,
+   "is_interactive": true
+  },
+  "u3-2.dc.html": {
+   "x": 455,
+   "y": 2280,
+   "w": 375,
+   "h": 780,
+   "title": "U3 고칠 곳 고르기",
+   "radius": 40,
+   "is_interactive": true
+  },
+  "u4-1.dc.html": {
+   "x": 0,
+   "y": 3420,
+   "w": 375,
+   "h": 780,
+   "title": "U4 어디로 연결할까요",
+   "radius": 40,
+   "is_interactive": true
+  },
+  "u4-2.dc.html": {
+   "x": 455,
+   "y": 3420,
+   "w": 375,
+   "h": 780,
+   "title": "U4 가까운 기관 안내",
+   "radius": 40,
+   "is_interactive": true
+  },
+  "u4-3.dc.html": {
+   "x": 910,
+   "y": 3420,
+   "w": 375,
+   "h": 780,
+   "title": "U4 도움자 찾는 중",
+   "radius": 40,
+   "is_interactive": true
+  },
+  "u4-4.dc.html": {
+   "x": 1365,
+   "y": 3420,
+   "w": 375,
+   "h": 780,
+   "title": "U4 도움자를 못 찾았을 때",
+   "radius": 40,
+   "is_interactive": true
+  },
+  "u5-1.dc.html": {
+   "x": 0,
+   "y": 4560,
+   "w": 375,
+   "h": 780,
+   "title": "U5 다른 곳에서 도와드려요",
+   "radius": 40,
+   "is_interactive": true
+  },
+  "u5-2.dc.html": {
+   "x": 455,
+   "y": 4560,
+   "w": 375,
+   "h": 780,
+   "title": "U5 긴급 안내",
+   "radius": 40,
+   "is_interactive": true
+  },
+  "u6-1.dc.html": {
+   "x": 0,
+   "y": 5700,
+   "w": 375,
+   "h": 780,
+   "title": "U6 약속이 잡혔어요",
+   "radius": 40,
+   "is_interactive": true
+  },
+  "u6-2.dc.html": {
+   "x": 455,
+   "y": 5700,
+   "w": 375,
+   "h": 780,
+   "title": "U6 담당자가 확인하는 중",
+   "radius": 40,
+   "is_interactive": true
+  },
+  "u6-3.dc.html": {
+   "x": 910,
+   "y": 5700,
+   "w": 375,
+   "h": 780,
+   "title": "U6 만났어요",
+   "radius": 40,
+   "is_interactive": true
+  },
+  "u6-4.dc.html": {
+   "x": 1365,
+   "y": 5700,
+   "w": 375,
+   "h": 780,
+   "title": "U6 도움받는 중",
+   "radius": 40,
+   "is_interactive": true
+  },
+  "u6-5.dc.html": {
+   "x": 1820,
+   "y": 5700,
+   "w": 375,
+   "h": 780,
+   "title": "U6 마친 뒤 묻기",
+   "radius": 40,
+   "is_interactive": true
+  },
+  "u6-6.dc.html": {
+   "x": 2275,
+   "y": 5700,
+   "w": 375,
+   "h": 780,
+   "title": "U6 멈췄을 때",
+   "radius": 40,
+   "is_interactive": true
+  },
+  "u6-7.dc.html": {
+   "x": 2730,
+   "y": 5700,
+   "w": 375,
+   "h": 780,
+   "title": "U6 또 부탁하기",
+   "radius": 40,
+   "is_interactive": true
+  },
+  "h1-1.dc.html": {
+   "x": 0,
+   "y": 6840,
+   "w": 375,
+   "h": 780,
+   "title": "H1 도움자 홈",
+   "radius": 40,
+   "is_interactive": true
+  },
+  "h2-1.dc.html": {
+   "x": 455,
+   "y": 6840,
+   "w": 375,
+   "h": 780,
+   "title": "H2 도움 진행",
+   "radius": 40,
+   "is_interactive": true
+  },
+  "h2-2.dc.html": {
+   "x": 910,
+   "y": 6840,
+   "w": 375,
+   "h": 780,
+   "title": "H2 마침 확인",
+   "radius": 40,
+   "is_interactive": true
+  },
+  "a1-1.dc.html": {
+   "x": 0,
+   "y": 7980,
+   "w": 1280,
+   "h": 800,
+   "title": "A1 운영자"
+  }
+ },
+ "order": [
+  "Main.dc.html",
+  "u1-2.dc.html",
+  "u1-3.dc.html",
+  "u2-1.dc.html",
+  "u2-2.dc.html",
+  "u2-3.dc.html",
+  "u2-4.dc.html",
+  "u2-5.dc.html",
+  "u2-6.dc.html",
+  "u2-7.dc.html",
+  "u3-1.dc.html",
+  "u3-2.dc.html",
+  "u4-1.dc.html",
+  "u4-2.dc.html",
+  "u4-3.dc.html",
+  "u4-4.dc.html",
+  "u5-1.dc.html",
+  "u5-2.dc.html",
+  "u6-1.dc.html",
+  "u6-2.dc.html",
+  "u6-3.dc.html",
+  "u6-4.dc.html",
+  "u6-5.dc.html",
+  "u6-6.dc.html",
+  "u6-7.dc.html",
+  "h1-1.dc.html",
+  "h2-1.dc.html",
+  "h2-2.dc.html",
+  "a1-1.dc.html"
+ ],
+ "notes": {
+  "t1": {
+   "kind": "title1",
+   "x": 0,
+   "y": -260,
+   "text": "1. 전화 걸기",
+   "maxW": 1285
+  },
+  "m1": {
+   "x": -520,
+   "y": 0,
+   "w": 440,
+   "text": "PRD U1 · RQ-1\n첫 화면의 결정은 '전화 걸기' 하나예요. 큰 마이크 버튼 대신 전화를 거는 것으로 시작해요.\n하던 부탁이 있으면 맨 위에 보여 주고 이어 갈 수 있어요.\n설정은 첫 화면 오른쪽 위에만 있어요. 통화 중에는 '전화 끊기', 약속 뒤에는 '멈추기'로 나오고 따로 메뉴를 두지 않아요.",
+   "size": 24,
+   "fill": "blue"
+  },
+  "t2": {
+   "kind": "title1",
+   "x": 0,
+   "y": 880,
+   "text": "2. 이야기하기",
+   "maxW": 3105
+  },
+  "m2": {
+   "x": -520,
+   "y": 1140,
+   "w": 440,
+   "text": "PRD U2 · RQ-1~5\n이음ON이 먼저 말을 걸고, 예시 세 줄은 눌러도 돼요.\n말은 본인이 '다 말했어요'로 끝내요.\n못 알아들으면: 다시 말하기 → 눌러서 고르기 → 글로 적기.\n빠진 것은 한 번에 하나만 되물어요.",
+   "size": 24,
+   "fill": "blue"
+  },
+  "t3": {
+   "kind": "title1",
+   "x": 0,
+   "y": 2020,
+   "text": "3. 부탁 확인",
+   "maxW": 830
+  },
+  "m3": {
+   "x": -520,
+   "y": 2280,
+   "w": 440,
+   "text": "PRD U3 · RQ-4, RQ-6\n언제·어디서·무엇을 한 문장으로 읽어 주고 '네'를 눌러야 접수돼요.\n'아직 신청 전'이라고 알려 주고, '아니요'를 누르면 고칠 곳 하나만 골라요.",
+   "size": 24,
+   "fill": "blue"
+  },
+  "t4": {
+   "kind": "title1",
+   "x": 0,
+   "y": 3160,
+   "text": "4. 갈 곳 안내",
+   "maxW": 1740
+  },
+  "m4": {
+   "x": -520,
+   "y": 3420,
+   "w": 440,
+   "text": "PRD U4 · RT-1~6\n공식 서비스 → 가까운 기관 → 도움자 순서로 세 줄.\n기관은 한 곳씩, 지도보다 '걸어서 5분'과 전화 버튼을 먼저 보여 줘요.\n도움자를 못 찾으면 솔직히 알리고 기관을 안내해요.\n낮음 등급과 기타 유형에는 '도움자' 줄이 없어요.",
+   "size": 24,
+   "fill": "blue"
+  },
+  "t5": {
+   "kind": "title1",
+   "x": 0,
+   "y": 4300,
+   "text": "5. 안전하게 막기",
+   "maxW": 830
+  },
+  "m5": {
+   "x": -520,
+   "y": 4560,
+   "w": 440,
+   "text": "PRD U5 · SF-1~3\n막을 때는 '안 됩니다' 대신 갈 곳과 전화 버튼을 보여 줘요.\n긴급은 설명보다 전화 버튼이 먼저예요. 확인 화면을 기다리지 않고 바로 떠요.",
+   "size": 24,
+   "fill": "blue"
+  },
+  "t6": {
+   "kind": "title1",
+   "x": 0,
+   "y": 5440,
+   "text": "6. 만나고 마치기",
+   "maxW": 3105
+  },
+  "m6": {
+   "x": -520,
+   "y": 5700,
+   "w": 440,
+   "text": "PRD U6 · SF-4~6, DN-2~4\n단계 막대보다 한 문장이 먼저예요.\n도움이 이어지는 동안 '멈추기'가 늘 같은 자리에 있어요.\n만남과 마침은 위치 없이 버튼으로, 양쪽이 다 눌러야 끝나요.\n별점 대신 두 가지로만 물어요.",
+   "size": 24,
+   "fill": "blue"
+  },
+  "t7": {
+   "kind": "title1",
+   "x": 0,
+   "y": 6580,
+   "text": "도움자 화면",
+   "maxW": 1285
+  },
+  "m7": {
+   "x": -520,
+   "y": 6840,
+   "w": 440,
+   "text": "PRD H1·H2 · DN-1, RT-5, RT-8\n수락 전에는 요청자 이름과 주소가 보이지 않아요.\n추천한 까닭을 한 줄로 보여 줘요.\n해도 되는 일과 안 되는 일을 만나기 전에 다시 보여 줘요.\n아래 탭 3개(부탁, 내 약속, 설정)로 오가요.",
+   "size": 24,
+   "fill": "blue"
+  },
+  "t8": {
+   "kind": "title1",
+   "x": 0,
+   "y": 7720,
+   "text": "운영자 화면",
+   "maxW": 1280
+  },
+  "m8": {
+   "x": -520,
+   "y": 7980,
+   "w": 440,
+   "text": "PRD A1 · OP-1, OP-2, SF-4\n긴급 → 높음 → 연결 안 됨 순서의 할 일 목록.\n판정 근거(걸린 규칙, AI 의견)를 보고 승인하거나 차단해요.\n왼쪽 옆 메뉴로 할 일·도움자·기록·설정을 오가요.",
+   "size": 24,
+   "fill": "blue"
+  },
+  "diff": {
+   "x": 1445,
+   "y": 0,
+   "w": 560,
+   "size": 24,
+   "fill": "orange",
+   "text": "PRD와 다르게 그린 곳 (11-2안 기준)\n· U1: 큰 마이크 버튼 → 전화 걸기\n· U1의 예시 3개 → 통화 첫 화면으로 옮김\n· U3: 맞아요/고칠래요 → 네/아니요, 고칠 곳은 다음 화면\n· U4: 지도는 기관 한 곳을 볼 때만\n· 글자 18px·버튼 56px → 자막 35px·버튼 70px\n· 화면 문구: 과제카드·매칭·체크인 같은 말은 쓰지 않음"
+  }
+ },
+ "designSystems": [
+  {
+   "title": "이음ON 디자인 시스템",
+   "namespace": "ieumon",
+   "artifact": "https://claude.ai/artifact/J1ndNu65pRrqCEqofHBNfj",
+   "version": "1797588054-5de6",
+   "copiedAt": "2026-12-18T10:28:29Z"
+  }
+ ]
+}
