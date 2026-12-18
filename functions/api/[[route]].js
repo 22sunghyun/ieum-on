@@ -14,7 +14,7 @@ import publicDataSource from '../../ieum_final/publicDataSource.js';
 import { rankHelpers, MatchNotAllowedError } from '../../03_개발/matching/rankHelpers.ts';
 
 const { evaluateSafety, redactPII, checkSubmission } = safetyModule;
-const { analyzeWithAI, explainSimplyWithAI } = aiModule;
+const { analyzeWithAI, explainSimplyWithAI, classifyTopicWithAI } = aiModule;
 const { runDialogTurn } = dialogModule;
 const { CLOSED_STATE, normalizeRoute, buildClosure } = closureModule;
 const publicData = publicDataCoreModule.createPublicData(publicDataSource.places, publicDataSource.welfare);
@@ -309,6 +309,7 @@ route('POST', 'dialog', async ctx => {
       {
         defaultVenueId: venueId,
         isWelfareText: t => publicData.matchWelfareServices(t, 1).length > 0,
+        classifyTopic: t => classifyTopicWithAI(t),
         venueName: id => (facilities.find(f => f.id === id) || {}).name,
         makeCard: async s => {
           const aiResult = await analyzeWithAI(
@@ -325,9 +326,11 @@ route('POST', 'dialog', async ctx => {
       result.serviceIds = publicData.matchWelfareServices([...history, safety.redactedText].join(' '));
     }
     await writeLog(ctx.store, role, 'dialog_turn', null, `kind=${result.kind}, stage=${result.stage || '-'}`);
+    // 못 알아듣고 화면 선택으로 넘긴 경우: 문장은 남기지 않고 막힌 단계만 기록한다(운영자 접수 연결 전 임시).
+    if (result.kind === 'fallback' && result.unmatched) await writeLog(ctx.store, role, 'dialog_unmatched', null, `stage=${result.stage || '-'}`);
     return json(result);
   } catch (err) {
-    return json({ error: '대화를 처리하지 못했어요.', kind: 'fallback', say: '죄송해요, 잠시 문제가 생겼어요. 화면에서 눌러서 골라 주세요.' }, 500);
+    return json({ error: '대화를 처리하지 못했어요.', kind: 'fallback', say: '죄송해요, 잠시 문제가 생겼어요. 화면에서 눌러서 골라 주세요. 직접 물어보고 싶으시면 보건복지상담센터 129번에 전화하셔도 돼요.', help: { name: '보건복지상담센터', tel: '129' } }, 500);
   }
 });
 
