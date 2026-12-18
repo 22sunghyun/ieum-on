@@ -168,8 +168,9 @@ async function consult(state, utterance, env, needs) {
     { role: 'system', content: policy + '\n목적과 문제 코드 ' + JSON.stringify(needs) },
     { role: 'user', content: JSON.stringify({ state, utterance }) },
   ];
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 15000);
   try {
-    const signal = AbortSignal.timeout(15000);
     for (let i = 0; i < 3; i++) {
       const available = tools.filter(
         (t) =>
@@ -179,7 +180,7 @@ async function consult(state, utterance, env, needs) {
       const res = await fetch('https://openrouter.ai/api/v1/chat/completions', {
         method: 'POST',
         redirect: 'error',
-        signal,
+        signal: controller.signal,
         headers: {
           'Content-Type': 'application/json',
           Authorization: 'Bearer ' + env.OPENROUTER_API_KEY,
@@ -242,7 +243,9 @@ async function consult(state, utterance, env, needs) {
     }
     return fallback('limit');
   } catch (e) {
-    return fallback(e.name === 'TimeoutError' ? 'timeout' : 'unavailable_or_invalid');
+    return fallback(controller.signal.aborted ? 'timeout' : 'unavailable_or_invalid');
+  } finally {
+    clearTimeout(timer);
   }
 }
 module.exports = { consult };

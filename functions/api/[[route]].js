@@ -275,16 +275,21 @@ route('POST', 'personal-key', async ({ request, url }) => {
   if (!personalAccess(request, url)) return json({ error: '브랜치 미리보기에서만 연결할 수 있어요.' }, 403);
   const key = personalKey(request);
   if (!key) return json({ error: 'OpenRouter 키 형식을 확인해 주세요.' }, 400);
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 8000);
   try {
     const result = await fetch('https://openrouter.ai/api/v1/key', {
-      headers: { Authorization: 'Bearer ' + key },
-      redirect: 'error', signal: AbortSignal.timeout(8000), cache: 'no-store'
+      headers: { Authorization: 'Bearer ' + key, 'Cache-Control': 'no-store' },
+      redirect: 'error', signal: controller.signal
     });
     if (result.status === 401 || result.status === 403)
       return json({ error: '키 인증에 실패했어요. 키가 유효한지 확인해 주세요.' }, 401);
-    if (result.ok && (await result.json())?.data) return json({ ok: true });
+    if (!result.ok) return json({ error: 'OpenRouter에서 키 확인을 거절했어요.', status: result.status }, 502);
+    if ((await result.json())?.data) return json({ ok: true });
   } catch {
     // Do not echo provider responses, request headers, or exceptions.
+  } finally {
+    clearTimeout(timer);
   }
   return json({ error: '지금은 OpenRouter에 연결할 수 없어요. 잠시 후 다시 시도해 주세요.' }, 502);
 });
@@ -680,7 +685,7 @@ export async function onRequest({ request, env, params }) {
   if (!hit) return json({ error: '없는 API 주소예요.' }, 404);
 
   let aiEnv = env;
-  if (url.pathname === '/api/dialog' && request.headers.has('authorization') && url.origin === personalOrigin) {
+  if (segs.length === 1 && segs[0] === 'dialog' && request.headers.has('authorization') && url.origin === personalOrigin) {
     if (!personalAccess(request, url)) return json({ error: '잘못된 요청 출처입니다.' }, 403);
     const key = personalKey(request);
     if (!key) return json({ error: '개인 키를 확인해 주세요.' }, 400);
