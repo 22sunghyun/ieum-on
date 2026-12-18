@@ -4,9 +4,11 @@
 
 | 폴더 | 데이터셋 | 포털 |
 |---|---|---|
-| `senior-center/` | 전국마을회관및경로당표준데이터 | https://www.data.go.kr/data/15114136/standard.do |
+| `senior-center/` | 전국마을회관및경로당표준데이터(팀원이 받아온 전체본으로 교체) | https://www.data.go.kr/data/15114136/standard.do |
 | `library/` | 전국도서관표준데이터 | https://www.data.go.kr/data/15013109/standard.do |
 | `community-center/` | 행정안전부_읍면동 하부행정기관 현황 | https://www.data.go.kr/data/15059715/fileData.do |
+| `social-welfare-facility/` | 보건복지부_사회복지시설 정보(동작구만 추출) | https://www.data.go.kr/data/15160109/fileData.do |
+| `welfare-central/` | 한국사회보장정보원_복지서비스정보(중앙부처, 전국 공통) | https://www.data.go.kr/data/15083323/fileData.do |
 
 - 원본 파일은 Git에 올라가지 않습니다(`.gitignore`). 정제 결과(`data/processed/`)만 올라갑니다.
 - 문자 인코딩은 UTF-8과 EUC-KR(CP949)을 자동으로 구분합니다.
