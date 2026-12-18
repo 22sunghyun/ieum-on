@@ -44,6 +44,7 @@ button,textarea,a{font:inherit;color:inherit;letter-spacing:inherit}
 .eo-note{margin:0;display:block;font-size:16px;line-height:1.4;color:var(--ink-muted);text-align:center}
 .eo-btn{box-sizing:border-box;flex:1 0 0;display:flex;align-items:center;justify-content:center;gap:var(--gap-sm);height:var(--size-button);padding:0 var(--pad-card);border:0;border-radius:var(--radius-pill);background:var(--brand);color:var(--on-brand);font:inherit;font-size:22px;font-weight:700;letter-spacing:inherit;text-decoration:none;white-space:nowrap;cursor:pointer}
 .eo-btn svg{width:30px;height:30px;flex:0 0 auto}
+.eo-ring{display:inline-flex;flex:0 0 auto;transform:rotate(-135deg)}
 .eo-btn--call{flex:0 0 auto;width:100%;height:96px;border-radius:48px;font-size:34px;gap:14px}
 .eo-btn--call svg{width:44px;height:44px}
 .eo-btn--soft{background:var(--brand-soft);color:var(--ink)}
@@ -87,6 +88,7 @@ button,textarea,a{font:inherit;color:inherit;letter-spacing:inherit}
 .eo-label{display:block;margin:0 0 var(--gap-xs);font-size:20px;line-height:1.2;font-weight:700;color:var(--ink)}
 .eo-field{box-sizing:border-box;display:block;width:100%;min-height:var(--size-row);padding:var(--pad-card);border:var(--size-line) solid var(--ink-muted);border-radius:var(--radius-card);background:var(--bg);color:var(--ink);font:inherit;font-size:25px;line-height:1.3;font-weight:600;letter-spacing:-0.03em;resize:none}
 .eo-field::placeholder{color:var(--ink-muted)}
+.eo-field:focus,.eo-field:focus-visible{outline:none;border-color:var(--brand)}
 .eo-topbtn{box-sizing:border-box;flex:0 0 auto;align-self:flex-start;display:inline-flex;align-items:center;gap:var(--gap-step);height:var(--size-nav);padding:0 18px 0 var(--gap-md);border:0;border-radius:var(--radius-card);background:var(--brand-soft);color:var(--ink);font:inherit;font-size:20px;font-weight:700;letter-spacing:inherit;text-decoration:none;white-space:nowrap;cursor:pointer}
 .eo-topbtn--end{align-self:flex-end;margin-left:auto}
 .eo-topbtn svg{width:26px;height:26px;flex:0 0 auto}
@@ -185,6 +187,8 @@ function icon(id, size=30, extra=''){
   const sw = extra || '2';
   return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[id]||''}</svg>`;
 }
+// 걸기용 수화기: 끊기 아이콘을 아이폰 통화 앱처럼 왼쪽 아래로 기울인다
+function callIcon(size=30){ return `<span class="eo-ring">${icon('phone', size)}</span>`; }
 function avatar(which, size){
   const src = which === 'helper' ? '02_디자인/디자인_시스템/assets/helper.png' : '02_디자인/디자인_시스템/assets/ai-helper.png';
   const alt = which === 'helper' ? '도움자' : '이음ON AI 도우미';
@@ -273,7 +277,7 @@ function stopVoice() {
 }
 function startVoice(onDone) {
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-  if (!SR) { toast('이 브라우저에서는 마이크를 쓸 수 없어요. 눌러서 고르기나 글로 적기를 이용해 주세요.'); return; }
+  if (!SR) { toast('이 브라우저에서는 마이크를 쓸 수 없어요. 글로 적기를 이용해 주세요.'); return; }
   stopVoice();
   recognizer = new SR();
   recognizer.lang = 'ko-KR'; recognizer.interimResults = false; recognizer.continuous = false;
@@ -562,6 +566,7 @@ async function talkTurn(utterance) {
   if (talkMode) return timeTurn(utterance);
   const tok = talkToken;
   talkUtterances.push(utterance.slice(0, 180));
+  if (state.screen === 'talk') render(); // 첫 말을 하면 예시 안내를 걷고 '나' 줄을 보여 준다
   setTalk({ heard: utterance, talkStatus: 'thinking', yesno: false });
   let data;
   try {
@@ -583,7 +588,7 @@ async function talkTurn(utterance) {
     setTalk({ say: data.say, talkStatus: 'speaking' });
     await speak(data.say);
     if (tok !== talkToken) return;
-    go('choicePick');
+    setTalk({ typing: true, yesno: false }); render(); const tb = $('#talkBox'); if (tb) tb.focus();
     return;
   }
   // 한 턴: 답 + 제안. 못 알아들어도 끊지 않고, 두 번째부터 '네 / 아니요' 버튼을 보여 준다.
@@ -707,7 +712,7 @@ function screenIncoming() {
     <div style="display:grid;place-items:center;margin:auto 0 20px">${avatar('ai','lg')}</div>
     <h3 class="eo-title">이음ON</h3>
     <p class="eo-body">${empty ? '동행자 소식을 전해 드리려고 전화했어요' : '동행자가 구해져서 전화했어요'}</p>
-    <a class="eo-btn eo-btn--call" data-act="answerCall" href="#">${icon('phone')}전화 받기</a>
+    <a class="eo-btn eo-btn--call" data-act="answerCall" href="#">${callIcon()}전화 받기</a>
     <a class="eo-btn eo-btn--soft" data-act="laterCall" href="#" style="flex:none">나중에 받을게요</a>
     <small class="eo-note" style="margin-bottom:auto">AI가 거는 전화예요</small>
   </div>`;
@@ -719,7 +724,7 @@ function screenNoHelper() {
     ${speakerAI()}
     ${subtitle('아직 동행자를<br>구하지 못했어요.')}
     ${v ? `<div class="eo-card"><h4>${escapeHtml(v.name)}</h4><p>먼저 문의해 보실 수 있어요.</p>${c ? `<small>${c.hint ? escapeHtml(c.name) + ' ' : ''}전화 ${escapeHtml(c.phone)} · ${sourceNote(v)}</small>` : ''}</div>` : ''}
-    ${c ? `<a class="eo-btn" href="tel:${escapeHtml(c.phone)}">${icon('phone')}${escapeHtml(c.name)}에 전화하기</a>` : ''}
+    ${c ? `<a class="eo-btn" href="tel:${escapeHtml(c.phone)}">${callIcon()}${escapeHtml(c.name)}에 전화하기</a>` : ''}
     ${hangupBtn()}
   </div>`;
 }
@@ -732,11 +737,14 @@ function screenSeeking() {
     ${hangupBtn()}
   </div>`;
 }
+const TALK_EXAMPLES = ['무릎이 아파서 병원에 같이 갈 사람이 필요해요', '휴대폰 본인인증이 안 돼요', '기초연금 신청 방법이 궁금해요', '적적해서 이야기 나눌 사람이 있었으면 해요'];
 function screenTalk() {
+  const talkIntro = !talkMode && talkUtterances.length === 0 && !state.heard;
   return `<div class="eo-screen">
     ${speakerAI('이음ON AI 도우미')}
     <h3 id="talkSay" class="eo-subtitle" style="font-size:27px" aria-live="polite">${escapeHtml(state.say)}</h3>
-    ${speakerMe()}
+    ${talkIntro ? `<p class="eo-body-sm" style="margin-top:8px;font-weight:700;color:var(--ink)">이렇게 말씀하셔도 돼요</p>
+    <ul class="eo-body" style="margin:0;padding-left:22px;display:grid;gap:8px">${TALK_EXAMPLES.map(t => `<li>${escapeHtml(t)}</li>`).join('')}</ul>` : speakerMe()}
     <h3 id="talkHeard" class="eo-subtitle eo-subtitle--me" style="font-size:25px;color:var(--ink-muted);min-height:36px">${escapeHtml(state.heard)}</h3>
     ${state.yesno ? `<div class="eo-btn-row"><button type="button" class="eo-btn eo-btn--soft" data-act="talkNo">아니요</button><button type="button" class="eo-btn" data-act="talkYes">네</button></div>` : ''}
     ${state.typing ? `<textarea id="talkBox" class="eo-field" rows="2" maxlength="180" placeholder="여기에 적어 주세요"></textarea>
@@ -747,7 +755,6 @@ function screenTalk() {
     <div class="eo-push" id="talkStatus">${talkStatusHtml()}</div>
     ${state.typing ? '' : `<div class="eo-btn-row">
       <button type="button" class="eo-btn eo-btn--soft" data-act="talkType">글로 답하기</button>
-      <button type="button" class="eo-btn eo-btn--soft" data-act="choicePick">눌러서 고르기</button>
     </div>`}
     ${hangupBtn()}
   </div>`;
@@ -780,7 +787,7 @@ function screenMain() {
     <div style="display:grid;place-items:center;margin:auto 0 20px">${avatar('ai','lg')}</div>
     <h3 class="eo-title">이음ON</h3>
     <p class="eo-body">전화하시면 도와드릴게요</p>
-    <a class="eo-btn eo-btn--call" data-act="call" href="#">${icon('phone')}전화 걸기</a>
+    <a class="eo-btn eo-btn--call" data-act="call" href="#">${callIcon()}전화 걸기</a>
     <small class="eo-note" style="margin-bottom:auto">AI가 받는 전화예요</small>
   </div>`;
 }
@@ -841,20 +848,8 @@ function screenMishear() {
     <p class="eo-body">전화기를 가까이 하시고 천천히 말씀하시면 더 잘 들려요.</p>
     <div class="eo-btn-row">
       <button type="button" class="eo-btn eo-btn--soft" data-act="retryVoice">다시 말하기</button>
-      <a class="eo-btn" data-act="choicePick" href="#">눌러서 고르기</a>
+      <a class="eo-btn" data-act="textPick" href="#">글로 적기</a>
     </div>
-    ${hangupBtn()}
-  </div>`;
-}
-function screenChoicePick() {
-  return `<div class="eo-screen">
-    ${speakerAI()}
-    ${subtitle('눌러서<br>골라 주세요.')}
-    <div class="eo-rows">
-      ${QUICK_PHRASES.map(q => `<button type="button" class="eo-row" data-act="pickQuick" data-topic="${q.topic}"><b>${escapeHtml(TOPIC_LABELS[q.topic])}</b></button>`).join('')}
-      <button type="button" class="eo-row" data-act="pickQuick" data-topic="phone"><b>${escapeHtml(TOPIC_LABELS.phone)}</b></button>
-    </div>
-    <a class="eo-btn eo-btn--soft" data-act="textPick" href="#">글로 적을게요</a>
     ${hangupBtn()}
   </div>`;
 }
@@ -921,7 +916,7 @@ function screenGuidance(urgent) {
   const title = urgent ? '지금 도움을 요청하세요' : result === '차단' ? '개인 연결을 멈췄어요' : '안내를 확인해 주세요';
   const agency = a => `<div class="eo-card">
     <h4>${escapeHtml(a.name)}</h4><p>${escapeHtml(a.note)}</p>
-    ${/^[0-9-]+$/.test(a.phone) ? `<a class="eo-btn ${urgent?'eo-btn--danger':''}" href="tel:${a.phone}">${icon('phone')}${a.phone} 전화하기</a>` : ''}
+    ${/^[0-9-]+$/.test(a.phone) ? `<a class="eo-btn ${urgent?'eo-btn--danger':''}" href="tel:${a.phone}">${callIcon()}${a.phone} 전화하기</a>` : ''}
     <a class="eo-btn eo-btn--soft" target="_blank" rel="noopener noreferrer" href="${escapeHtml(a.url)}">${a.phone?'공식 안내 보기':'병원·약국 찾기'}</a>
   </div>`;
   return `<div class="eo-screen">
@@ -1022,7 +1017,7 @@ function screenVenueInfo() {
       <small>${(() => { const c = contactOf(v); return c ? (c.hint ? `전화 없음 · 가까운 ${escapeHtml(c.name)} ${escapeHtml(c.phone)}` : `전화 ${escapeHtml(c.phone)}`) : '전화 안내 없음'; })()} · ${sourceNote(v)}</small>
     </div>
     <div class="eo-btn-row">
-      <a class="eo-btn eo-btn--soft" href="tel:${escapeHtml((contactOf(v) || {}).phone || '')}">${icon('phone')}전화하기</a>
+      <a class="eo-btn eo-btn--soft" href="tel:${escapeHtml((contactOf(v) || {}).phone || '')}">${callIcon()}전화하기</a>
       <button type="button" class="eo-btn" data-act="goHereForTopic">여기로 갈게요</button>
     </div>
     <button type="button" class="eo-topbtn eo-push" data-act="voiceAgain" style="align-self:flex-start">${icon('replay',28)}다시 듣기</button>
@@ -1087,7 +1082,7 @@ async function pollMine() {
 function screenClosed() {
   const c = state.closure;
   if (!c) return screenAgain();
-  const tel = c.phone ? `<a class="eo-btn eo-btn--soft" href="tel:${escapeHtml(c.phone)}">${icon('phone')}${escapeHtml(c.phoneFrom || c.name)} 전화하기</a>` : '';
+  const tel = c.phone ? `<a class="eo-btn eo-btn--soft" href="tel:${escapeHtml(c.phone)}">${callIcon()}${escapeHtml(c.phoneFrom || c.name)} 전화하기</a>` : '';
   return `<div class="eo-screen">
     ${speakerAI()}
     ${subtitle(`<b>${escapeHtml(c.name)}</b>에서<br>도와드려요.`)}
@@ -1122,7 +1117,7 @@ function screenNotFound() {
     ${speakerAI()}
     ${subtitle('아직 도와줄 분을<br>못 찾았어요.<br>담당자가<br>전화드릴게요.')}
     ${v ? `<div class="eo-card"><h4>${escapeHtml(v.name)}</h4><p>먼저 가 보셔도 돼요.</p></div>` : ''}
-    <a class="eo-btn" href="tel:${escapeHtml((contactOf(v) || {}).phone || '')}">${icon('phone')}${escapeHtml((contactOf(v) || {}).name || '기관')}에 전화하기</a>
+    <a class="eo-btn" href="tel:${escapeHtml((contactOf(v) || {}).phone || '')}">${callIcon()}${escapeHtml((contactOf(v) || {}).name || '기관')}에 전화하기</a>
     ${hangupBtn()}
   </div>`;
 }
@@ -1155,7 +1150,7 @@ function screenPaired() {
     ${stepsBar(1)}
     <div class="eo-btn-row">
       <button type="button" class="eo-btn eo-btn--stop" data-act="pauseAsk">멈추기</button>
-      <a class="eo-btn" href="tel:${escapeHtml(v?.phone||'')}">${icon('phone')}전화하기</a>
+      <a class="eo-btn" href="tel:${escapeHtml(v?.phone||'')}">${callIcon()}전화하기</a>
     </div>
   </div>`;
 }
@@ -1220,7 +1215,7 @@ function screenAgain() {
   return `<div class="eo-screen eo-screen--center">
     ${speakerAI()}
     ${subtitle('고맙습니다.<br>또 필요하시면<br>전화 주세요.')}
-    <a class="eo-btn eo-push" data-act="greet" href="#">${icon('phone')}또 부탁하기</a>
+    <a class="eo-btn eo-push" data-act="greet" href="#">${callIcon()}또 부탁하기</a>
     <small class="eo-note">AI가 받는 전화예요</small>
   </div>`;
 }
@@ -1429,7 +1424,7 @@ async function crewAction(act,id) {
 // ---- 화면 전체 렌더링 ----
 const SCREENS = {
   closed: screenClosed, main: screenMain, talk: screenTalk, settings: screenSettings, greet: screenGreet, listening: screenListening,
-  mishear: screenMishear, choicePick: screenChoicePick, textPick: screenTextPick, processing: screenProcessing,
+  mishear: screenMishear, textPick: screenTextPick, processing: screenProcessing,
   ask: screenAsk, urgent: screenUrgent, blocked: screenBlocked, confirm: screenConfirm, editPick: screenEditPick,
   editField: screenEditField, connect: screenConnect, venueInfo: screenVenueInfo, finding: screenFinding,
   notFound: screenNotFound, paired: screenPaired, metAsk: screenMetAsk, helping: screenHelping,
@@ -1584,7 +1579,6 @@ document.addEventListener('click', e => {
       break;
     }
     case 'retryVoice': startListeningFlow(); break;
-    case 'choicePick': go('choicePick'); break;
     case 'textPick': go('textPick'); break;
     case 'submitWritten': {
       const box = $('#writeBox');
