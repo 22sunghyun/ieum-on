@@ -603,8 +603,8 @@ function screenSettings() {
     <div style="margin-top:4px;display:grid;gap:12px">
       <button type="button" class="eo-row" data-act="toggleBig"><b>글자 크기</b><span class="meta">${state.bigText?'크게':'보통'}</span></button>
       <button type="button" class="eo-row" data-act="toggleRate"><b>말소리 빠르기</b><span class="meta">${state.rate <= 0.85 ? '천천히' : '보통'}</span></button>
-      <button type="button" class="eo-row" data-act="noop"><b>보호자 연락처</b><span class="meta">딸 김OO</span></button>
-      <button type="button" class="eo-row" data-act="noop"><b>담당자에게 전화</b><span class="meta">평일 9시</span></button>
+      ${isHelper() ? '' : `<button type="button" class="eo-row" data-act="noop"><b>보호자 연락처</b><span class="meta">딸 김OO</span></button>
+      <button type="button" class="eo-row" data-act="noop"><b>담당자에게 전화</b><span class="meta">평일 9시</span></button>`}
       <button type="button" class="eo-row" data-act="switchRole"><b>모드 바꾸기</b><span class="meta">${isUser()?'요청자':(isHelper()?'도움자':'운영자')}</span></button>
     </div>
     <small class="eo-note" style="margin-top:auto">바꾸면 바로 적용해요</small>
