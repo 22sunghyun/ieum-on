@@ -361,6 +361,7 @@ function talkStatusHtml() {
   if (state.typing) return '';
   if (state.talkStatus === 'listening') return listening(false);
   if (state.talkStatus === 'thinking') return listening(true);
+  if (state.talkStatus === 'ready') return `<button type="button" class="eo-btn" data-act="talkVoice">눌러서 말하기</button>`;
   return `<div class="eo-listening eo-listening--wait"><i></i><i></i><i></i><i></i><i></i>말하고 있어요</div>`;
 }
 function paintTalk() {
@@ -375,12 +376,21 @@ function startTalk() {
   go('talk', { say: '', heard: '', typing: false, talkStatus: 'speaking', raw: '', card: null, form: null });
   agentSays('네, 이음ON입니다. 무엇을 도와드릴까요?');
 }
-// AI가 말한 뒤 곧바로 듣는다. 도중에 화면이 바뀌면(토큰 불일치) 조용히 멈춘다.
+function voiceSupported() { return !!(window.SpeechRecognition || window.webkitSpeechRecognition); }
+// 모바일 브라우저는 사용자 탭 직후에만 마이크 시작을 허용하는 경우가 많다.
+// AI 말이 끝난 뒤 자동으로 열면 제스처가 끊겨 거부되므로, 모바일에서는 '눌러서 말하기' 버튼으로 연다.
+function needsTapToTalk() { return navigator.maxTouchPoints > 0 || /Android|iPhone|iPad|iPod/i.test(navigator.userAgent); }
+// AI가 말한 뒤 듣는다(PC) 또는 누르라고 안내한다(모바일). 도중에 화면이 바뀌면(토큰 불일치) 조용히 멈춘다.
 async function agentSays(text) {
   const tok = talkToken;
   setTalk({ say: text, heard: '', talkStatus: 'speaking' });
   await speak(text);
   if (tok !== talkToken) return;
+  if (!voiceSupported()) {
+    toast('이 브라우저에서는 마이크를 쓸 수 없어요. 글로 답해 주세요.');
+    setTalk({ typing: true }); render(); return;
+  }
+  if (needsTapToTalk()) { setTalk({ talkStatus: 'ready', heard: '' }); return; }
   listenPhase(tok);
 }
 async function listenPhase(tok) {
