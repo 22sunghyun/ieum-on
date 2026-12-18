@@ -6,6 +6,7 @@
 |---|---|
 | `claude-team.sh` | 팀 키로 Claude Code·VS Code를 실행하고, 필요한 확장을 설치 |
 | `openrouter-usage/` | VS Code 상태 표시줄에 팀 키 사용량을 보여 주는 작은 확장 |
+| `check-data-go-kr.ts` | 공공데이터포털 인증키로 API 8개를 불러 확인 (`node 도구/check-data-go-kr.ts`). 발급 방법은 `03_개발/publicdata/API_인증키_발급가이드.md` |
 | `../.env.example` | 키를 적는 파일의 예시 |
 
 ## 처음 한 번
