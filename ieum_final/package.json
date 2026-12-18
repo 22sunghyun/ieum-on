@@ -4,7 +4,7 @@
   "private": true,
   "description": "이음ON 규칙·데이터 모듈. API는 functions/api/[[route]].js 한 곳에서 제공한다.",
   "scripts": {
-    "test": "node safety.test.mjs",
+    "test": "node --test publicData.test.js && node safety.test.mjs",
     "build:data": "node scripts/build-public-data.js"
   }
 }
