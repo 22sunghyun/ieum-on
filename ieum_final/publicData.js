@@ -20,13 +20,14 @@ const welfareFile = readJson('welfare.json');
 const PLACES = placesFile ? placesFile.places : [];
 const WELFARE = welfareFile ? welfareFile.services : [];
 
-// 요청 유형 → 복지서비스 검색어 (서비스명·요약에 들어 있는지로 거른다)
-const TOPIC_KEYWORDS = {
-  auth: ['디지털', '스마트', '정보화', '모바일'],
-  phone: ['디지털', '스마트', '정보화', '모바일'],
-  booking: ['디지털', '스마트', '정보화', '예약', '모바일'],
-  companion: ['독거', '고독', '말벗', '안부', '돌봄', '노인'],
-  welfare: ['노인', '어르신', '기초생활', '돌봄', '급여', '생계']
+// 요청 유형 → 안내할 공식서비스 (서비스명으로 CSV에서 찾는다. 이름·연락처·기준일은 CSV 값 그대로).
+// 키워드 검색은 엉뚱한 서비스(청소년 치료비 등)가 올라와서, 어르신 대상 서비스를 직접 골랐다.
+const TOPIC_SERVICES = {
+  auth: ['디지털배움터'],
+  phone: ['디지털배움터'],
+  booking: ['디지털배움터'],
+  companion: ['독거노인·장애인 응급안전안심서비스', '노인맞춤돌봄서비스', '안부살핌 우편서비스 사업'],
+  welfare: ['노인맞춤돌봄서비스', '노인일자리 및 사회활동 지원사업', '노인장기요양보험 복지용구 급여']
 };
 
 function toFacility(p) {
@@ -34,28 +35,43 @@ function toFacility(p) {
     id: p.id, name: p.name, short: p.kind === 'senior' ? '경로당' : '', short_name: '',
     area: p.area, street: p.address, phone: p.phone, category: p.category, kind: p.kind,
     note: p.note || '', supported_topics: p.category === 'venue' ? ['auth', 'welfare', 'phone', 'companion', 'booking'] : [],
-    source: p.source, source_date: p.source_date, lat: p.lat, lng: p.lng
+    source: p.source, source_date: p.source_date, lat: p.lat, lng: p.lng, geo: p.geo || null
   };
 }
 
 // 만남 장소(경로당)와 기관 전체. 지도에 찍을 수 있는 것(좌표 있음)이 앞에 온다.
 function listFacilities() {
-  return PLACES.map(toFacility);
+  return FACILITIES;
 }
 
 function findWelfareServices(topic, limit = 3) {
-  const words = TOPIC_KEYWORDS[topic] || [];
-  const scored = WELFARE.map(s => {
-    const text = `${s.name} ${s.summary}`;
-    const score = words.reduce((n, w) => n + (s.name.includes(w) ? 2 : text.includes(w) ? 1 : 0), 0);
-    return { s, score };
-  }).filter(x => x.score > 0).sort((a, b) => b.score - a.score).slice(0, limit);
-  return scored.map(({ s }) => ({
-    id: s.id, name: s.name, short: '', area: '', street: s.summary, phone: s.phone,
-    category: 'official', supported_topics: [topic], contact: s.contact, ministry: s.ministry,
-    source: s.url || s.source, source_name: s.source, source_date: s.source_date, lat: null, lng: null
-  }));
+  const names = TOPIC_SERVICES[topic] || [];
+  return names
+    .map(n => WELFARE.find(s => s.name === n))
+    .filter(Boolean)
+    .slice(0, limit)
+    .map(s => ({
+      id: s.id, name: s.name, short: '', area: '', street: s.summary, phone: s.phone,
+      category: 'official', supported_topics: [topic], contact: s.contact, ministry: s.ministry,
+      source: s.url || s.source, source_name: s.source, source_date: s.source_date, lat: null, lng: null
+    }));
 }
+
+// 경로당은 전화번호가 거의 없다. 번호를 지어내지 않고, 가까운 복지관(전화번호가 있는 기관)을 문의처로 함께 보여 준다.
+const withPhone = PLACES.filter(p => p.category === 'institution' && p.phone && p.lat != null);
+function km(a, b) {
+  const r = d => (d * Math.PI) / 180;
+  const h = Math.sin(r(b.lat - a.lat) / 2) ** 2 + Math.cos(r(a.lat)) * Math.cos(r(b.lat)) * Math.sin(r(b.lng - a.lng) / 2) ** 2;
+  return 2 * 6371 * Math.asin(Math.sqrt(h));
+}
+const FACILITIES = PLACES.map(p => {
+  const f = toFacility(p);
+  if (!f.phone && f.lat != null && withPhone.length) {
+    const n = withPhone.reduce((best, c) => (km(p, c) < km(p, best) ? c : best));
+    f.contact_hint = { name: n.name, phone: n.phone, source: n.source };
+  }
+  return f;
+});
 
 const BY_ID = new Map(PLACES.map(p => [p.id, p]));
 function getFacility(id) { return BY_ID.get(id) || null; }

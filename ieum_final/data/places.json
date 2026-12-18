@@ -2397,12 +2397,13 @@
    "name": "시니어홈케어 재가방문요양센터",
    "address": "서울특별시 동작구 보라매로 100-4, 4층 (신대방동)",
    "phone": "",
-   "lat": null,
-   "lng": null,
+   "lat": 37.4950917,
+   "lng": 126.927423,
    "area": "동작구",
    "source": "사회복지시설정보(15160109)",
    "source_date": "2026-12-18",
-   "note": "재가노인복지시설"
+   "note": "재가노인복지시설",
+   "geo": "road"
   },
   {
    "id": "welfare_facility-1be0facb",
@@ -2411,12 +2412,13 @@
    "name": "(A)비지팅엔젤스 동작방문요양지점",
    "address": "서울특별시 동작구 남부순환로269길 44 (사당동)",
    "phone": "",
-   "lat": null,
-   "lng": null,
+   "lat": 37.4782267,
+   "lng": 126.9769773,
    "area": "동작구",
    "source": "사회복지시설정보(15160109)",
    "source_date": "2026-12-18",
-   "note": "재가노인복지시설"
+   "note": "재가노인복지시설",
+   "geo": "road"
   },
   {
    "id": "welfare_facility-337beeaf",
@@ -2425,12 +2427,13 @@
    "name": "(A)비지팅엔젤스 동작상도방문요양지점",
    "address": "서울특별시 동작구 양녕로 279, 2층 (상도1동)",
    "phone": "",
-   "lat": null,
-   "lng": null,
+   "lat": 37.5044763,
+   "lng": 126.9494975,
    "area": "동작구",
    "source": "사회복지시설정보(15160109)",
    "source_date": "2026-12-18",
-   "note": "재가노인복지시설"
+   "note": "재가노인복지시설",
+   "geo": "road"
   },
   {
    "id": "welfare_facility-7462e51f",
@@ -2439,12 +2442,13 @@
    "name": "(사)굿하트 전문사례관리 동작재가센터",
    "address": "서울특별시 동작구 양녕로28길 41 (상도동)",
    "phone": "",
-   "lat": null,
-   "lng": null,
+   "lat": 37.4981252,
+   "lng": 126.9460154,
    "area": "동작구",
    "source": "사회복지시설정보(15160109)",
    "source_date": "2026-12-18",
-   "note": "재가노인복지시설"
+   "note": "재가노인복지시설",
+   "geo": "road"
   },
   {
    "id": "welfare_facility-750c5bc3",
@@ -2453,12 +2457,13 @@
    "name": "(사)대한노인회 동작구지회 부설 노인교실",
    "address": "서울특별시 동작구 여의대방로24가길 2 (대방동)",
    "phone": "",
-   "lat": null,
-   "lng": null,
+   "lat": 37.4990633,
+   "lng": 126.920908,
    "area": "동작구",
    "source": "사회복지시설정보(15160109)",
    "source_date": "2026-12-18",
-   "note": "노인교실"
+   "note": "노인교실",
+   "geo": "road"
   },
   {
    "id": "welfare_facility-d2ff878f",
@@ -2467,12 +2472,13 @@
    "name": "가인재가복지센터",
    "address": "서울특별시 동작구 남부순환로257가길 4, 401호 (사당동, 목화빌라10차)",
    "phone": "",
-   "lat": null,
-   "lng": null,
+   "lat": 37.4781833,
+   "lng": 126.9750036,
    "area": "동작구",
    "source": "사회복지시설정보(15160109)",
    "source_date": "2026-12-18",
-   "note": "재가노인복지시설"
+   "note": "재가노인복지시설",
+   "geo": "road"
   },
   {
    "id": "welfare_facility-ae581613",
@@ -2481,12 +2487,13 @@
    "name": "강남노인교실",
    "address": "서울특별시 동작구 만양로 76 (노량진동)",
    "phone": "",
-   "lat": null,
-   "lng": null,
+   "lat": 37.5099415,
+   "lng": 126.9451962,
    "area": "동작구",
    "source": "사회복지시설정보(15160109)",
    "source_date": "2026-12-18",
-   "note": "노인교실"
+   "note": "노인교실",
+   "geo": "road"
   },
   {
    "id": "welfare_facility-78a18fa2",
@@ -2495,12 +2502,13 @@
    "name": "고운케어재가복지센터",
    "address": "서울특별시 동작구 보라매로 106, 3층 (신대방동)",
    "phone": "",
-   "lat": null,
-   "lng": null,
+   "lat": 37.4987077,
+   "lng": 126.9283635,
    "area": "동작구",
    "source": "사회복지시설정보(15160109)",
    "source_date": "2026-12-18",
-   "note": "재가노인복지시설"
+   "note": "재가노인복지시설",
+   "geo": "road"
   },
   {
    "id": "welfare_facility-160a1609",
@@ -2509,12 +2517,13 @@
    "name": "고은빛 방문요양 노인복지센터",
    "address": "서울특별시 동작구 사당로17길 8 (사당동, 125호)",
    "phone": "",
-   "lat": null,
-   "lng": null,
+   "lat": 37.4840968,
+   "lng": 126.9743531,
    "area": "동작구",
    "source": "사회복지시설정보(15160109)",
    "source_date": "2026-12-18",
-   "note": "재가노인복지시설"
+   "note": "재가노인복지시설",
+   "geo": "road"
   },
   {
    "id": "welfare_facility-48832c3b",
@@ -2523,12 +2532,13 @@
    "name": "공감방문요양센터",
    "address": "서울특별시 동작구 성대로11길 46, 지층 (상도동)",
    "phone": "",
-   "lat": null,
-   "lng": null,
+   "lat": 37.4994384,
+   "lng": 126.9343725,
    "area": "동작구",
    "source": "사회복지시설정보(15160109)",
    "source_date": "2026-12-18",
-   "note": "재가노인복지시설"
+   "note": "재가노인복지시설",
+   "geo": "road"
   },
   {
    "id": "welfare_facility-4fe35673",
@@ -2537,12 +2547,13 @@
    "name": "구립 100세 데이케어센터",
    "address": "서울특별시 동작구 신대방1길 18 (신대방동)",
    "phone": "",
-   "lat": null,
-   "lng": null,
+   "lat": 37.4856406,
+   "lng": 126.9068527,
    "area": "동작구",
    "source": "사회복지시설정보(15160109)",
    "source_date": "2026-12-18",
-   "note": "재가노인복지시설"
+   "note": "재가노인복지시설",
+   "geo": "road"
   },
   {
    "id": "welfare_facility-1acad968",
@@ -2551,12 +2562,13 @@
    "name": "국민건강지원센터",
    "address": "서울특별시 동작구 상도로15길 67, 지층 (상도동)",
    "phone": "",
-   "lat": null,
-   "lng": null,
+   "lat": 37.5034806,
+   "lng": 126.934899,
    "area": "동작구",
    "source": "사회복지시설정보(15160109)",
    "source_date": "2026-12-18",
-   "note": "재가노인복지시설"
+   "note": "재가노인복지시설",
+   "geo": "road"
   },
   {
    "id": "welfare_facility-7b550898",
@@ -2565,12 +2577,13 @@
    "name": "굿모닝동작데이케어센터",
    "address": "서울특별시 동작구 상도로 121, 4층 (상도동)",
    "phone": "",
-   "lat": null,
-   "lng": null,
+   "lat": 37.5016324,
+   "lng": 126.9333651,
    "area": "동작구",
    "source": "사회복지시설정보(15160109)",
    "source_date": "2026-12-18",
-   "note": "재가노인복지시설"
+   "note": "재가노인복지시설",
+   "geo": "road"
   },
   {
    "id": "welfare_facility-aec1a063",
@@ -2579,12 +2592,13 @@
    "name": "김영삼도서관",
    "address": "서울특별시 동작구 매봉로 1 (상도1동)",
    "phone": "",
-   "lat": null,
-   "lng": null,
+   "lat": 37.5071514,
+   "lng": 126.9514054,
    "area": "동작구",
    "source": "사회복지시설정보(15160109)",
    "source_date": "2026-12-18",
-   "note": "노인교실"
+   "note": "노인교실",
+   "geo": "road"
   },
   {
    "id": "welfare_facility-60070dcc",
@@ -2593,12 +2607,13 @@
    "name": "꽃길복지용구",
    "address": "서울특별시 동작구 여의대방로22나길 14 (신대방동, 1층 꽃길복지용구 )",
    "phone": "",
-   "lat": null,
-   "lng": null,
+   "lat": 37.4963626,
+   "lng": 126.921778,
    "area": "동작구",
    "source": "사회복지시설정보(15160109)",
    "source_date": "2026-12-18",
-   "note": "재가노인복지시설"
+   "note": "재가노인복지시설",
+   "geo": "road"
   },
   {
    "id": "welfare_facility-c4a0431d",
@@ -2607,12 +2622,13 @@
    "name": "꿈터",
    "address": "서울특별시 동작구 양녕로22라길 23, 401호 (상도동)",
    "phone": "",
-   "lat": null,
-   "lng": null,
+   "lat": 37.497065,
+   "lng": 126.9464076,
    "area": "동작구",
    "source": "사회복지시설정보(15160109)",
    "source_date": "2026-12-18",
-   "note": "공동생활가정"
+   "note": "공동생활가정",
+   "geo": "road"
   },
   {
    "id": "welfare_facility-dee5a064",
@@ -2621,12 +2637,13 @@
    "name": "나눔지역아동센터",
    "address": "서울특별시 동작구 신대방2나길 22 (신대방동)",
    "phone": "",
-   "lat": null,
-   "lng": null,
+   "lat": 37.4894851,
+   "lng": 126.9128642,
    "area": "동작구",
    "source": "사회복지시설정보(15160109)",
    "source_date": "2026-12-18",
-   "note": "지역아동센터"
+   "note": "지역아동센터",
+   "geo": "road"
   },
   {
    "id": "welfare_facility-bc649e39",
@@ -2635,12 +2652,13 @@
    "name": "나이팅게일너싱홈",
    "address": "서울특별시 동작구 남부순환로255길 8, 1,3층 101,301호 (사당동, 장미빌라)",
    "phone": "",
-   "lat": null,
-   "lng": null,
+   "lat": 37.4769602,
+   "lng": 126.9706261,
    "area": "동작구",
    "source": "사회복지시설정보(15160109)",
    "source_date": "2026-12-18",
-   "note": "노인요양시설"
+   "note": "노인요양시설",
+   "geo": "road"
   },
   {
    "id": "welfare_facility-61c7c7a5",
@@ -2649,12 +2667,13 @@
    "name": "노들아이존",
    "address": "서울특별시 동작구 노량진로 248 (본동)",
    "phone": "",
-   "lat": null,
-   "lng": null,
+   "lat": 37.5126574,
+   "lng": 126.9510789,
    "area": "동작구",
    "source": "사회복지시설정보(15160109)",
    "source_date": "2026-12-18",
-   "note": "아동청소년정신건강지원시설"
+   "note": "아동청소년정신건강지원시설",
+   "geo": "road"
   },
   {
    "id": "welfare_facility-934646f4",
@@ -2663,12 +2682,13 @@
    "name": "노량진1동 우리동네키움센터",
    "address": "서울특별시 동작구 장승배기로 142-1, 2층 (노량진동)",
    "phone": "",
-   "lat": null,
-   "lng": null,
+   "lat": 37.5093414,
+   "lng": 126.94021,
    "area": "동작구",
    "source": "사회복지시설정보(15160109)",
    "source_date": "2026-12-18",
-   "note": "다함께돌봄센터"
+   "note": "다함께돌봄센터",
+   "geo": "road"
   },
   {
    "id": "welfare_facility-31754488",
@@ -2677,12 +2697,13 @@
    "name": "노량진2동 우리동네키움센터",
    "address": "서울특별시 동작구 장승배기로19길 50 (노량진동)",
    "phone": "",
-   "lat": null,
-   "lng": null,
+   "lat": 37.5081643,
+   "lng": 126.9388153,
    "area": "동작구",
    "source": "사회복지시설정보(15160109)",
    "source_date": "2026-12-18",
-   "note": "다함께돌봄센터"
+   "note": "다함께돌봄센터",
+   "geo": "road"
   },
   {
    "id": "welfare_facility-1cea6c01",
@@ -2691,12 +2712,13 @@
    "name": "노량진행복한홈스쿨지역아동센터",
    "address": "서울특별시 동작구 노량진로30길 22 (본동)",
    "phone": "",
-   "lat": null,
-   "lng": null,
+   "lat": 37.5118298,
+   "lng": 126.9561315,
    "area": "동작구",
    "source": "사회복지시설정보(15160109)",
    "source_date": "2026-12-18",
-   "note": "지역아동센터"
+   "note": "지역아동센터",
+   "geo": "road"
   },
   {
    "id": "welfare_facility-ce302cc7",
@@ -2705,12 +2727,13 @@
    "name": "뉴라클주간보호센터",
    "address": "서울특별시 동작구 동작대로29길 63-5, 1.2.3.4층 (사당동)",
    "phone": "",
-   "lat": null,
-   "lng": null,
+   "lat": 37.4896929,
+   "lng": 126.9766608,
    "area": "동작구",
    "source": "사회복지시설정보(15160109)",
    "source_date": "2026-12-18",
-   "note": "재가노인복지시설"
+   "note": "재가노인복지시설",
+   "geo": "road"
   },
   {
    "id": "welfare_facility-630ad8ba",
@@ -2719,12 +2742,13 @@
    "name": "늘한마음방문요양센터",
    "address": "서울특별시 동작구 동작대로29길 110, 상가동 3층 307호 (사당동, 신동아아파트)",
    "phone": "",
-   "lat": null,
-   "lng": null,
+   "lat": 37.4878114,
+   "lng": 126.9777286,
    "area": "동작구",
    "source": "사회복지시설정보(15160109)",
    "source_date": "2026-12-18",
-   "note": "재가노인복지시설"
+   "note": "재가노인복지시설",
+   "geo": "road"
   },
   {
    "id": "welfare_facility-e7f4414d",
@@ -2733,12 +2757,13 @@
    "name": "다모아재가복지센터",
    "address": "서울특별시 동작구 여의대방로36길 30, 지층 (대방동)",
    "phone": "",
-   "lat": null,
-   "lng": null,
+   "lat": 37.505605,
+   "lng": 126.9247235,
    "area": "동작구",
    "source": "사회복지시설정보(15160109)",
    "source_date": "2026-12-18",
-   "note": "재가노인복지시설"
+   "note": "재가노인복지시설",
+   "geo": "road"
   },
   {
    "id": "welfare_facility-e0a88f92",
@@ -2747,12 +2772,13 @@
    "name": "다온누리재가노인복지센터",
    "address": "서울특별시 동작구 장승배기로 136, 2층 (노량진동)",
    "phone": "",
-   "lat": null,
-   "lng": null,
+   "lat": 37.5093414,
+   "lng": 126.94021,
    "area": "동작구",
    "source": "사회복지시설정보(15160109)",
    "source_date": "2026-12-18",
-   "note": "재가노인복지시설"
+   "note": "재가노인복지시설",
+   "geo": "road"
   },
   {
    "id": "welfare_facility-f08bc6be",
@@ -2761,12 +2787,13 @@
    "name": "단비방문요양센터",
    "address": "서울특별시 동작구 사당로29가길 33, 1층 103호 (사당동)",
    "phone": "",
-   "lat": null,
-   "lng": null,
+   "lat": 37.4867599,
+   "lng": 126.9797412,
    "area": "동작구",
    "source": "사회복지시설정보(15160109)",
    "source_date": "2026-12-18",
-   "note": "재가노인복지시설"
+   "note": "재가노인복지시설",
+   "geo": "road"
   },
   {
    "id": "welfare_facility-9f5881b8",
@@ -2775,12 +2802,13 @@
    "name": "대방동 우리동네키움센터",
    "address": "서울특별시 동작구 알마타길 28, 1층 (대방동)",
    "phone": "",
-   "lat": null,
-   "lng": null,
+   "lat": 37.5112384,
+   "lng": 126.9284909,
    "area": "동작구",
    "source": "사회복지시설정보(15160109)",
    "source_date": "2026-12-18",
-   "note": "다함께돌봄센터"
+   "note": "다함께돌봄센터",
+   "geo": "road"
   },
   {
    "id": "welfare_facility-de630550",
@@ -2789,12 +2817,13 @@
    "name": "대방동행재가복지",
    "address": "서울특별시 동작구 여의대방로 194, 3층 301호 (대방동)",
    "phone": "",
-   "lat": null,
-   "lng": null,
+   "lat": 37.504258,
+   "lng": 126.9222659,
    "area": "동작구",
    "source": "사회복지시설정보(15160109)",
    "source_date": "2026-12-18",
-   "note": "재가노인복지시설"
+   "note": "재가노인복지시설",
+   "geo": "road"
   },
   {
    "id": "welfare_facility-5122fa36",
@@ -2803,12 +2832,13 @@
    "name": "대방융합형 우리동네키움센터",
    "address": "서울특별시 동작구 상도로 42, 2층 (대방동)",
    "phone": "",
-   "lat": null,
-   "lng": null,
+   "lat": 37.5005645,
+   "lng": 126.9498448,
    "area": "동작구",
    "source": "사회복지시설정보(15160109)",
    "source_date": "2026-12-18",
-   "note": "다함께돌봄센터"
+   "note": "다함께돌봄센터",
+   "geo": "road"
   },
   {
    "id": "welfare_facility-6756140b",
@@ -2817,12 +2847,13 @@
    "name": "대방재가복지센터",
    "address": "서울특별시 동작구 등용로 79 (대방동, 1층)",
    "phone": "",
-   "lat": null,
-   "lng": null,
+   "lat": 37.5070637,
+   "lng": 126.9324687,
    "area": "동작구",
    "source": "사회복지시설정보(15160109)",
    "source_date": "2026-12-18",
-   "note": "재가노인복지시설"
+   "note": "재가노인복지시설",
+   "geo": "road"
   },
   {
    "id": "welfare_facility-c2d51a59",
@@ -2831,12 +2862,13 @@
    "name": "대방종합사회복지관",
    "address": "서울특별시 동작구 여의대방로44길 47 (대방동)",
    "phone": "",
-   "lat": null,
-   "lng": null,
+   "lat": 37.5097745,
+   "lng": 126.9295675,
    "area": "동작구",
    "source": "사회복지시설정보(15160109)",
    "source_date": "2026-12-18",
-   "note": "사회복지관"
+   "note": "사회복지관",
+   "geo": "road"
   },
   {
    "id": "welfare_facility-8b291786",
@@ -2845,12 +2877,13 @@
    "name": "대방지역아동센터",
    "address": "서울특별시 동작구 여의대방로44길 47, 2,3층 (대방동, 대방2단지주공아파트)",
    "phone": "",
-   "lat": null,
-   "lng": null,
+   "lat": 37.5097745,
+   "lng": 126.9295675,
    "area": "동작구",
    "source": "사회복지시설정보(15160109)",
    "source_date": "2026-12-18",
-   "note": "지역아동센터"
+   "note": "지역아동센터",
+   "geo": "road"
   },
   {
    "id": "welfare_facility-e5638b2b",
@@ -2859,12 +2892,13 @@
    "name": "도움재가노인복지센터",
    "address": "서울특별시 동작구 상도로41길 32 (상도1동)",
    "phone": "",
-   "lat": null,
-   "lng": null,
+   "lat": 37.5021635,
+   "lng": 126.9508305,
    "area": "동작구",
    "source": "사회복지시설정보(15160109)",
    "source_date": "2026-12-18",
-   "note": "재가노인복지시설"
+   "note": "재가노인복지시설",
+   "geo": "road"
   },
   {
    "id": "welfare_facility-8dd4d5bc",
@@ -2873,12 +2907,13 @@
    "name": "동광노인복지센터",
    "address": "서울특별시 동작구 성대로1가길 12 (상도동)",
    "phone": "",
-   "lat": null,
-   "lng": null,
+   "lat": 37.5016886,
+   "lng": 126.9353823,
    "area": "동작구",
    "source": "사회복지시설정보(15160109)",
    "source_date": "2026-12-18",
-   "note": "재가노인복지시설"
+   "note": "재가노인복지시설",
+   "geo": "road"
   },
   {
    "id": "welfare_facility-1a34cc7e",
@@ -2887,12 +2922,13 @@
    "name": "동작50+센터",
    "address": "서울특별시 동작구 노량진로 140 (노량진동, 메가스터디타워 2층)",
    "phone": "",
-   "lat": null,
-   "lng": null,
+   "lat": 37.5129262,
+   "lng": 126.9417556,
    "area": "동작구",
    "source": "사회복지시설정보(15160109)",
    "source_date": "2026-12-18",
-   "note": "노인교실"
+   "note": "노인교실",
+   "geo": "road"
   },
   {
    "id": "welfare_facility-28997936",
@@ -2901,12 +2937,13 @@
    "name": "동작구 수어통역센터",
    "address": "서울특별시 동작구 만양로3길 14 (노량진동)",
    "phone": "",
-   "lat": null,
-   "lng": null,
+   "lat": 37.5084291,
+   "lng": 126.9439672,
    "area": "동작구",
    "source": "사회복지시설정보(15160109)",
    "source_date": "2026-12-18",
-   "note": "수어통역센터"
+   "note": "수어통역센터",
+   "geo": "road"
   },
   {
    "id": "welfare_facility-5e66b67c",
@@ -2929,12 +2966,13 @@
    "name": "동작노인종합복지관",
    "address": "서울특별시 동작구 상도로11길 7 (대방동)",
    "phone": "",
-   "lat": null,
-   "lng": null,
+   "lat": 37.5006349,
+   "lng": 126.9296657,
    "area": "동작구",
    "source": "사회복지시설정보(15160109)",
    "source_date": "2026-12-18",
-   "note": "노인복지관"
+   "note": "노인복지관",
+   "geo": "road"
   },
   {
    "id": "welfare_facility-daa65a80",
@@ -2943,12 +2981,13 @@
    "name": "동작데이케어센터",
    "address": "서울특별시 동작구 상도로11길 7 (대방동)",
    "phone": "",
-   "lat": null,
-   "lng": null,
+   "lat": 37.5006349,
+   "lng": 126.9296657,
    "area": "동작구",
    "source": "사회복지시설정보(15160109)",
    "source_date": "2026-12-18",
-   "note": "재가노인복지시설"
+   "note": "재가노인복지시설",
+   "geo": "road"
   },
   {
    "id": "welfare_facility-bf16fb67",
@@ -2957,12 +2996,13 @@
    "name": "동작사랑요양원",
    "address": "서울특별시 동작구 양녕로25사길 21, 1,2층 (상도동)",
    "phone": "",
-   "lat": null,
-   "lng": null,
+   "lat": 37.4979287,
+   "lng": 126.9404818,
    "area": "동작구",
    "source": "사회복지시설정보(15160109)",
    "source_date": "2026-12-18",
-   "note": "노인요양공동생활가정"
+   "note": "노인요양공동생활가정",
+   "geo": "road"
   },
   {
    "id": "welfare_facility-1ed5207b",
@@ -2971,12 +3011,13 @@
    "name": "동작시니어재가복지센터",
    "address": "서울특별시 동작구 만양로 19, 상가동 141호 (노량진동)",
    "phone": "",
-   "lat": null,
-   "lng": null,
+   "lat": 37.5069156,
+   "lng": 126.9431521,
    "area": "동작구",
    "source": "사회복지시설정보(15160109)",
    "source_date": "2026-12-18",
-   "note": "재가노인복지시설"
+   "note": "재가노인복지시설",
+   "geo": "road"
   },
   {
    "id": "welfare_facility-7550fd8a",
@@ -2985,12 +3026,13 @@
    "name": "동작실버센터",
    "address": "서울특별시 동작구 노량진로32길 53 (본동)",
    "phone": "",
-   "lat": null,
-   "lng": null,
+   "lat": 37.5104413,
+   "lng": 126.9561534,
    "area": "동작구",
    "source": "사회복지시설정보(15160109)",
    "source_date": "2026-12-18",
-   "note": "노인요양시설"
+   "note": "노인요양시설",
+   "geo": "road"
   },
   {
    "id": "welfare_facility-64fade31",
@@ -2999,12 +3041,13 @@
    "name": "동작아이존",
    "address": "서울특별시 동작구 국사봉길 109 (상도동)",
    "phone": "",
-   "lat": null,
-   "lng": null,
+   "lat": 37.4956895,
+   "lng": 126.9318126,
    "area": "동작구",
    "source": "사회복지시설정보(15160109)",
    "source_date": "2026-12-18",
-   "note": "아동청소년정신건강지원시설"
+   "note": "아동청소년정신건강지원시설",
+   "geo": "road"
   },
   {
    "id": "welfare_facility-ee979feb",
@@ -3013,12 +3056,13 @@
    "name": "동작어르신돌봄센터",
    "address": "서울특별시 동작구 장승배기로20길 2, 2층 (노량진동)",
    "phone": "",
-   "lat": null,
-   "lng": null,
+   "lat": 37.5092347,
+   "lng": 126.9414447,
    "area": "동작구",
    "source": "사회복지시설정보(15160109)",
    "source_date": "2026-12-18",
-   "note": "재가노인복지시설"
+   "note": "재가노인복지시설",
+   "geo": "road"
   },
   {
    "id": "welfare_facility-8d8a7d6f",
@@ -3027,12 +3071,13 @@
    "name": "동작어르신재가센터",
    "address": "서울특별시 동작구 사당로 282 (사당동, 5층)",
    "phone": "",
-   "lat": null,
-   "lng": null,
+   "lat": 37.4840735,
+   "lng": 126.9789441,
    "area": "동작구",
    "source": "사회복지시설정보(15160109)",
    "source_date": "2026-12-18",
-   "note": "재가노인복지시설"
+   "note": "재가노인복지시설",
+   "geo": "road"
   },
   {
    "id": "welfare_facility-bffaa23f",
@@ -3041,12 +3086,13 @@
    "name": "동작요양원",
    "address": "서울특별시 동작구 여의대방로22카길 34 (신대방동)",
    "phone": "",
-   "lat": null,
-   "lng": null,
+   "lat": 37.4965385,
+   "lng": 126.9256687,
    "area": "동작구",
    "source": "사회복지시설정보(15160109)",
    "source_date": "2026-12-18",
-   "note": "노인요양시설"
+   "note": "노인요양시설",
+   "geo": "road"
   },
   {
    "id": "welfare_facility-d715c116",
@@ -3055,12 +3101,13 @@
    "name": "동작이수사회복지관",
    "address": "서울특별시 동작구 동작대로35차길 7 호",
    "phone": "",
-   "lat": null,
-   "lng": null,
+   "lat": 37.4932976,
+   "lng": 126.9766343,
    "area": "동작구",
    "source": "사회복지시설정보(15160109)",
    "source_date": "2026-12-18",
-   "note": "사회복지관"
+   "note": "사회복지관",
+   "geo": "road"
   },
   {
    "id": "welfare_facility-5277138c",
@@ -3069,12 +3116,13 @@
    "name": "동작이수지역아동센터",
    "address": "서울특별시 동작구 동작대로35차길 7, 2층 (사당동)",
    "phone": "",
-   "lat": null,
-   "lng": null,
+   "lat": 37.4932976,
+   "lng": 126.9766343,
    "area": "동작구",
    "source": "사회복지시설정보(15160109)",
    "source_date": "2026-12-18",
-   "note": "지역아동센터"
+   "note": "지역아동센터",
+   "geo": "road"
   },
   {
    "id": "welfare_facility-21e082e5",
@@ -3083,12 +3131,13 @@
    "name": "동작조아 재가노인복지센터",
    "address": "서울특별시 동작구 성대로1길 17-2 (상도동)",
    "phone": "",
-   "lat": null,
-   "lng": null,
+   "lat": 37.5008544,
+   "lng": 126.9336696,
    "area": "동작구",
    "source": "사회복지시설정보(15160109)",
    "source_date": "2026-12-18",
-   "note": "재가노인복지시설"
+   "note": "재가노인복지시설",
+   "geo": "road"
   },
   {
    "id": "welfare_facility-14004064",
@@ -3097,12 +3146,13 @@
    "name": "동작종합사회복지관",
    "address": "서울특별시 동작구 등용로 47 (대방동)",
    "phone": "",
-   "lat": null,
-   "lng": null,
+   "lat": 37.5070637,
+   "lng": 126.9324687,
    "area": "동작구",
    "source": "사회복지시설정보(15160109)",
    "source_date": "2026-12-18",
-   "note": "사회복지관"
+   "note": "사회복지관",
+   "geo": "road"
   },
   {
    "id": "welfare_facility-a6ecd2a4",
@@ -3111,12 +3161,13 @@
    "name": "동작지역아동센터",
    "address": "서울특별시 동작구 국사봉길 18, 3층 (신대방동)",
    "phone": "",
-   "lat": null,
-   "lng": null,
+   "lat": 37.4983991,
+   "lng": 126.928966,
    "area": "동작구",
    "source": "사회복지시설정보(15160109)",
    "source_date": "2026-12-18",
-   "note": "지역아동센터"
+   "note": "지역아동센터",
+   "geo": "road"
   },
   {
    "id": "welfare_facility-fef40eac",
@@ -3125,12 +3176,13 @@
    "name": "동작초등라운지",
    "address": "서울특별시 동작구 서달로15길 13, 2층 (흑석동)",
    "phone": "",
-   "lat": null,
-   "lng": null,
+   "lat": 37.5085137,
+   "lng": 126.9623874,
    "area": "동작구",
    "source": "사회복지시설정보(15160109)",
    "source_date": "2026-12-18",
-   "note": "다함께돌봄센터"
+   "note": "다함께돌봄센터",
+   "geo": "road"
   },
   {
    "id": "welfare_facility-e05a47e4",
@@ -3139,12 +3191,13 @@
    "name": "동화나라지역아동센터",
    "address": "서울특별시 동작구 사당로 164-1, A동 202호 (사당동, 남성골든빌아파트)",
    "phone": "",
-   "lat": null,
-   "lng": null,
+   "lat": 37.4844645,
+   "lng": 126.9716053,
    "area": "동작구",
    "source": "사회복지시설정보(15160109)",
    "source_date": "2026-12-18",
-   "note": "지역아동센터"
+   "note": "지역아동센터",
+   "geo": "road"
   },
   {
    "id": "welfare_facility-c0cf3c58",
@@ -3153,12 +3206,13 @@
    "name": "드림재가복지센터",
    "address": "서울특별시 동작구 양녕로25마길 45, 1층 (상도동)",
    "phone": "",
-   "lat": null,
-   "lng": null,
+   "lat": 37.49827,
+   "lng": 126.941084,
    "area": "동작구",
    "source": "사회복지시설정보(15160109)",
    "source_date": "2026-12-18",
-   "note": "재가노인복지시설"
+   "note": "재가노인복지시설",
+   "geo": "road"
   },
   {
    "id": "welfare_facility-f2728379",
@@ -3167,12 +3221,13 @@
    "name": "디딤돌주간보호센터",
    "address": "서울특별시 동작구 대방동7길",
    "phone": "",
-   "lat": null,
-   "lng": null,
+   "lat": 37.502223,
+   "lng": 126.9251106,
    "area": "동작구",
    "source": "사회복지시설정보(15160109)",
    "source_date": "2026-12-18",
-   "note": "장애인주간이용시설"
+   "note": "장애인주간이용시설",
+   "geo": "road"
   },
   {
    "id": "welfare_facility-7ab7e972",
@@ -3181,12 +3236,13 @@
    "name": "라엘재가노인복지센터",
    "address": "서울특별시 동작구 장승배기로20가길 4 (노량진동)",
    "phone": "",
-   "lat": null,
-   "lng": null,
+   "lat": 37.508054,
+   "lng": 126.9408306,
    "area": "동작구",
    "source": "사회복지시설정보(15160109)",
    "source_date": "2026-12-18",
-   "note": "재가노인복지시설"
+   "note": "재가노인복지시설",
+   "geo": "road"
   },
   {
    "id": "welfare_facility-4da3eedd",
@@ -3195,12 +3251,13 @@
    "name": "로사리오노인교실",
    "address": "서울특별시 동작구 사당로8길 59 (사당동)",
    "phone": "",
-   "lat": null,
-   "lng": null,
+   "lat": 37.4836886,
+   "lng": 126.9683908,
    "area": "동작구",
    "source": "사회복지시설정보(15160109)",
    "source_date": "2026-12-18",
-   "note": "노인교실"
+   "note": "노인교실",
+   "geo": "road"
   },
   {
    "id": "welfare_facility-b942dc59",
@@ -3209,12 +3266,13 @@
    "name": "마니방문요양센터",
    "address": "서울특별시 동작구 상도로15카길 11, 101호 (상도동, 래미안빌)",
    "phone": "",
-   "lat": null,
-   "lng": null,
+   "lat": 37.5051734,
+   "lng": 126.9361867,
    "area": "동작구",
    "source": "사회복지시설정보(15160109)",
    "source_date": "2026-12-18",
-   "note": "재가노인복지시설"
+   "note": "재가노인복지시설",
+   "geo": "road"
   },
   {
    "id": "welfare_facility-dda55314",
@@ -3223,12 +3281,13 @@
    "name": "마음이음 방문요양센터",
    "address": "서울특별시 동작구 상도로 82, 505호 (대방동)",
    "phone": "",
-   "lat": null,
-   "lng": null,
+   "lat": 37.4994544,
+   "lng": 126.9297187,
    "area": "동작구",
    "source": "사회복지시설정보(15160109)",
    "source_date": "2026-12-18",
-   "note": "재가노인복지시설"
+   "note": "재가노인복지시설",
+   "geo": "road"
   },
   {
    "id": "welfare_facility-32908d0e",
@@ -3251,12 +3310,13 @@
    "name": "막달레나노인교실",
    "address": "서울특별시 동작구 보라매로11길 14 (신대방동)",
    "phone": "",
-   "lat": null,
-   "lng": null,
+   "lat": 37.4955547,
+   "lng": 126.9264654,
    "area": "동작구",
    "source": "사회복지시설정보(15160109)",
    "source_date": "2026-12-18",
-   "note": "노인교실"
+   "note": "노인교실",
+   "geo": "road"
   },
   {
    "id": "welfare_facility-c9b3e232",
@@ -3265,12 +3325,13 @@
    "name": "명수대 노인교실",
    "address": "서울특별시 동작구 흑석로13마길 35 (흑석동)",
    "phone": "",
-   "lat": null,
-   "lng": null,
+   "lat": 37.5078752,
+   "lng": 126.958902,
    "area": "동작구",
    "source": "사회복지시설정보(15160109)",
    "source_date": "2026-12-18",
-   "note": "노인교실"
+   "note": "노인교실",
+   "geo": "road"
   },
   {
    "id": "welfare_facility-f18d7003",
@@ -3279,12 +3340,13 @@
    "name": "벧엘노인재가복지센터",
    "address": "서울특별시 동작구 사당로 90, 110동 1503호 (사당동, 사당 롯데캐슬 골든포레)",
    "phone": "",
-   "lat": null,
-   "lng": null,
+   "lat": 37.492336,
+   "lng": 126.962448,
    "area": "동작구",
    "source": "사회복지시설정보(15160109)",
    "source_date": "2026-12-18",
-   "note": "재가노인복지시설"
+   "note": "재가노인복지시설",
+   "geo": "road"
   },
   {
    "id": "welfare_facility-4d54f8ff",
@@ -3293,12 +3355,13 @@
    "name": "벧엘평생 노인교실",
    "address": "서울특별시 동작구 현충로 105 (흑석동)",
    "phone": "",
-   "lat": null,
-   "lng": null,
+   "lat": 37.5081943,
+   "lng": 126.96545,
    "area": "동작구",
    "source": "사회복지시설정보(15160109)",
    "source_date": "2026-12-18",
-   "note": "노인교실"
+   "note": "노인교실",
+   "geo": "road"
   },
   {
    "id": "welfare_facility-9f4a2157",
@@ -3307,12 +3370,13 @@
    "name": "보광재가노인복지센터",
    "address": "서울특별시 동작구 만양로14라길 23 (노량진동)",
    "phone": "",
-   "lat": null,
-   "lng": null,
+   "lat": 37.5110195,
+   "lng": 126.9457533,
    "area": "동작구",
    "source": "사회복지시설정보(15160109)",
    "source_date": "2026-12-18",
-   "note": "재가노인복지시설"
+   "note": "재가노인복지시설",
+   "geo": "road"
   },
   {
    "id": "welfare_facility-5924a669",
@@ -3321,12 +3385,13 @@
    "name": "보라매그룹홈",
    "address": "서울특별시 동작구 보라매로13길 21 (신대방동)",
    "phone": "",
-   "lat": null,
-   "lng": null,
+   "lat": 37.4959756,
+   "lng": 126.9272117,
    "area": "동작구",
    "source": "사회복지시설정보(15160109)",
    "source_date": "2026-12-18",
-   "note": "장애인공동생활가정"
+   "note": "장애인공동생활가정",
+   "geo": "road"
   },
   {
    "id": "welfare_facility-9706e1ef",
@@ -3349,12 +3414,13 @@
    "name": "보라매실버홈",
    "address": "서울특별시 동작구 보라매로5길 51, 206호 (신대방동, 롯데타워)",
    "phone": "",
-   "lat": null,
-   "lng": null,
+   "lat": 37.4907185,
+   "lng": 126.9232347,
    "area": "동작구",
    "source": "사회복지시설정보(15160109)",
    "source_date": "2026-12-18",
-   "note": "노인요양시설"
+   "note": "노인요양시설",
+   "geo": "road"
   },
   {
    "id": "welfare_facility-4e100d8a",
@@ -3363,12 +3429,13 @@
    "name": "보라매주간보호센터",
    "address": "서울특별시 동작구 여의대방로20나길 33 (신대방동)",
    "phone": "",
-   "lat": null,
-   "lng": null,
+   "lat": 37.4926209,
+   "lng": 126.9173484,
    "area": "동작구",
    "source": "사회복지시설정보(15160109)",
    "source_date": "2026-12-18",
-   "note": "장애인주간이용시설"
+   "note": "장애인주간이용시설",
+   "geo": "road"
   },
   {
    "id": "welfare_facility-36d44314",
@@ -3391,12 +3458,13 @@
    "name": "사당3동 우리동네키움센터",
    "address": "서울특별시 동작구 사당로 261, 1층 (사당동)",
    "phone": "",
-   "lat": null,
-   "lng": null,
+   "lat": 37.4879551,
+   "lng": 126.9664527,
    "area": "동작구",
    "source": "사회복지시설정보(15160109)",
    "source_date": "2026-12-18",
-   "note": "다함께돌봄센터"
+   "note": "다함께돌봄센터",
+   "geo": "road"
   },
   {
    "id": "welfare_facility-427b43ef",
@@ -3405,12 +3473,13 @@
    "name": "사당5동 우리동네키움센터",
    "address": "서울특별시 동작구 사당로 154, 2층 (사당동)",
    "phone": "",
-   "lat": null,
-   "lng": null,
+   "lat": 37.4844645,
+   "lng": 126.9716053,
    "area": "동작구",
    "source": "사회복지시설정보(15160109)",
    "source_date": "2026-12-18",
-   "note": "다함께돌봄센터"
+   "note": "다함께돌봄센터",
+   "geo": "road"
   },
   {
    "id": "welfare_facility-f9d971ac",
@@ -3419,12 +3488,13 @@
    "name": "사당꿈 우리동네키움센터",
    "address": "서울특별시 동작구 동작대로29길 63-26 (사당동)",
    "phone": "",
-   "lat": null,
-   "lng": null,
+   "lat": 37.4896929,
+   "lng": 126.9766608,
    "area": "동작구",
    "source": "사회복지시설정보(15160109)",
    "source_date": "2026-12-18",
-   "note": "다함께돌봄센터"
+   "note": "다함께돌봄센터",
+   "geo": "road"
   },
   {
    "id": "welfare_facility-969d6386",
@@ -3433,12 +3503,13 @@
    "name": "사당데이케어센터",
    "address": "서울특별시 동작구 남부순환로 2081 (사당동)",
    "phone": "",
-   "lat": null,
-   "lng": null,
+   "lat": 37.4758946,
+   "lng": 126.9725484,
    "area": "동작구",
    "source": "사회복지시설정보(15160109)",
    "source_date": "2026-12-18",
-   "note": "재가노인복지시설"
+   "note": "재가노인복지시설",
+   "geo": "road"
   },
   {
    "id": "welfare_facility-d2c4c41d",
@@ -3447,12 +3518,13 @@
    "name": "사당솔밭도서관 노인교실",
    "address": "서울특별시 동작구 솔밭로 86 (사당동)",
    "phone": "",
-   "lat": null,
-   "lng": null,
+   "lat": 37.4840544,
+   "lng": 126.967317,
    "area": "동작구",
    "source": "사회복지시설정보(15160109)",
    "source_date": "2026-12-18",
-   "note": "노인교실"
+   "note": "노인교실",
+   "geo": "road"
   },
   {
    "id": "welfare_facility-e23ca0a5",
@@ -3461,12 +3533,13 @@
    "name": "사당어르신종합복지관",
    "address": "서울특별시 동작구 남부순환로 2081 (사당동, 사당노인종합복지관)",
    "phone": "",
-   "lat": null,
-   "lng": null,
+   "lat": 37.4758946,
+   "lng": 126.9725484,
    "area": "동작구",
    "source": "사회복지시설정보(15160109)",
    "source_date": "2026-12-18",
-   "note": "노인복지관"
+   "note": "노인복지관",
+   "geo": "road"
   },
   {
    "id": "welfare_facility-d90559e5",
@@ -3475,12 +3548,13 @@
    "name": "사당융합형 우리동네키움센터",
    "address": "서울특별시 동작구 사당로20나길 25, 1층 (사당동)",
    "phone": "",
-   "lat": null,
-   "lng": null,
+   "lat": 37.4817739,
+   "lng": 126.9746126,
    "area": "동작구",
    "source": "사회복지시설정보(15160109)",
    "source_date": "2026-12-18",
-   "note": "다함께돌봄센터"
+   "note": "다함께돌봄센터",
+   "geo": "road"
   },
   {
    "id": "welfare_facility-8e06075f",
@@ -3489,12 +3563,13 @@
    "name": "사당종합사회복지관",
    "address": "서울특별시 동작구 사당로14길 20 (사당동)",
    "phone": "",
-   "lat": null,
-   "lng": null,
+   "lat": 37.4823688,
+   "lng": 126.9708899,
    "area": "동작구",
    "source": "사회복지시설정보(15160109)",
    "source_date": "2026-12-18",
-   "note": "사회복지관"
+   "note": "사회복지관",
+   "geo": "road"
   },
   {
    "id": "welfare_facility-d0971dad",
@@ -3503,12 +3578,13 @@
    "name": "사랑나눔재가복지센터",
    "address": "서울특별시 동작구 서달로14라길 29, 1층 (흑석동, 좌측)",
    "phone": "",
-   "lat": null,
-   "lng": null,
+   "lat": 37.5068728,
+   "lng": 126.964767,
    "area": "동작구",
    "source": "사회복지시설정보(15160109)",
    "source_date": "2026-12-18",
-   "note": "재가노인복지시설"
+   "note": "재가노인복지시설",
+   "geo": "road"
   },
   {
    "id": "welfare_facility-aefdaadf",
@@ -3517,12 +3593,13 @@
    "name": "사랑단기보호센터",
    "address": "서울특별시 동작구 남부순환로255길 8, 201호 (사당동, 장미빌라 201호)",
    "phone": "",
-   "lat": null,
-   "lng": null,
+   "lat": 37.4769602,
+   "lng": 126.9706261,
    "area": "동작구",
    "source": "사회복지시설정보(15160109)",
    "source_date": "2026-12-18",
-   "note": "장애인단기거주시설"
+   "note": "장애인단기거주시설",
+   "geo": "road"
   },
   {
    "id": "welfare_facility-887255bb",
@@ -3531,12 +3608,13 @@
    "name": "사랑손공동생활가정 소라네",
    "address": "서울특별시 동작구 대방동2길 36, 5층 502호 (대방동, 신건드림원아파트)",
    "phone": "",
-   "lat": null,
-   "lng": null,
+   "lat": 37.5019969,
+   "lng": 126.9285066,
    "area": "동작구",
    "source": "사회복지시설정보(15160109)",
    "source_date": "2026-12-18",
-   "note": "장애인공동생활가정"
+   "note": "장애인공동생활가정",
+   "geo": "road"
   },
   {
    "id": "welfare_facility-b8ad2bca",
@@ -3545,12 +3623,13 @@
    "name": "사랑손공동생활가정 연희네",
    "address": "서울특별시 동작구 국사봉길 178, 102동 7층 706호 (상도동, 상도1차 갑을명가아파트)",
    "phone": "",
-   "lat": null,
-   "lng": null,
+   "lat": 37.4956895,
+   "lng": 126.9318126,
    "area": "동작구",
    "source": "사회복지시설정보(15160109)",
    "source_date": "2026-12-18",
-   "note": "장애인공동생활가정"
+   "note": "장애인공동생활가정",
+   "geo": "road"
   },
   {
    "id": "welfare_facility-53da97cb",
@@ -3559,12 +3638,13 @@
    "name": "사랑손주간보호센터",
    "address": "서울특별시 동작구 사당로 90 (사당동)",
    "phone": "",
-   "lat": null,
-   "lng": null,
+   "lat": 37.492336,
+   "lng": 126.962448,
    "area": "동작구",
    "source": "사회복지시설정보(15160109)",
    "source_date": "2026-12-18",
-   "note": "장애인주간이용시설"
+   "note": "장애인주간이용시설",
+   "geo": "road"
   },
   {
    "id": "welfare_facility-cc1638d7",
@@ -3573,12 +3653,13 @@
    "name": "사랑손직업적응훈련시설",
    "address": "서울특별시 동작구 사당로 90, 상가동 (사당동, 1~2층)",
    "phone": "",
-   "lat": null,
-   "lng": null,
+   "lat": 37.492336,
+   "lng": 126.962448,
    "area": "동작구",
    "source": "사회복지시설정보(15160109)",
    "source_date": "2026-12-18",
-   "note": "장애인 직업적응훈련시설"
+   "note": "장애인 직업적응훈련시설",
+   "geo": "road"
   },
   {
    "id": "welfare_facility-a210d12a",
@@ -3587,12 +3668,13 @@
    "name": "삼성그룹홈1호",
    "address": "서울특별시 동작구 양녕로22마길",
    "phone": "",
-   "lat": null,
-   "lng": null,
+   "lat": 37.4969511,
+   "lng": 126.9467823,
    "area": "동작구",
    "source": "사회복지시설정보(15160109)",
    "source_date": "2026-12-18",
-   "note": "장애인공동생활가정"
+   "note": "장애인공동생활가정",
+   "geo": "road"
   },
   {
    "id": "welfare_facility-56e234c3",
@@ -3601,12 +3683,13 @@
    "name": "삼성농아원",
    "address": "서울특별시 동작구 양녕로30길 19-4 (상도동)",
    "phone": "",
-   "lat": null,
-   "lng": null,
+   "lat": 37.4992221,
+   "lng": 126.9448095,
    "area": "동작구",
    "source": "사회복지시설정보(15160109)",
    "source_date": "2026-12-18",
-   "note": "장애유형별거주시설"
+   "note": "장애유형별거주시설",
+   "geo": "road"
   },
   {
    "id": "welfare_facility-88ccbb13",
@@ -3615,12 +3698,13 @@
    "name": "삼성떡프린스",
    "address": "서울특별시 동작구 양녕로30길 19-4 (상도동)",
    "phone": "",
-   "lat": null,
-   "lng": null,
+   "lat": 37.4992221,
+   "lng": 126.9448095,
    "area": "동작구",
    "source": "사회복지시설정보(15160109)",
    "source_date": "2026-12-18",
-   "note": "장애인 보호작업장"
+   "note": "장애인 보호작업장",
+   "geo": "road"
   },
   {
    "id": "welfare_facility-d1df65f5",
@@ -3629,12 +3713,13 @@
    "name": "삼성복지법인 재가센터",
    "address": "서울특별시 동작구 장승배기로 134, 2층 (노량진동)",
    "phone": "",
-   "lat": null,
-   "lng": null,
+   "lat": 37.5047221,
+   "lng": 126.939272,
    "area": "동작구",
    "source": "사회복지시설정보(15160109)",
    "source_date": "2026-12-18",
-   "note": "재가노인복지시설"
+   "note": "재가노인복지시설",
+   "geo": "road"
   },
   {
    "id": "welfare_facility-40d73e6a",
@@ -3643,12 +3728,13 @@
    "name": "삼성소리샘복지관",
    "address": "서울특별시 동작구 양녕로30길 19-4 (상도동)",
    "phone": "",
-   "lat": null,
-   "lng": null,
+   "lat": 37.4992221,
+   "lng": 126.9448095,
    "area": "동작구",
    "source": "사회복지시설정보(15160109)",
    "source_date": "2026-12-18",
-   "note": "장애인복지관"
+   "note": "장애인복지관",
+   "geo": "road"
   },
   {
    "id": "welfare_facility-b10d7fea",
@@ -3657,12 +3743,13 @@
    "name": "삼화데이케어센터",
    "address": "서울특별시 동작구 사당로13길 42 (사당동)",
    "phone": "",
-   "lat": null,
-   "lng": null,
+   "lat": 37.4851574,
+   "lng": 126.972201,
    "area": "동작구",
    "source": "사회복지시설정보(15160109)",
    "source_date": "2026-12-18",
-   "note": "재가노인복지시설"
+   "note": "재가노인복지시설",
+   "geo": "road"
   },
   {
    "id": "welfare_facility-341254ae",
@@ -3671,12 +3758,13 @@
    "name": "상도1동 우리동네키움센터",
    "address": "서울특별시 동작구 상도로53길 41, 2층 (상도동, 호애)",
    "phone": "",
-   "lat": null,
-   "lng": null,
+   "lat": 37.5014013,
+   "lng": 126.9536115,
    "area": "동작구",
    "source": "사회복지시설정보(15160109)",
    "source_date": "2026-12-18",
-   "note": "다함께돌봄센터"
+   "note": "다함께돌봄센터",
+   "geo": "road"
   },
   {
    "id": "welfare_facility-838914a6",
@@ -3685,12 +3773,13 @@
    "name": "상도1동 우리동네키움센터(동작5호점)",
    "address": "서울특별시 동작구 상도로53길 41, 2층 (상도동, 호애)",
    "phone": "",
-   "lat": null,
-   "lng": null,
+   "lat": 37.5014013,
+   "lng": 126.9536115,
    "area": "동작구",
    "source": "사회복지시설정보(15160109)",
    "source_date": "2026-12-18",
-   "note": "다함께돌봄센터"
+   "note": "다함께돌봄센터",
+   "geo": "road"
   },
   {
    "id": "welfare_facility-67a85d35",
@@ -3699,12 +3788,13 @@
    "name": "상도2동 우리동네키움센터",
    "address": "서울특별시 동작구 양녕로 220, 2층 (상도동, 상도역 롯데캐슬 파크엘)",
    "phone": "",
-   "lat": null,
-   "lng": null,
+   "lat": 37.4999586,
+   "lng": 126.9469727,
    "area": "동작구",
    "source": "사회복지시설정보(15160109)",
    "source_date": "2026-12-18",
-   "note": "다함께돌봄센터"
+   "note": "다함께돌봄센터",
+   "geo": "road"
   },
   {
    "id": "welfare_facility-d21fdf12",
@@ -3727,12 +3817,13 @@
    "name": "상도4동 우리동네키움센터",
    "address": "서울특별시 동작구 성대로29길 53, 3층 (상도동)",
    "phone": "",
-   "lat": null,
-   "lng": null,
+   "lat": 37.5009356,
+   "lng": 126.9376386,
    "area": "동작구",
    "source": "사회복지시설정보(15160109)",
    "source_date": "2026-12-18",
-   "note": "다함께돌봄센터"
+   "note": "다함께돌봄센터",
+   "geo": "road"
   },
   {
    "id": "welfare_facility-39fc7c2b",
@@ -3741,12 +3832,13 @@
    "name": "상도꿈 우리동네키움센터",
    "address": "서울특별시 동작구 매봉로 37 (상도1동)",
    "phone": "",
-   "lat": null,
-   "lng": null,
+   "lat": 37.5102437,
+   "lng": 126.9511539,
    "area": "동작구",
    "source": "사회복지시설정보(15160109)",
    "source_date": "2026-12-18",
-   "note": "다함께돌봄센터"
+   "note": "다함께돌봄센터",
+   "geo": "road"
   },
   {
    "id": "welfare_facility-b9a0b27c",
@@ -3755,12 +3847,13 @@
    "name": "상도노인교실",
    "address": "서울특별시 동작구 상도동 600-2",
    "phone": "",
-   "lat": null,
-   "lng": null,
+   "lat": 37.4988159,
+   "lng": 126.9441045,
    "area": "동작구",
    "source": "사회복지시설정보(15160109)",
    "source_date": "2026-12-18",
-   "note": "노인교실"
+   "note": "노인교실",
+   "geo": "road"
   },
   {
    "id": "welfare_facility-39d7fd60",
@@ -3769,12 +3862,13 @@
    "name": "상도데이케어센터",
    "address": "서울특별시 동작구 상도로39가길 7 (상도1동)",
    "phone": "",
-   "lat": null,
-   "lng": null,
+   "lat": 37.5023661,
+   "lng": 126.949495,
    "area": "동작구",
    "source": "사회복지시설정보(15160109)",
    "source_date": "2026-12-18",
-   "note": "재가노인복지시설"
+   "note": "재가노인복지시설",
+   "geo": "road"
   },
   {
    "id": "welfare_facility-43a6abe4",
@@ -3783,12 +3877,13 @@
    "name": "상도성가정시니어아카데미",
    "address": "서울특별시 동작구 상도로 259 (상도동)",
    "phone": "",
-   "lat": null,
-   "lng": null,
+   "lat": 37.5048593,
+   "lng": 126.939895,
    "area": "동작구",
    "source": "사회복지시설정보(15160109)",
    "source_date": "2026-12-18",
-   "note": "노인교실"
+   "note": "노인교실",
+   "geo": "road"
   },
   {
    "id": "welfare_facility-c7b49dd5",
@@ -3797,12 +3892,13 @@
    "name": "상도은빛복지관",
    "address": "서울특별시 동작구 매봉로 36 (상도1동)",
    "phone": "",
-   "lat": null,
-   "lng": null,
+   "lat": 37.5102437,
+   "lng": 126.9511539,
    "area": "동작구",
    "source": "사회복지시설정보(15160109)",
    "source_date": "2026-12-18",
-   "note": "노인복지관"
+   "note": "노인복지관",
+   "geo": "road"
   },
   {
    "id": "welfare_facility-8a55b3c3",
@@ -3811,12 +3907,13 @@
    "name": "상도재가복지센터 본점",
    "address": "서울특별시 동작구 성대로 67, 1층 (상도동)",
    "phone": "",
-   "lat": null,
-   "lng": null,
+   "lat": 37.4987549,
+   "lng": 126.9336939,
    "area": "동작구",
    "source": "사회복지시설정보(15160109)",
    "source_date": "2026-12-18",
-   "note": "재가노인복지시설"
+   "note": "재가노인복지시설",
+   "geo": "road"
   },
   {
    "id": "welfare_facility-f553e9a2",
@@ -3825,12 +3922,13 @@
    "name": "상도종합사회복지관",
    "address": "서울특별시 동작구 상도로39가길 7 (상도1동)",
    "phone": "",
-   "lat": null,
-   "lng": null,
+   "lat": 37.5023661,
+   "lng": 126.949495,
    "area": "동작구",
    "source": "사회복지시설정보(15160109)",
    "source_date": "2026-12-18",
-   "note": "사회복지관"
+   "note": "사회복지관",
+   "geo": "road"
   },
   {
    "id": "welfare_facility-9579a8f7",
@@ -3839,12 +3937,13 @@
    "name": "상도지역아동복지센터",
    "address": "서울특별시 동작구 상도로39길 47 (상도1동)",
    "phone": "",
-   "lat": null,
-   "lng": null,
+   "lat": 37.5032793,
+   "lng": 126.9493643,
    "area": "동작구",
    "source": "사회복지시설정보(15160109)",
    "source_date": "2026-12-18",
-   "note": "지역아동센터"
+   "note": "지역아동센터",
+   "geo": "road"
   },
   {
    "id": "welfare_facility-a141f76f",
@@ -3853,12 +3952,13 @@
    "name": "상도푸른지역아동센터",
    "address": "서울특별시 동작구 양녕로28길 35, 1층 (상도동)",
    "phone": "",
-   "lat": null,
-   "lng": null,
+   "lat": 37.4981252,
+   "lng": 126.9460154,
    "area": "동작구",
    "source": "사회복지시설정보(15160109)",
    "source_date": "2026-12-18",
-   "note": "지역아동센터"
+   "note": "지역아동센터",
+   "geo": "road"
   },
   {
    "id": "welfare_facility-163dacd5",
@@ -3867,12 +3967,13 @@
    "name": "상떼재가노인복지센터",
    "address": "서울특별시 동작구 신대방3길 83, 1층 2호 (신대방동)",
    "phone": "",
-   "lat": null,
-   "lng": null,
+   "lat": 37.4886784,
+   "lng": 126.9074845,
    "area": "동작구",
    "source": "사회복지시설정보(15160109)",
    "source_date": "2026-12-18",
-   "note": "재가노인복지시설"
+   "note": "재가노인복지시설",
+   "geo": "road"
   },
   {
    "id": "welfare_facility-c815809b",
@@ -3895,12 +3996,13 @@
    "name": "생각의숲지역아동센터",
    "address": "서울특별시 동작구 성대로29길 61, 2층 (상도동)",
    "phone": "",
-   "lat": null,
-   "lng": null,
+   "lat": 37.5009356,
+   "lng": 126.9376386,
    "area": "동작구",
    "source": "사회복지시설정보(15160109)",
    "source_date": "2026-12-18",
-   "note": "지역아동센터"
+   "note": "지역아동센터",
+   "geo": "road"
   },
   {
    "id": "welfare_facility-b0ab50a4",
@@ -3909,12 +4011,13 @@
    "name": "서울나자렛집",
    "address": "서울특별시 동작구 신대방길 85, 104동 201호 (신대방동, 경남아파트)",
    "phone": "",
-   "lat": null,
-   "lng": null,
+   "lat": 37.4894702,
+   "lng": 126.9083436,
    "area": "동작구",
    "source": "사회복지시설정보(15160109)",
    "source_date": "2026-12-18",
-   "note": "공동생활가정"
+   "note": "공동생활가정",
+   "geo": "road"
   },
   {
    "id": "welfare_facility-77e6a3b2",
@@ -3923,12 +4026,13 @@
    "name": "서울남부보호작업장",
    "address": "서울특별시 동작구 여의대방로20나길 40 (신대방동)",
    "phone": "",
-   "lat": null,
-   "lng": null,
+   "lat": 37.4926209,
+   "lng": 126.9173484,
    "area": "동작구",
    "source": "사회복지시설정보(15160109)",
    "source_date": "2026-12-18",
-   "note": "장애인 보호작업장"
+   "note": "장애인 보호작업장",
+   "geo": "road"
   },
   {
    "id": "welfare_facility-d781a837",
@@ -3937,12 +4041,13 @@
    "name": "서울남부주간보호센터",
    "address": "서울특별시 동작구 여의대방로20길 33 (신대방동)",
    "phone": "",
-   "lat": null,
-   "lng": null,
+   "lat": 37.4904438,
+   "lng": 126.9179364,
    "area": "동작구",
    "source": "사회복지시설정보(15160109)",
    "source_date": "2026-12-18",
-   "note": "장애인주간이용시설"
+   "note": "장애인주간이용시설",
+   "geo": "road"
   },
   {
    "id": "welfare_facility-1abbbefc",
@@ -3951,12 +4056,13 @@
    "name": "서울동작지역자활센터",
    "address": "서울특별시 동작구 등용로 47 (대방동)",
    "phone": "",
-   "lat": null,
-   "lng": null,
+   "lat": 37.5070637,
+   "lng": 126.9324687,
    "area": "동작구",
    "source": "사회복지시설정보(15160109)",
    "source_date": "2026-12-18",
-   "note": "지역자활센터"
+   "note": "지역자활센터",
+   "geo": "road"
   },
   {
    "id": "welfare_facility-52774c22",
@@ -3965,12 +4071,13 @@
    "name": "서울성로원",
    "address": "서울특별시 동작구 만양로 60 (노량진동)",
    "phone": "",
-   "lat": null,
-   "lng": null,
+   "lat": 37.5099415,
+   "lng": 126.9451962,
    "area": "동작구",
    "source": "사회복지시설정보(15160109)",
    "source_date": "2026-12-18",
-   "note": "아동양육시설"
+   "note": "아동양육시설",
+   "geo": "road"
   },
   {
    "id": "welfare_facility-96fdcc46",
@@ -3979,12 +4086,13 @@
    "name": "서울시 동작구 재가노인복지기관",
    "address": "서울특별시 동작구 양녕로28길 41, 지1층 (상도동, 대왕주택)",
    "phone": "",
-   "lat": null,
-   "lng": null,
+   "lat": 37.4981252,
+   "lng": 126.9460154,
    "area": "동작구",
    "source": "사회복지시설정보(15160109)",
    "source_date": "2026-12-18",
-   "note": "재가노인복지시설"
+   "note": "재가노인복지시설",
+   "geo": "road"
   },
   {
    "id": "welfare_facility-95a899a5",
@@ -3993,12 +4101,13 @@
    "name": "서울시남부장애인종합복지관",
    "address": "서울특별시 동작구 여의대방로20나길 40 (신대방동)",
    "phone": "",
-   "lat": null,
-   "lng": null,
+   "lat": 37.4926209,
+   "lng": 126.9173484,
    "area": "동작구",
    "source": "사회복지시설정보(15160109)",
    "source_date": "2026-12-18",
-   "note": "장애인복지관"
+   "note": "장애인복지관",
+   "geo": "road"
   },
   {
    "id": "welfare_facility-aedfb43a",
@@ -4007,12 +4116,13 @@
    "name": "서울시립발달장애인복지관",
    "address": "서울특별시 동작구 여의대방로20나길 33 (신대방동)",
    "phone": "",
-   "lat": null,
-   "lng": null,
+   "lat": 37.4926209,
+   "lng": 126.9173484,
    "area": "동작구",
    "source": "사회복지시설정보(15160109)",
    "source_date": "2026-12-18",
-   "note": "장애인복지관"
+   "note": "장애인복지관",
+   "geo": "road"
   },
   {
    "id": "welfare_facility-d9e7c01f",
@@ -4021,12 +4131,13 @@
    "name": "서울특별시 제2호(동작) 거점형 키움센터",
    "address": "서울특별시 동작구 노량진로 10 (대방동)",
    "phone": "",
-   "lat": null,
-   "lng": null,
+   "lat": 37.5124328,
+   "lng": 126.9269873,
    "area": "동작구",
    "source": "사회복지시설정보(15160109)",
    "source_date": "2026-12-18",
-   "note": "다함께돌봄센터"
+   "note": "다함께돌봄센터",
+   "geo": "road"
   },
   {
    "id": "welfare_facility-d7f51d72",
@@ -4035,12 +4146,13 @@
    "name": "서울특별시시각장애인등생활지원센터",
    "address": "서울특별시 동작구 상도로 216 (상도동, 인경빌딩)",
    "phone": "",
-   "lat": null,
-   "lng": null,
+   "lat": 37.5005645,
+   "lng": 126.9498448,
    "area": "동작구",
    "source": "사회복지시설정보(15160109)",
    "source_date": "2026-12-18",
-   "note": "시각장애인 등 생활지원센터"
+   "note": "시각장애인 등 생활지원센터",
+   "geo": "road"
   },
   {
    "id": "welfare_facility-fda688d0",
@@ -4049,12 +4161,13 @@
    "name": "서울형 키즈카페 시립 보라매공원점",
    "address": "서울특별시 동작구 여의대방로20길 33 (신대방동)",
    "phone": "",
-   "lat": null,
-   "lng": null,
+   "lat": 37.4904438,
+   "lng": 126.9179364,
    "area": "동작구",
    "source": "사회복지시설정보(15160109)",
    "source_date": "2026-12-18",
-   "note": "아동전용시설"
+   "note": "아동전용시설",
+   "geo": "road"
   },
   {
    "id": "welfare_facility-ec1d8e0b",
@@ -4063,12 +4176,13 @@
    "name": "서울형 키즈카페 시립1호점 및 분소(서울가족플라자점)",
    "address": "서울특별시 동작구 노량진로 10, 지하2층 (대방동)",
    "phone": "",
-   "lat": null,
-   "lng": null,
+   "lat": 37.5124328,
+   "lng": 126.9269873,
    "area": "동작구",
    "source": "사회복지시설정보(15160109)",
    "source_date": "2026-12-18",
-   "note": "아동전용시설"
+   "note": "아동전용시설",
+   "geo": "road"
   },
   {
    "id": "welfare_facility-23d1e488",
@@ -4077,12 +4191,13 @@
    "name": "선한지역아동센터",
    "address": "서울특별시 동작구 흑석로13마길 1, 3층 (흑석동)",
    "phone": "",
-   "lat": null,
-   "lng": null,
+   "lat": 37.5078752,
+   "lng": 126.958902,
    "area": "동작구",
    "source": "사회복지시설정보(15160109)",
    "source_date": "2026-12-18",
-   "note": "지역아동센터"
+   "note": "지역아동센터",
+   "geo": "road"
   },
   {
    "id": "welfare_facility-fb635026",
@@ -4091,12 +4206,13 @@
    "name": "소나무방문요양센터",
    "address": "서울특별시 동작구 만양로14길 4, 201호 (노량진동)",
    "phone": "",
-   "lat": null,
-   "lng": null,
+   "lat": 37.5114032,
+   "lng": 126.9448601,
    "area": "동작구",
    "source": "사회복지시설정보(15160109)",
    "source_date": "2026-12-18",
-   "note": "재가노인복지시설"
+   "note": "재가노인복지시설",
+   "geo": "road"
   },
   {
    "id": "welfare_facility-618fef33",
@@ -4105,12 +4221,13 @@
    "name": "솔나무지역아동센터",
    "address": "서울특별시 동작구 등용로 65, 2층 (대방동)",
    "phone": "",
-   "lat": null,
-   "lng": null,
+   "lat": 37.5055836,
+   "lng": 126.9342313,
    "area": "동작구",
    "source": "사회복지시설정보(15160109)",
    "source_date": "2026-12-18",
-   "note": "지역아동센터"
+   "note": "지역아동센터",
+   "geo": "road"
   },
   {
    "id": "welfare_facility-3c3b9823",
@@ -4133,12 +4250,13 @@
    "name": "숲데이케어센터",
    "address": "서울특별시 동작구 상도로68길 1-20, 2층 (상도동)",
    "phone": "",
-   "lat": null,
-   "lng": null,
+   "lat": 37.4931848,
+   "lng": 126.9550473,
    "area": "동작구",
    "source": "사회복지시설정보(15160109)",
    "source_date": "2026-12-18",
-   "note": "재가노인복지시설"
+   "note": "재가노인복지시설",
+   "geo": "road"
   },
   {
    "id": "welfare_facility-602da093",
@@ -4147,12 +4265,13 @@
    "name": "시니어문화교실",
    "address": "서울특별시 동작구 상도로30길 8 (상도동,지층)",
    "phone": "",
-   "lat": null,
-   "lng": null,
+   "lat": 37.5047813,
+   "lng": 126.9412707,
    "area": "동작구",
    "source": "사회복지시설정보(15160109)",
    "source_date": "2026-12-18",
-   "note": "노인교실"
+   "note": "노인교실",
+   "geo": "road"
   },
   {
    "id": "welfare_facility-d421b273",
@@ -4161,12 +4280,13 @@
    "name": "시온원",
    "address": "서울특별시 동작구 상도로39길 48 (상도1동)",
    "phone": "",
-   "lat": null,
-   "lng": null,
+   "lat": 37.5032793,
+   "lng": 126.9493643,
    "area": "동작구",
    "source": "사회복지시설정보(15160109)",
    "source_date": "2026-12-18",
-   "note": "아동양육시설"
+   "note": "아동양육시설",
+   "geo": "road"
   },
   {
    "id": "welfare_facility-76df4e83",
@@ -4175,12 +4295,13 @@
    "name": "신대방1동 우리동네키움센터",
    "address": "서울특별시 동작구 신대방2길 42-10, 3층 (신대방동)",
    "phone": "",
-   "lat": null,
-   "lng": null,
+   "lat": 37.4883627,
+   "lng": 126.9131759,
    "area": "동작구",
    "source": "사회복지시설정보(15160109)",
    "source_date": "2026-12-18",
-   "note": "다함께돌봄센터"
+   "note": "다함께돌봄센터",
+   "geo": "road"
   },
   {
    "id": "welfare_facility-14b24696",
@@ -4203,12 +4324,13 @@
    "name": "신대방동구립지역아동센터",
    "address": "서울특별시 동작구 신대방1길 42 (신대방동)",
    "phone": "",
-   "lat": null,
-   "lng": null,
+   "lat": 37.4862931,
+   "lng": 126.9076257,
    "area": "동작구",
    "source": "사회복지시설정보(15160109)",
    "source_date": "2026-12-18",
-   "note": "지역아동센터"
+   "note": "지역아동센터",
+   "geo": "road"
   },
   {
    "id": "welfare_facility-1fee069c",
@@ -4217,12 +4339,13 @@
    "name": "신상도 우리동네키움센터",
    "address": "서울특별시 동작구 양녕로29길 50 (상도동)",
    "phone": "",
-   "lat": null,
-   "lng": null,
+   "lat": 37.4996754,
+   "lng": 126.9426004,
    "area": "동작구",
    "source": "사회복지시설정보(15160109)",
    "source_date": "2026-12-18",
-   "note": "다함께돌봄센터"
+   "note": "다함께돌봄센터",
+   "geo": "road"
   },
   {
    "id": "welfare_facility-c7551ed4",
@@ -4231,12 +4354,13 @@
    "name": "신상도요양원",
    "address": "서울특별시 동작구 양녕로20길 108 (상도동)",
    "phone": "",
-   "lat": null,
-   "lng": null,
+   "lat": 37.4947661,
+   "lng": 126.9439035,
    "area": "동작구",
    "source": "사회복지시설정보(15160109)",
    "source_date": "2026-12-18",
-   "note": "노인요양공동생활가정"
+   "note": "노인요양공동생활가정",
+   "geo": "road"
   },
   {
    "id": "welfare_facility-ae7e54fc",
@@ -4245,12 +4369,13 @@
    "name": "신상도지역아동센터",
    "address": "서울특별시 동작구 양녕로20길 108 (상도동)",
    "phone": "",
-   "lat": null,
-   "lng": null,
+   "lat": 37.4947661,
+   "lng": 126.9439035,
    "area": "동작구",
    "source": "사회복지시설정보(15160109)",
    "source_date": "2026-12-18",
-   "note": "지역아동센터"
+   "note": "지역아동센터",
+   "geo": "road"
   },
   {
    "id": "welfare_facility-fc86198a",
@@ -4259,12 +4384,13 @@
    "name": "아리랑재가복지센터",
    "address": "서울특별시 동작구 만양로 65 (노량진동)",
    "phone": "",
-   "lat": null,
-   "lng": null,
+   "lat": 37.5095049,
+   "lng": 126.9454986,
    "area": "동작구",
    "source": "사회복지시설정보(15160109)",
    "source_date": "2026-12-18",
-   "note": "재가노인복지시설"
+   "note": "재가노인복지시설",
+   "geo": "road"
   },
   {
    "id": "welfare_facility-34f96197",
@@ -4273,12 +4399,13 @@
    "name": "아리아케어 방문요양 동작상도센터",
    "address": "서울특별시 동작구 상도로 143 (상도동, 3층)",
    "phone": "",
-   "lat": null,
-   "lng": null,
+   "lat": 37.5005645,
+   "lng": 126.9498448,
    "area": "동작구",
    "source": "사회복지시설정보(15160109)",
    "source_date": "2026-12-18",
-   "note": "재가노인복지시설"
+   "note": "재가노인복지시설",
+   "geo": "road"
   },
   {
    "id": "welfare_facility-f204700a",
@@ -4287,12 +4414,13 @@
    "name": "아이들의울타리 지역아동센터",
    "address": "서울특별시 동작구 장승배기로20길 8 (노량진동)",
    "phone": "",
-   "lat": null,
-   "lng": null,
+   "lat": 37.5092347,
+   "lng": 126.9414447,
    "area": "동작구",
    "source": "사회복지시설정보(15160109)",
    "source_date": "2026-12-18",
-   "note": "지역아동센터"
+   "note": "지역아동센터",
+   "geo": "road"
   },
   {
    "id": "welfare_facility-2d00d7f8",
@@ -4301,12 +4429,13 @@
    "name": "약수데이케어센터",
    "address": "서울특별시 동작구 양녕로36길 13 (상도동)",
    "phone": "",
-   "lat": null,
-   "lng": null,
+   "lat": 37.5019747,
+   "lng": 126.9461728,
    "area": "동작구",
    "source": "사회복지시설정보(15160109)",
    "source_date": "2026-12-18",
-   "note": "재가노인복지시설"
+   "note": "재가노인복지시설",
+   "geo": "road"
   },
   {
    "id": "welfare_facility-fbc44a34",
@@ -4315,12 +4444,13 @@
    "name": "엄마사랑 재가노인복지센터",
    "address": "서울특별시 동작구 남부순환로 2023, 101호 (사당동)",
    "phone": "",
-   "lat": null,
-   "lng": null,
+   "lat": 37.4766674,
+   "lng": 126.9816638,
    "area": "동작구",
    "source": "사회복지시설정보(15160109)",
    "source_date": "2026-12-18",
-   "note": "재가노인복지시설"
+   "note": "재가노인복지시설",
+   "geo": "road"
   },
   {
    "id": "welfare_facility-c0c680f1",
@@ -4329,12 +4459,13 @@
    "name": "에덴방문요양센터",
    "address": "서울특별시 동작구 사당로13길 9 (사당동)",
    "phone": "",
-   "lat": null,
-   "lng": null,
+   "lat": 37.4845679,
+   "lng": 126.9725715,
    "area": "동작구",
    "source": "사회복지시설정보(15160109)",
    "source_date": "2026-12-18",
-   "note": "재가노인복지시설"
+   "note": "재가노인복지시설",
+   "geo": "road"
   },
   {
    "id": "welfare_facility-5afcc5a2",
@@ -4343,12 +4474,13 @@
    "name": "에벤에셀데이케어센터",
    "address": "서울특별시 동작구 알마타길 21-42, 4층 (대방동)",
    "phone": "",
-   "lat": null,
-   "lng": null,
+   "lat": 37.5112384,
+   "lng": 126.9284909,
    "area": "동작구",
    "source": "사회복지시설정보(15160109)",
    "source_date": "2026-12-18",
-   "note": "재가노인복지시설"
+   "note": "재가노인복지시설",
+   "geo": "road"
   },
   {
    "id": "welfare_facility-e5d08344",
@@ -4357,12 +4489,13 @@
    "name": "엔젤데이케어센터",
    "address": "서울특별시 동작구 사당로16라길 9 (사당동)",
    "phone": "",
-   "lat": null,
-   "lng": null,
+   "lat": 37.4811845,
+   "lng": 126.9688353,
    "area": "동작구",
    "source": "사회복지시설정보(15160109)",
    "source_date": "2026-12-18",
-   "note": "재가노인복지시설"
+   "note": "재가노인복지시설",
+   "geo": "road"
   },
   {
    "id": "welfare_facility-1b98a521",
@@ -4371,12 +4504,13 @@
    "name": "엔젤홈케어 동작",
    "address": "서울특별시 동작구 여의대방로 198, 지층 (대방동, 남경빌딩)",
    "phone": "",
-   "lat": null,
-   "lng": null,
+   "lat": 37.5014376,
+   "lng": 126.9209417,
    "area": "동작구",
    "source": "사회복지시설정보(15160109)",
    "source_date": "2026-12-18",
-   "note": "재가노인복지시설"
+   "note": "재가노인복지시설",
+   "geo": "road"
   },
   {
    "id": "welfare_facility-ba1c30f8",
@@ -4385,12 +4519,13 @@
    "name": "영성지역아동센터",
    "address": "서울특별시 동작구 국사봉1길 146, 3층 (상도동)",
    "phone": "",
-   "lat": null,
-   "lng": null,
+   "lat": 37.4958484,
+   "lng": 126.9329586,
    "area": "동작구",
    "source": "사회복지시설정보(15160109)",
    "source_date": "2026-12-18",
-   "note": "지역아동센터"
+   "note": "지역아동센터",
+   "geo": "road"
   },
   {
    "id": "welfare_facility-541618cc",
@@ -4399,12 +4534,13 @@
    "name": "온마음데이케어센터",
    "address": "서울특별시 동작구 여의대방로22길 132, 4,5층 (신대방동)",
    "phone": "",
-   "lat": null,
-   "lng": null,
+   "lat": 37.4981514,
+   "lng": 126.9271688,
    "area": "동작구",
    "source": "사회복지시설정보(15160109)",
    "source_date": "2026-12-18",
-   "note": "재가노인복지시설"
+   "note": "재가노인복지시설",
+   "geo": "road"
   },
   {
    "id": "welfare_facility-640c1e3c",
@@ -4413,12 +4549,13 @@
    "name": "우리노인복지센터",
    "address": "서울특별시 동작구 남부순환로 2053 (사당동)",
    "phone": "",
-   "lat": null,
-   "lng": null,
+   "lat": 37.4758946,
+   "lng": 126.9725484,
    "area": "동작구",
    "source": "사회복지시설정보(15160109)",
    "source_date": "2026-12-18",
-   "note": "재가노인복지시설"
+   "note": "재가노인복지시설",
+   "geo": "road"
   },
   {
    "id": "welfare_facility-dfc82146",
@@ -4427,12 +4564,13 @@
    "name": "우리들데이케어센터",
    "address": "서울특별시 동작구 장승배기로 41 (상도동, 문민빌딩 2층 전체 )",
    "phone": "",
-   "lat": null,
-   "lng": null,
+   "lat": 37.50157,
+   "lng": 126.94073,
    "area": "동작구",
    "source": "사회복지시설정보(15160109)",
    "source_date": "2026-12-18",
-   "note": "재가노인복지시설"
+   "note": "재가노인복지시설",
+   "geo": "road"
   },
   {
    "id": "welfare_facility-53ed63de",
@@ -4455,12 +4593,13 @@
    "name": "원케어 재가복지센터",
    "address": "서울특별시 동작구 알마타길 37 (대방동, 대방1차e-편한세상 ,상가동 104호)",
    "phone": "",
-   "lat": null,
-   "lng": null,
+   "lat": 37.5119324,
+   "lng": 126.9289197,
    "area": "동작구",
    "source": "사회복지시설정보(15160109)",
    "source_date": "2026-12-18",
-   "note": "재가노인복지시설"
+   "note": "재가노인복지시설",
+   "geo": "road"
   },
   {
    "id": "welfare_facility-d28a54e0",
@@ -4469,12 +4608,13 @@
    "name": "위더스지역아동센터",
    "address": "서울특별시 동작구 양녕로27길 23, 2층 (상도동)",
    "phone": "",
-   "lat": null,
-   "lng": null,
+   "lat": 37.4991941,
+   "lng": 126.9419849,
    "area": "동작구",
    "source": "사회복지시설정보(15160109)",
    "source_date": "2026-12-18",
-   "note": "지역아동센터"
+   "note": "지역아동센터",
+   "geo": "road"
   },
   {
    "id": "welfare_facility-c8f25bc2",
@@ -4483,12 +4623,13 @@
    "name": "위더스틴즈지역아동센터",
    "address": "서울특별시 동작구 양녕로27길 23, 3층 (상도동)",
    "phone": "",
-   "lat": null,
-   "lng": null,
+   "lat": 37.4991941,
+   "lng": 126.9419849,
    "area": "동작구",
    "source": "사회복지시설정보(15160109)",
    "source_date": "2026-12-18",
-   "note": "지역아동센터"
+   "note": "지역아동센터",
+   "geo": "road"
   },
   {
    "id": "welfare_facility-3364e3c2",
@@ -4497,12 +4638,13 @@
    "name": "은미요양원",
    "address": "서울특별시 동작구 상도로68길 1-20 (상도동, 4층)",
    "phone": "",
-   "lat": null,
-   "lng": null,
+   "lat": 37.4931848,
+   "lng": 126.9550473,
    "area": "동작구",
    "source": "사회복지시설정보(15160109)",
    "source_date": "2026-12-18",
-   "note": "노인요양시설"
+   "note": "노인요양시설",
+   "geo": "road"
   },
   {
    "id": "welfare_facility-fceb5158",
@@ -4511,12 +4653,13 @@
    "name": "은빛 노인교실",
    "address": "서울특별시 동작구 상도로60길 8 (상도동)",
    "phone": "",
-   "lat": null,
-   "lng": null,
+   "lat": 37.4943751,
+   "lng": 126.9542346,
    "area": "동작구",
    "source": "사회복지시설정보(15160109)",
    "source_date": "2026-12-18",
-   "note": "노인교실"
+   "note": "노인교실",
+   "geo": "road"
   },
   {
    "id": "welfare_facility-639cdc39",
@@ -4525,12 +4668,13 @@
    "name": "작은사랑서울지역아동센터",
    "address": "서울특별시 동작구 대방동6길 21, 103호 (상도동, 드림빌라트3차)",
    "phone": "",
-   "lat": null,
-   "lng": null,
+   "lat": 37.5026177,
+   "lng": 126.9290426,
    "area": "동작구",
    "source": "사회복지시설정보(15160109)",
    "source_date": "2026-12-18",
-   "note": "지역아동센터"
+   "note": "지역아동센터",
+   "geo": "road"
   },
   {
    "id": "welfare_facility-7e8d5633",
@@ -4539,12 +4683,13 @@
    "name": "작은사랑재가복지센터",
    "address": "서울특별시 동작구 여의대방로 250, 1층 101호 (대방동, 대림아파트상가)",
    "phone": "",
-   "lat": null,
-   "lng": null,
+   "lat": 37.5087478,
+   "lng": 126.9245314,
    "area": "동작구",
    "source": "사회복지시설정보(15160109)",
    "source_date": "2026-12-18",
-   "note": "재가노인복지시설"
+   "note": "재가노인복지시설",
+   "geo": "road"
   },
   {
    "id": "welfare_facility-8f450d1e",
@@ -4553,12 +4698,13 @@
    "name": "장애인공동생활가정 다움이네집",
    "address": "서울특별시 동작구 양녕로22마길",
    "phone": "",
-   "lat": null,
-   "lng": null,
+   "lat": 37.4969511,
+   "lng": 126.9467823,
    "area": "동작구",
    "source": "사회복지시설정보(15160109)",
    "source_date": "2026-12-18",
-   "note": "장애인공동생활가정"
+   "note": "장애인공동생활가정",
+   "geo": "road"
   },
   {
    "id": "welfare_facility-0f832594",
@@ -4567,12 +4713,13 @@
    "name": "재영데이케어센터",
    "address": "서울특별시 동작구 장승배기로 168, 101호 (노량진동)",
    "phone": "",
-   "lat": null,
-   "lng": null,
+   "lat": 37.512614,
+   "lng": 126.940553,
    "area": "동작구",
    "source": "사회복지시설정보(15160109)",
    "source_date": "2026-12-18",
-   "note": "재가노인복지시설"
+   "note": "재가노인복지시설",
+   "geo": "road"
   },
   {
    "id": "welfare_facility-3e84c323",
@@ -4581,12 +4728,13 @@
    "name": "정성가득재가복지센터",
    "address": "서울특별시 동작구 남부순환로271길 55, 202호 (사당동)",
    "phone": "",
-   "lat": null,
-   "lng": null,
+   "lat": 37.4790673,
+   "lng": 126.9797453,
    "area": "동작구",
    "source": "사회복지시설정보(15160109)",
    "source_date": "2026-12-18",
-   "note": "재가노인복지시설"
+   "note": "재가노인복지시설",
+   "geo": "road"
   },
   {
    "id": "welfare_facility-f57f5fc8",
@@ -4595,12 +4743,13 @@
    "name": "정성노인요양원",
    "address": "서울특별시 동작구 보라매로 89 (신대방동)",
    "phone": "",
-   "lat": null,
-   "lng": null,
+   "lat": 37.4973759,
+   "lng": 126.9276453,
    "area": "동작구",
    "source": "사회복지시설정보(15160109)",
    "source_date": "2026-12-18",
-   "note": "노인요양공동생활가정"
+   "note": "노인요양공동생활가정",
+   "geo": "road"
   },
   {
    "id": "welfare_facility-aadf12c9",
@@ -4609,12 +4758,13 @@
    "name": "정성요양원",
    "address": "서울특별시 동작구 보라매로 89 (신대방동)",
    "phone": "",
-   "lat": null,
-   "lng": null,
+   "lat": 37.4973759,
+   "lng": 126.9276453,
    "area": "동작구",
    "source": "사회복지시설정보(15160109)",
    "source_date": "2026-12-18",
-   "note": "노인요양공동생활가정"
+   "note": "노인요양공동생활가정",
+   "geo": "road"
   },
   {
    "id": "welfare_facility-9348d2b2",
@@ -4623,12 +4773,13 @@
    "name": "좋은어르신돌봄센터",
    "address": "서울특별시 동작구 상도로53길 70, 206호 (상도동, 상도SH빌 아파트상가)",
    "phone": "",
-   "lat": null,
-   "lng": null,
+   "lat": 37.5018787,
+   "lng": 126.9545946,
    "area": "동작구",
    "source": "사회복지시설정보(15160109)",
    "source_date": "2026-12-18",
-   "note": "재가노인복지시설"
+   "note": "재가노인복지시설",
+   "geo": "road"
   },
   {
    "id": "welfare_facility-6dac0c8c",
@@ -4637,12 +4788,13 @@
    "name": "좋은친구들지역아동센터",
    "address": "서울특별시 동작구 동작대로13길 34, 2층 (사당동)",
    "phone": "",
-   "lat": null,
-   "lng": null,
+   "lat": 37.4818056,
+   "lng": 126.9792801,
    "area": "동작구",
    "source": "사회복지시설정보(15160109)",
    "source_date": "2026-12-18",
-   "note": "지역아동센터"
+   "note": "지역아동센터",
+   "geo": "road"
   },
   {
    "id": "welfare_facility-2d7c85b4",
@@ -4651,12 +4803,13 @@
    "name": "참돌봄 재가노인복지센터",
    "address": "서울특별시 동작구 사당로17길 8 (사당동, 223호, 226호)",
    "phone": "",
-   "lat": null,
-   "lng": null,
+   "lat": 37.4840968,
+   "lng": 126.9743531,
    "area": "동작구",
    "source": "사회복지시설정보(15160109)",
    "source_date": "2026-12-18",
-   "note": "재가노인복지시설"
+   "note": "재가노인복지시설",
+   "geo": "road"
   },
   {
    "id": "welfare_facility-807eeb56",
@@ -4665,12 +4818,13 @@
    "name": "참사랑 재가복지센터",
    "address": "서울특별시 동작구 대림로 30, 1층 (신대방동)",
    "phone": "",
-   "lat": null,
-   "lng": null,
+   "lat": 37.4872532,
+   "lng": 126.9093075,
    "area": "동작구",
    "source": "사회복지시설정보(15160109)",
    "source_date": "2026-12-18",
-   "note": "재가노인복지시설"
+   "note": "재가노인복지시설",
+   "geo": "road"
   },
   {
    "id": "welfare_facility-61bc6ca6",
@@ -4679,12 +4833,13 @@
    "name": "참사랑데이케어센터",
    "address": "서울특별시 동작구 등용로14길 71, 2층 (노량진동)",
    "phone": "",
-   "lat": null,
-   "lng": null,
+   "lat": 37.5125814,
+   "lng": 126.9353962,
    "area": "동작구",
    "source": "사회복지시설정보(15160109)",
    "source_date": "2026-12-18",
-   "note": "재가노인복지시설"
+   "note": "재가노인복지시설",
+   "geo": "road"
   },
   {
    "id": "welfare_facility-39b8dd67",
@@ -4693,12 +4848,13 @@
    "name": "청남노인요양공동생활가정",
    "address": "서울특별시 동작구 강남초등8길 20 (상도1동)",
    "phone": "",
-   "lat": null,
-   "lng": null,
+   "lat": 37.5052034,
+   "lng": 126.9516989,
    "area": "동작구",
    "source": "사회복지시설정보(15160109)",
    "source_date": "2026-12-18",
-   "note": "노인요양공동생활가정"
+   "note": "노인요양공동생활가정",
+   "geo": "road"
   },
   {
    "id": "welfare_facility-cd93fcad",
@@ -4707,12 +4863,13 @@
    "name": "청운노인복지센터",
    "address": "서울특별시 동작구 국사봉1길 145 (상도동)",
    "phone": "",
-   "lat": null,
-   "lng": null,
+   "lat": 37.496001,
+   "lng": 126.9333261,
    "area": "동작구",
    "source": "사회복지시설정보(15160109)",
    "source_date": "2026-12-18",
-   "note": "노인요양시설"
+   "note": "노인요양시설",
+   "geo": "road"
   },
   {
    "id": "welfare_facility-75481e6d",
@@ -4721,12 +4878,13 @@
    "name": "청운데이케어센터",
    "address": "서울특별시 동작구 국사봉1길 145 (상도동)",
    "phone": "",
-   "lat": null,
-   "lng": null,
+   "lat": 37.496001,
+   "lng": 126.9333261,
    "area": "동작구",
    "source": "사회복지시설정보(15160109)",
    "source_date": "2026-12-18",
-   "note": "재가노인복지시설"
+   "note": "재가노인복지시설",
+   "geo": "road"
   },
   {
    "id": "welfare_facility-633a9466",
@@ -4735,12 +4893,13 @@
    "name": "청운보육원",
    "address": "서울특별시 동작구 국사봉1길 145 (상도동)",
    "phone": "",
-   "lat": null,
-   "lng": null,
+   "lat": 37.496001,
+   "lng": 126.9333261,
    "area": "동작구",
    "source": "사회복지시설정보(15160109)",
    "source_date": "2026-12-18",
-   "note": "아동양육시설"
+   "note": "아동양육시설",
+   "geo": "road"
   },
   {
    "id": "welfare_facility-8674c90f",
@@ -4749,12 +4908,13 @@
    "name": "청운자립생활관",
    "address": "서울특별시 동작구 국사봉1길 145 (상도동)",
    "phone": "",
-   "lat": null,
-   "lng": null,
+   "lat": 37.496001,
+   "lng": 126.9333261,
    "area": "동작구",
    "source": "사회복지시설정보(15160109)",
    "source_date": "2026-12-18",
-   "note": "자립지원시설"
+   "note": "자립지원시설",
+   "geo": "road"
   },
   {
    "id": "welfare_facility-462fa264",
@@ -4763,12 +4923,13 @@
    "name": "청운지역아동복지센터",
    "address": "서울특별시 동작구 국사봉1길 145 (상도동)",
    "phone": "",
-   "lat": null,
-   "lng": null,
+   "lat": 37.496001,
+   "lng": 126.9333261,
    "area": "동작구",
    "source": "사회복지시설정보(15160109)",
    "source_date": "2026-12-18",
-   "note": "지역아동센터"
+   "note": "지역아동센터",
+   "geo": "road"
   },
   {
    "id": "welfare_facility-b3a535af",
@@ -4777,12 +4938,13 @@
    "name": "케어닥 방문요양돌봄센터 상도파트너점",
    "address": "서울특별시 동작구 상도로 407-5 (상도동, 305호)",
    "phone": "",
-   "lat": null,
-   "lng": null,
+   "lat": 37.4933902,
+   "lng": 126.9572634,
    "area": "동작구",
    "source": "사회복지시설정보(15160109)",
    "source_date": "2026-12-18",
-   "note": "재가노인복지시설"
+   "note": "재가노인복지시설",
+   "geo": "road"
   },
   {
    "id": "welfare_facility-f6f0c244",
@@ -4791,12 +4953,13 @@
    "name": "평화의샘",
    "address": "서울특별시 동작구 상도로15마길 8-13 (상도동)",
    "phone": "",
-   "lat": null,
-   "lng": null,
+   "lat": 37.5040188,
+   "lng": 126.9327244,
    "area": "동작구",
    "source": "사회복지시설정보(15160109)",
    "source_date": "2026-12-18",
-   "note": "청소년지원시설"
+   "note": "청소년지원시설",
+   "geo": "road"
   },
   {
    "id": "welfare_facility-d49a7798",
@@ -4805,12 +4968,13 @@
    "name": "푸른나무지역아동센터",
    "address": "서울특별시 동작구 흑석한강로 13 (흑석동)",
    "phone": "",
-   "lat": null,
-   "lng": null,
+   "lat": 37.5050227,
+   "lng": 126.9656469,
    "area": "동작구",
    "source": "사회복지시설정보(15160109)",
    "source_date": "2026-12-18",
-   "note": "지역아동센터"
+   "note": "지역아동센터",
+   "geo": "road"
   },
   {
    "id": "welfare_facility-78d92e63",
@@ -4819,12 +4983,13 @@
    "name": "하나재가노인복지센터",
    "address": "서울특별시 동작구 성대로29길 61, 1층 (상도동)",
    "phone": "",
-   "lat": null,
-   "lng": null,
+   "lat": 37.5009356,
+   "lng": 126.9376386,
    "area": "동작구",
    "source": "사회복지시설정보(15160109)",
    "source_date": "2026-12-18",
-   "note": "재가노인복지시설"
+   "note": "재가노인복지시설",
+   "geo": "road"
   },
   {
    "id": "welfare_facility-c8aad9bb",
@@ -4833,12 +4998,13 @@
    "name": "한가족재가복지센터",
    "address": "서울특별시 동작구 성대로 205, 1층 (상도동)",
    "phone": "",
-   "lat": null,
-   "lng": null,
+   "lat": 37.5002847,
+   "lng": 126.9321415,
    "area": "동작구",
    "source": "사회복지시설정보(15160109)",
    "source_date": "2026-12-18",
-   "note": "재가노인복지시설"
+   "note": "재가노인복지시설",
+   "geo": "road"
   },
   {
    "id": "welfare_facility-380b7aa3",
@@ -4847,12 +5013,13 @@
    "name": "한강숲데이케어센터",
    "address": "서울특별시 동작구 노량진로 171-2, 4~5층 (노량진동)",
    "phone": "",
-   "lat": null,
-   "lng": null,
+   "lat": 37.5128409,
+   "lng": 126.9489355,
    "area": "동작구",
    "source": "사회복지시설정보(15160109)",
    "source_date": "2026-12-18",
-   "note": "재가노인복지시설"
+   "note": "재가노인복지시설",
+   "geo": "road"
   },
   {
    "id": "welfare_facility-ca081b2b",
@@ -4861,12 +5028,13 @@
    "name": "한국시니어협회노인복지센터",
    "address": "서울특별시 동작구 상도로36길 31, 2층 (상도동)",
    "phone": "",
-   "lat": null,
-   "lng": null,
+   "lat": 37.503201,
+   "lng": 126.9461766,
    "area": "동작구",
    "source": "사회복지시설정보(15160109)",
    "source_date": "2026-12-18",
-   "note": "재가노인복지시설"
+   "note": "재가노인복지시설",
+   "geo": "road"
   },
   {
    "id": "welfare_facility-2dfc5518",
@@ -4875,12 +5043,13 @@
    "name": "한주노인복지센터",
    "address": "서울특별시 동작구 서달로 151, 3층 (흑석동)",
    "phone": "",
-   "lat": null,
-   "lng": null,
+   "lat": 37.5069705,
+   "lng": 126.9615308,
    "area": "동작구",
    "source": "사회복지시설정보(15160109)",
    "source_date": "2026-12-18",
-   "note": "재가노인복지시설"
+   "note": "재가노인복지시설",
+   "geo": "road"
   },
   {
    "id": "welfare_facility-730f94fc",
@@ -4889,12 +5058,13 @@
    "name": "함께하는 복지용구",
    "address": "서울특별시 동작구 상도로47길 76-6, 지하1층 (상도1동)",
    "phone": "",
-   "lat": null,
-   "lng": null,
+   "lat": 37.5019007,
+   "lng": 126.9520511,
    "area": "동작구",
    "source": "사회복지시설정보(15160109)",
    "source_date": "2026-12-18",
-   "note": "재가노인복지시설"
+   "note": "재가노인복지시설",
+   "geo": "road"
   },
   {
    "id": "welfare_facility-4edb8d40",
@@ -4903,12 +5073,13 @@
    "name": "행복114 재가노인복지센터",
    "address": "서울특별시 동작구 동작대로 163, 4층 402-2호 (사당동)",
    "phone": "",
-   "lat": null,
-   "lng": null,
+   "lat": 37.5053107,
+   "lng": 126.9802554,
    "area": "동작구",
    "source": "사회복지시설정보(15160109)",
    "source_date": "2026-12-18",
-   "note": "재가노인복지시설"
+   "note": "재가노인복지시설",
+   "geo": "road"
   },
   {
    "id": "welfare_facility-7f010761",
@@ -4917,12 +5088,13 @@
    "name": "행복한재가노인복지센터",
    "address": "서울특별시 동작구 만양로8길 68, 1층 (노량진동)",
    "phone": "",
-   "lat": null,
-   "lng": null,
+   "lat": 37.510106,
+   "lng": 126.9466493,
    "area": "동작구",
    "source": "사회복지시설정보(15160109)",
    "source_date": "2026-12-18",
-   "note": "재가노인복지시설"
+   "note": "재가노인복지시설",
+   "geo": "road"
   },
   {
    "id": "welfare_facility-ba77467b",
@@ -4931,12 +5103,13 @@
    "name": "흑석꿈 우리동네키움센터",
    "address": "서울특별시 동작구 흑석로13길 25, 3층 (흑석동)",
    "phone": "",
-   "lat": null,
-   "lng": null,
+   "lat": 37.5099387,
+   "lng": 126.959495,
    "area": "동작구",
    "source": "사회복지시설정보(15160109)",
    "source_date": "2026-12-18",
-   "note": "다함께돌봄센터"
+   "note": "다함께돌봄센터",
+   "geo": "road"
   },
   {
    "id": "welfare_facility-f7ceff60",
@@ -4945,12 +5118,13 @@
    "name": "흑석데이케어센터",
    "address": "서울특별시 동작구 흑석한강로 13 (흑석동)",
    "phone": "",
-   "lat": null,
-   "lng": null,
+   "lat": 37.5050227,
+   "lng": 126.9656469,
    "area": "동작구",
    "source": "사회복지시설정보(15160109)",
    "source_date": "2026-12-18",
-   "note": "재가노인복지시설"
+   "note": "재가노인복지시설",
+   "geo": "road"
   },
   {
    "id": "welfare_facility-e13926b0",
@@ -4959,12 +5133,13 @@
    "name": "흑석시니어아카데미",
    "address": "서울특별시 동작구 흑석로13길 3 (흑석동)",
    "phone": "",
-   "lat": null,
-   "lng": null,
+   "lat": 37.5099387,
+   "lng": 126.959495,
    "area": "동작구",
    "source": "사회복지시설정보(15160109)",
    "source_date": "2026-12-18",
-   "note": "노인교실"
+   "note": "노인교실",
+   "geo": "road"
   },
   {
    "id": "welfare_facility-a055ba6b",
@@ -4973,12 +5148,13 @@
    "name": "흑석종합사회복지관",
    "address": "서울특별시 동작구 흑석로13길 21 (흑석동)",
    "phone": "",
-   "lat": null,
-   "lng": null,
+   "lat": 37.5099387,
+   "lng": 126.959495,
    "area": "동작구",
    "source": "사회복지시설정보(15160109)",
    "source_date": "2026-12-18",
-   "note": "사회복지관"
+   "note": "사회복지관",
+   "geo": "road"
   },
   {
    "id": "welfare_facility-871c2c90",
@@ -4987,12 +5163,13 @@
    "name": "흑석지역아동센터",
    "address": "서울특별시 동작구 현충로 111, 401호 (흑석동)",
    "phone": "",
-   "lat": null,
-   "lng": null,
+   "lat": 37.5022999,
+   "lng": 126.9774564,
    "area": "동작구",
    "source": "사회복지시설정보(15160109)",
    "source_date": "2026-12-18",
-   "note": "지역아동센터"
+   "note": "지역아동센터",
+   "geo": "road"
   },
   {
    "id": "welfare_facility-814d414c",
@@ -5001,12 +5178,13 @@
    "name": "흑석희망지역아동센터",
    "address": "서울특별시 동작구 현충로 111, 402호 (흑석동)",
    "phone": "",
-   "lat": null,
-   "lng": null,
+   "lat": 37.5022999,
+   "lng": 126.9774564,
    "area": "동작구",
    "source": "사회복지시설정보(15160109)",
    "source_date": "2026-12-18",
-   "note": "지역아동센터"
+   "note": "지역아동센터",
+   "geo": "road"
   }
  ]
 }

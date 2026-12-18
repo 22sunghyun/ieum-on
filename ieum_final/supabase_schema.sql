@@ -24,7 +24,9 @@ CREATE TABLE IF NOT EXISTS helpers (
   verified BOOLEAN NOT NULL DEFAULT FALSE,
   approval_status TEXT NOT NULL DEFAULT 'pending', -- pending | approved | blocked
   hours JSONB NOT NULL DEFAULT '[]'::jsonb,
-  places JSONB NOT NULL DEFAULT '[]'::jsonb,
+  places JSONB NOT NULL DEFAULT '[]'::jsonb,           -- 예전 필드. 지금은 만남 장소까지 3km 이내로 판단
+  certification TEXT NOT NULL DEFAULT 'idOnly',        -- partner | vms1365 | idOnly (점수 35·25·10)
+  experienced JSONB NOT NULL DEFAULT '[]'::jsonb,      -- 같은 유형 경험이 있는 유형 (digital | companion)
   skills JSONB NOT NULL DEFAULT '[]'::jsonb,
   lat DOUBLE PRECISION,
   lng DOUBLE PRECISION,
@@ -66,14 +68,13 @@ CREATE INDEX IF NOT EXISTS idx_requests_helper ON requests(helper);
 CREATE INDEX IF NOT EXISTS idx_facilities_area ON facilities(area);
 
 -- 기본 시연 데이터
-INSERT INTO facilities (id, name, short_name, area, street, phone, source_url, category, supported_topics, lat, lng) VALUES
-  ('plaza',   '서울디지털동행플라자', '은평센터', '구산동', '은평구 서오릉로 165, 2층', '1566-2891', 'https://didong.kr/about', 'official', '["auth","welfare","booking","phone"]'::jsonb, 37.6114, 126.9173),
-  ('station', '역촌동 주민센터',       '1층 입구', '역촌동', '은평구 연서로 59',         '02-351-5341', 'https://mayor.ep.go.kr/dong/contents.do?key=4236', 'venue', '["auth","welfare","phone"]'::jsonb, 37.6061, 126.9136),
-  ('green',   '녹번동 주민센터',       '1층 입구', '녹번동', '은평구 은평로 195',        '02-351-5051', 'https://woman.ep.go.kr/dong/contents.do?key=4260', 'venue', '["auth","welfare","booking","phone"]'::jsonb, 37.6024, 126.9292)
+-- 기관·만남 장소는 DB에 넣지 않는다. 서버가 공공데이터(data/places.json)를 읽는다. (facilities 테이블은 쓰지 않음)
+INSERT INTO helpers (id, name, verified, approval_status, certification, experienced, hours, places, skills, lat, lng) VALUES
+  ('h1', '김지우', TRUE,  'approved', 'partner',  '["digital"]'::jsonb,   '[10,14]'::jsonb, '[]'::jsonb, '["auth","welfare","booking","phone","companion"]'::jsonb, 37.5135, 126.9400),
+  ('h2', '이서준', TRUE,  'approved', 'vms1365',  '["companion"]'::jsonb, '[14,16]'::jsonb, '[]'::jsonb, '["auth","welfare","booking","phone","companion"]'::jsonb, 37.5100, 126.9450),
+  ('h3', '박하늘', FALSE, 'pending',  'idOnly',   '[]'::jsonb,            '[]'::jsonb,      '[]'::jsonb, '[]'::jsonb,                                              37.5080, 126.9500)
 ON CONFLICT (id) DO NOTHING;
 
-INSERT INTO helpers (id, name, verified, approval_status, hours, places, skills, lat, lng) VALUES
-  ('h1', '김지우', TRUE,  'approved', '[10,14]'::jsonb, '["plaza","station","green"]'::jsonb, '["auth","welfare","booking","phone"]'::jsonb, 37.6105, 126.9181),
-  ('h2', '이서준', TRUE,  'approved', '[14,16]'::jsonb, '["plaza","station","green"]'::jsonb, '["auth","welfare","booking","phone"]'::jsonb, 37.6052, 126.9150),
-  ('h3', '박하늘', FALSE, 'pending',  '[]'::jsonb,      '[]'::jsonb,                          '[]'::jsonb,                                   37.6030, 126.9280)
-ON CONFLICT (id) DO NOTHING;
+-- 이미 만든 DB에는 아래를 한 번 실행한다.
+-- ALTER TABLE helpers ADD COLUMN IF NOT EXISTS certification TEXT NOT NULL DEFAULT 'idOnly';
+-- ALTER TABLE helpers ADD COLUMN IF NOT EXISTS experienced JSONB NOT NULL DEFAULT '[]'::jsonb;
