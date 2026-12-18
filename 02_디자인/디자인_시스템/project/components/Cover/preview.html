@@ -1,0 +1,58 @@
+<!-- @dsCard height=288 -->
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>이음ON</title>
+<style>
+  html, body { margin: 0; height: 100%; }
+  body { background: var(--bg); color: var(--ink); font-family: var(--font-sans); overflow: hidden; }
+  .cover { position: relative; height: 288px; overflow: hidden; }
+  .art { position: absolute; top: 0; left: 480px; width: 480px; height: 288px; overflow: hidden; }
+  .art svg { display: block; width: 480px; height: 288px; }
+  .brand { fill: var(--brand); }
+  .soft { fill: var(--brand-soft); }
+  .deep { fill: var(--ink); }
+  .cut { fill: var(--bg); }
+  .row { rx: var(--radius-card); }
+  .pill { rx: var(--radius-pill); }
+  .call { rx: var(--radius-call); }
+  .bar { rx: var(--radius-wave); }
+  .words { position: absolute; left: var(--pad-top); bottom: var(--pad-bottom); max-width: 440px; }
+  .name { margin: 0; font-size: 112px; line-height: .95; font-weight: 800; letter-spacing: -0.035em; color: var(--ink); }
+  .tag { margin: var(--gap-md) 0 0 4px; font-size: 14px; line-height: 20px; color: var(--ink-muted); letter-spacing: -0.16px; }
+</style>
+</head>
+<body>
+<div class="cover">
+<div class="art" aria-hidden="true">
+<svg viewBox="0 0 480 288" width="480" height="288">
+<!--
+  blocks      brand 원 지름 size-avatar-lg(170) · brand-soft 줄 둘 size-row(84) 높이, 오른쪽 끝으로 흘러나감 · brand 알약 size-button(70) 높이 · ink 알약 size-call(66) 높이 — 960×288의 약 28%
+  arrangement 전화 화면을 옆으로 뉜 모양: 왼쪽에 얼굴 자리 원, 오른쪽에 선택 줄 둘과 버튼이 gap-md·gap-lg 간격으로 쌓임
+  pattern     글자 그대로의 무늬(파형): README의 "듣고 있어요" 표시. 너비 5px, 사이 gap-wave 막대 다섯 개 묶음을 줄과 알약 위에 놓음
+  scales      높이 size-row·size-button·size-call, 간격 gap-md·gap-lg·gap-wave, 모서리 radius-card·radius-pill·radius-call·radius-wave
+-->
+<circle class="brand" cx="101" cy="101" r="85"/>
+<rect class="deep call" x="16" y="206" width="170" height="66" rx="33"/>
+<rect class="soft row" x="208" y="8" width="320" height="84" rx="24"/>
+<rect class="soft row" x="208" y="104" width="320" height="84" rx="24"/>
+<rect class="brand pill" x="208" y="202" width="320" height="70" rx="35"/>
+<g class="brand">
+<rect class="bar" x="232" y="44" width="5" height="12" rx="3"/><rect class="bar" x="242" y="38" width="5" height="24" rx="3"/><rect class="bar" x="252" y="33" width="5" height="34" rx="3"/><rect class="bar" x="262" y="40" width="5" height="20" rx="3"/><rect class="bar" x="272" y="45" width="5" height="10" rx="3"/>
+<rect class="bar" x="290" y="44" width="5" height="12" rx="3"/><rect class="bar" x="300" y="38" width="5" height="24" rx="3"/><rect class="bar" x="310" y="33" width="5" height="34" rx="3"/><rect class="bar" x="320" y="40" width="5" height="20" rx="3"/><rect class="bar" x="330" y="45" width="5" height="10" rx="3"/>
+<rect class="bar" x="232" y="140" width="5" height="12" rx="3"/><rect class="bar" x="242" y="134" width="5" height="24" rx="3"/><rect class="bar" x="252" y="129" width="5" height="34" rx="3"/><rect class="bar" x="262" y="136" width="5" height="20" rx="3"/><rect class="bar" x="272" y="141" width="5" height="10" rx="3"/>
+</g>
+<g class="cut">
+<rect class="bar" x="77" y="233" width="5" height="12" rx="3"/><rect class="bar" x="87" y="227" width="5" height="24" rx="3"/><rect class="bar" x="97" y="222" width="5" height="34" rx="3"/><rect class="bar" x="107" y="229" width="5" height="20" rx="3"/><rect class="bar" x="117" y="234" width="5" height="10" rx="3"/>
+<rect class="bar" x="232" y="231" width="5" height="12" rx="3"/><rect class="bar" x="242" y="225" width="5" height="24" rx="3"/><rect class="bar" x="252" y="220" width="5" height="34" rx="3"/><rect class="bar" x="262" y="227" width="5" height="20" rx="3"/><rect class="bar" x="272" y="232" width="5" height="10" rx="3"/>
+</g>
+</svg>
+</div>
+<div class="words">
+<h1 class="name">이음ON</h1>
+<p class="tag">말소리가 큰 글자로도 보여요.</p>
+</div>
+</div>
+</body>
+</html>
