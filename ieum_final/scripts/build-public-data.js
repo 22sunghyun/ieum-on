@@ -124,6 +124,9 @@ async function main() {
     }
     fs.writeFileSync(CACHE_FILE, JSON.stringify(cache, null, 1));
   }
+  // 병·의원은 build-hospitals.js가 따로 받아 넣는다. 다시 만들어도 기존 병·의원 목록을 잃지 않게 이어 붙인다.
+  const prev = path.join(OUT, 'places.json');
+  if (fs.existsSync(prev)) places.push(...JSON.parse(fs.readFileSync(prev, 'utf8')).places.filter(p => p.kind === 'hospital'));
   const count = places.reduce((a, p) => ((a[p.kind] = (a[p.kind] || 0) + 1), a), {});
 fs.writeFileSync(path.join(OUT, 'places.json'), JSON.stringify({ region: REGION, built: TODAY, places }, null, 1));
 fs.writeFileSync(path.join(OUT, 'welfare.json'), JSON.stringify({ built: TODAY, services: welfare }, null, 1));

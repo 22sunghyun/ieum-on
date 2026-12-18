@@ -11,6 +11,7 @@ import dialogModule from '../../ieum_final/dialog.js';
 import closureModule from '../../ieum_final/closure.js';
 import publicDataCoreModule from '../../ieum_final/publicDataCore.js';
 import publicDataSource from '../../ieum_final/publicDataSource.js';
+import { fetchPublicApi, listPublicApis, loadHospitals, DataGoKrError } from './publicApi.js';
 import { rankHelpers, MatchNotAllowedError } from '../../03_개발/matching/rankHelpers.ts';
 
 const { evaluateSafety, redactPII, checkSubmission } = safetyModule;
@@ -356,7 +357,10 @@ route('POST', 'dialog', async ctx => {
   }
 
   try {
-    const facilities = fetchFacilities();
+    const facilities = [...fetchFacilities()]; // 공용 목록을 건드리지 않게 복사
+    if (!facilities.some(f => f.kind === 'hospital') && (session?.hospitalId || session?.need === 'hospital' || /병원|의원|진료|검진|외래|내과|정형|치과|한의|아파/.test(safety.redactedText || ''))) {
+      facilities.push(...await loadHospitals(ctx.env));
+    }
     const center = publicData.DEMO_CENTER;
     const result = await runDialogTurn(
       { session, utterance: safety.redactedText },
@@ -423,6 +427,8 @@ route('GET', 'facilities', async ctx => {
   const lat = searchParams.get('lat');
   const lng = searchParams.get('lng');
   let rows = fetchFacilities();
+  // 병·의원은 파일에 없으면 공공데이터포털에서 바로 받는다.
+  if (kind === 'hospital' && !rows.some(r => r.kind === 'hospital')) rows = [...rows, ...await loadHospitals(ctx.env)];
 
   if (area) rows = rows.filter(r => r.area === area);
   if (category) rows = rows.filter(r => r.category === category);
@@ -453,6 +459,20 @@ route('GET', 'services', async ctx => {
     nearbyInstitutions,
     total: officialServices.length + nearbyVenues.length + nearbyInstitutions.length
   });
+});
+
+// 3-1. 공공데이터포털 OpenAPI 8종 실시간 조회. 키는 서버에만 있고 결과는 Cloudflare 캐시에 둔다.
+//   GET /api/public-data            → 쓸 수 있는 API 목록과 기본 조건(동작구)
+//   GET /api/public-data/:api?...   → 그 API 호출 결과(XML은 items로 풀어서 줌). 조건은 쿼리로 덮어쓴다.
+route('GET', 'public-data', async () => json({ apis: listPublicApis() }));
+route('GET', 'public-data/:api', async ctx => {
+  try {
+    return json(await fetchPublicApi(ctx.params.api, ctx.url.searchParams, ctx.env));
+  } catch (err) {
+    if (!(err instanceof DataGoKrError)) throw err;
+    // 키·내부 주소는 DataGoKrError 메시지에 들어 있지 않다(키는 ***로 가려짐).
+    return json({ error: err.message }, err.status === 404 ? 404 : 502);
+  }
 });
 
 // 4. 도움자 목록 조회
@@ -837,6 +857,7 @@ export async function onRequest({ request, env, params }) {
     }
     const ctx = {
       request,
+      env,
       url,
       body,
       params: hit.params,
