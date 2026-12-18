@@ -17,6 +17,11 @@ for (const c of cases) {
     assert.match(a.phone, /^[0-9-]*$/);
   }
 }
+async function get(path) {
+  const request = new Request('https://example.test/api/' + path, { headers: { 'x-role': 'user' } });
+  const response = await onRequest({ request, env: {}, params: { route: path.split('?')[0].split('/') } });
+  return response.json();
+}
 async function post(path, body) {
   const request = new Request('https://example.test/api/' + path, {
     method: 'POST',
@@ -26,12 +31,13 @@ async function post(path, body) {
   const response = await onRequest({ request, env: {}, params: { route: path.split('/') } });
   return [response.status, await response.json()];
 }
+const firstVenue = (await get('services?topic=phone')).nearbyVenues[0].id;
 const form = {
   id: crypto.randomUUID(),
   topic: 'phone',
   day: '내일',
   hour: 10,
-  venue: 'plaza',
+  venue: firstVenue, // 공공데이터(동작구 경로당)의 실제 만남 장소
   priority: 'P3',
 };
 const rawCases = cases.filter(

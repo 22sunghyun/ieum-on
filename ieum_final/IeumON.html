@@ -156,7 +156,7 @@ const state = {
   who: (sessionStorage.getItem('ieumon-role') || 'user'),
   screen: 'home',
   raw: '', safety: null, card: null, form: null, current: null,
-  mine: [], available: [], helpers: [], officialServices: [], nearbyVenues: [], nearbyInstitutions: [], recs: null,
+  mine: [], available: [], helpers: [], officialServices: [], serviceIds: [], nearbyVenues: [], nearbyInstitutions: [], recs: null,
   auditLogs: [], listenAttempts: 0, pollTimer: null, busy: false,
   bigText: localStorage.getItem('ieumon-big') === '1',
   rate: Number(localStorage.getItem('ieumon-rate')) || 0.85,
@@ -257,7 +257,7 @@ function speak(text) {
   });
 }
 // ---- 공공데이터 안내·매칭 화면의 음성 (말하고 → 듣고 → 고르기와 같은 결과로 이어 감) ----
-const VOICE_SCREENS = new Set(['connect', 'venueInfo', 'finding', 'paired', 'notFound']);
+const VOICE_SCREENS = new Set(['connect', 'official', 'venueInfo', 'finding', 'paired', 'notFound']);
 const DIGIT_WORDS = '공일이삼사오육칠팔구';
 function spokenPhone(p) { return String(p || '').replace(/\d/g, n => DIGIT_WORDS[n]).replace(/-/g, ', '); }
 function walkMin(km) { return Math.max(1, Math.round(km * 12)); }
@@ -297,10 +297,10 @@ function connectText() {
   const parts = [];
   if (official) {
     const c = contactOf(official);
-    parts.push(`먼저, 무료 공식 서비스가 있어요. ${official.name}.` + (c && !c.hint ? ` 전화번호는 ${spokenPhone(c.phone)}예요.` : ''));
+    parts.push(`먼저, 무료 공식 서비스가 있어요. ${official.name}.` + (c ? ` 전화 문의는 ${c.hint ? c.name + ' ' : ''}${spokenPhone(c.phone)}번이에요.` : ''));
   }
   if (nearby) parts.push(`가까운 곳으로는 ${nearby.name}. ${nearby.distanceKm != null ? '걸어서 ' + walkMin(nearby.distanceKm) + '분이에요.' : '가까워요.'}`);
-  if (r && r.recommendations && r.recommendations.length) parts.push(`도움자와 함께 가실 수도 있어요. ${r.recommendations[0].name} 도움자는 ${r.recommendations[0].reason}예요.`);
+  if (r && r.recommendations && r.recommendations.length) parts.push(`도움자와 함께 가실 수도 있어요. ${r.recommendations[0].name} 도움자를 추천해요. ${r.recommendations[0].reason}.`);
   else parts.push('지금은 맞는 도움자가 없어요.');
   parts.push('공식 서비스, 가까운 곳, 도움자 중에 어디로 연결해 드릴까요?');
   return parts.join(' ');
@@ -308,7 +308,7 @@ function connectText() {
 function parseConnect(t) {
   if (/도움자|사람|셋째|세 ?번째|3번|삼번|같이|함께|봉사/.test(t)) return () => { if (state.recs && state.recs.unmatched) { speak('지금은 맞는 도움자가 없어요. 다른 곳을 골라 주세요.'); } else createRequestAndFind(); };
   if (/경로당|가까운|둘째|두 ?번째|2번|이번|걸어|센터|복지관/.test(t) && state.nearbyVenues[0]) return () => go('venueInfo', { connectVenueId: state.nearbyVenues[0].id });
-  if (/공식|무료|첫째|첫 ?번째|1번|일번|상담|서비스/.test(t) && state.officialServices[0]) return () => { toast('공식 상담 안내를 알려 드릴게요.'); createRequestAndFind(); };
+  if (/공식|무료|첫째|첫 ?번째|1번|일번|상담|서비스/.test(t) && state.officialServices[0]) return () => go('official', { officialId: state.officialServices[0].id });
   return null;
 }
 function venueText(v) {
@@ -317,6 +317,12 @@ function venueText(v) {
   if (v.street) t += ` 주소는 ${v.street}예요.`;
   if (c) t += c.hint ? ` 이곳은 전화번호가 없어서, 가까운 ${c.name} ${spokenPhone(c.phone)}로 물어보실 수 있어요.` : ` 전화번호는 ${spokenPhone(c.phone)}예요.`;
   return t + ' 여기로 갈까요?';
+}
+function officialText(s) {
+  const c = contactOf(s);
+  let t = `${s.name}. ${s.street ? s.street : ''}`;
+  if (c) t += c.hint ? ` 전화 문의는 ${c.name} ${spokenPhone(c.phone)}번이에요.` : ` 전화번호는 ${spokenPhone(c.phone)}예요.`;
+  return t + ' 지금 전화로 연결할까요? 도움자와 같이 신청하시려면 같이라고 말씀해 주세요.';
 }
 function pageText() {
   // 화면의 큰 글씨와 안내 글을 그대로 읽는다 (숫자는 소리 나는 대로)
@@ -335,6 +341,17 @@ function voiceFor(screen) {
       if (YES_RE.test(t)) return () => createRequestAndFind();
       return null;
     }, '네 또는 아니요로 말씀해 주세요.');
+  }
+  if (screen === 'official') {
+    const s = officialById(state.officialId) || state.officialServices[0];
+    if (!s) return;
+    const c = contactOf(s);
+    return voiceAsk(officialText(s), t => {
+      if (/같이|함께|도움자|봉사/.test(t)) return () => createRequestAndFind();
+      if (NO_RE.test(t)) return () => go('connect');
+      if ((/전화|연결/.test(t) || YES_RE.test(t)) && c) return () => { window.location.href = 'tel:' + c.phone; };
+      return null;
+    }, '전화로 연결할지, 도움자와 같이 신청할지 말씀해 주세요.');
   }
   return voiceAsk(pageText(), null); // finding, paired, notFound: 말만 한다
 }
@@ -414,6 +431,7 @@ async function talkTurn(utterance) {
   }
   if (data.kind === 'done') {
     const f = data.form;
+    state.serviceIds = data.serviceIds || [];
     state.form = { id: crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.random().toString(16).slice(2), topic: f.topic, priority: 'P3', day: f.day, hour: f.hour, venue: f.venue };
     state.card = data.card;
     setTalk({ say: data.say, talkStatus: 'speaking' });
@@ -582,6 +600,7 @@ async function submitAnalyze() {
   try {
     const data = await api('/api/analyze', { method: 'POST', body: { text: state.raw, dayOptions: dayOptionsList() } });
     state.safety = data.safety || null;
+    state.serviceIds = data.serviceIds || [];
     if (data.kind === 'ask') { go('ask', { card: null }); return; }
     if (data.kind === 'urgent' || data.kind === 'blocked') { go(data.kind, { card: data, raw: '', form: null }); return; }
     const card = data.card || data;
@@ -701,6 +720,32 @@ function screenConnect() {
       <button type="button" class="eo-row" data-act="pickHelper"><b>도움자</b><span class="meta">${state.recs && state.recs.unmatched ? '지금은 없어요' : '함께 가요'}</span></button>
     </div>
     <small class="eo-note">${sourceNote(official || nearby)}</small>
+    <button type="button" class="eo-topbtn eo-push" data-act="voiceAgain" style="align-self:flex-start">${icon('replay',28)}다시 듣기</button>
+    <div class="eo-push" id="voiceStatus">${talkStatusHtml()}</div>
+    ${hangupBtn()}
+  </div>`;
+}
+// ---- 공식서비스 바로 연결: 공공데이터(복지서비스정보)의 이름·설명·문의처·출처를 그대로 보여 준다 ----
+function officialById(id) { return state.officialServices.find(s => s.id === id); }
+function screenOfficial() {
+  const s = officialById(state.officialId) || state.officialServices[0];
+  if (!s) return screenConnect();
+  const c = contactOf(s);
+  const others = state.officialServices.filter(o => o.id !== s.id);
+  return `<div class="eo-screen">
+    ${speakerAI()}
+    ${subtitle(`<b>${escapeHtml(s.name)}</b><br>바로 연결해 드릴게요.`)}
+    <div class="eo-card">
+      <h4>${escapeHtml(s.name)}</h4>
+      ${s.street ? `<p>${escapeHtml(s.street)}</p>` : ''}
+      <small>${c ? (c.hint ? `전화 문의 ${escapeHtml(c.name)} ${escapeHtml(c.phone)}` : `전화 ${escapeHtml(c.phone)}`) : '전화 안내 없음'}${s.ministry ? ' · ' + escapeHtml(s.ministry) : ''} · ${sourceNote(s)}</small>
+    </div>
+    <div class="eo-btn-row">
+      ${c ? `<a class="eo-btn" data-testid="officialCall" href="tel:${escapeHtml(c.phone)}">${icon('phone')}${escapeHtml(c.phone)} 전화하기</a>` : ''}
+      ${/^https?:/.test(s.source || '') ? `<a class="eo-btn eo-btn--soft" href="${escapeHtml(s.source)}" target="_blank" rel="noopener">신청 방법 보기</a>` : ''}
+    </div>
+    <button type="button" class="eo-row" data-act="pickHelper"><b>도움자와 같이 신청하기</b><span class="meta">${state.recs && state.recs.unmatched ? '지금은 없어요' : '함께 가요'}</span></button>
+    ${others.length ? `<div class="eo-rows">${others.map(o => `<button type="button" class="eo-row" data-act="pickOfficial" data-official="${escapeHtml(o.id)}"><b>${escapeHtml(o.name)}</b><span class="meta">다른 서비스</span></button>`).join('')}</div>` : ''}
     <button type="button" class="eo-topbtn eo-push" data-act="voiceAgain" style="align-self:flex-start">${icon('replay',28)}다시 듣기</button>
     <div class="eo-push" id="voiceStatus">${talkStatusHtml()}</div>
     ${hangupBtn()}
@@ -976,7 +1021,7 @@ const SCREENS = {
   main: screenMain, talk: screenTalk, settings: screenSettings, greet: screenGreet, listening: screenListening,
   mishear: screenMishear, choicePick: screenChoicePick, textPick: screenTextPick, processing: screenProcessing,
   ask: screenAsk, urgent: screenUrgent, blocked: screenBlocked, confirm: screenConfirm, editPick: screenEditPick,
-  editField: screenEditField, connect: screenConnect, venueInfo: screenVenueInfo, finding: screenFinding,
+  editField: screenEditField, connect: screenConnect, official: screenOfficial, venueInfo: screenVenueInfo, finding: screenFinding,
   notFound: screenNotFound, paired: screenPaired, metAsk: screenMetAsk, helping: screenHelping,
   finishAsk: screenFinishAsk, pauseAsk: screenPauseAsk, paused: screenPaused, again: screenAgain,
   trackDetail: screenTrackDetail, h_home: screenHelperHome, h_mine: screenHelperMine, a_home: screenAdminHome
@@ -1011,6 +1056,8 @@ async function loadServices(topic) {
   try {
     const q = new URLSearchParams();
     if (topic) q.set('topic', topic);
+    // 사용자가 말한 복지서비스(공공데이터에서 찾은 것)를 먼저 보여 준다
+    if (topic && state.serviceIds && state.serviceIds.length) q.set('ids', state.serviceIds.join(','));
     const data = await api('/api/services?' + q.toString());
     state.officialServices = data.officialServices || [];
     state.nearbyVenues = data.nearbyVenues || [];
@@ -1144,7 +1191,7 @@ document.addEventListener('click', e => {
     case 'setVenue': state.form.venue = b.dataset.venue; go('editPick'); break;
     case 'setDay': state.form.day = b.dataset.day; render(); break;
     case 'setHour': state.form.hour = Number(b.dataset.hour); render(); break;
-    case 'pickOfficial': toast('공식 상담 안내를 알려 드릴게요.'); createRequestAndFind(); break;
+    case 'pickOfficial': go('official', { officialId: b.dataset.official || (state.officialServices[0] || {}).id }); break;
     case 'pickNearby': go('venueInfo', { connectVenueId: b.dataset.venue }); break;
     case 'pickHelper': createRequestAndFind(); break;
     case 'goHereForTopic': createRequestAndFind(); break;
