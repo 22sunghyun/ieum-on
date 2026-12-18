@@ -1,13 +1,13 @@
-// aiAnalyzer.js - 공공데이터 기반 AI 응답 생성 및 스키마 검증 (고정 답변 템플릿 제거)
+// aiAnalyzer.js - 공공데이터 기반 AI 단일 최적 응답 생성 및 스키마 검증
 
 const VALID_TOPICS = new Set(['auth', 'welfare', 'booking', 'phone', 'companion']);
 const VALID_PRIORITIES = new Set(['P1', 'P2', 'P3']);
 const VALID_HOURS = new Set([10, 11, 14, 16]);
 
 function normalizePublicDataContext(ctx = {}) {
-  const officialServices = Array.isArray(ctx.officialServices) ? ctx.officialServices.slice(0, 5) : [];
-  const nearbyVenues = Array.isArray(ctx.nearbyVenues) ? ctx.nearbyVenues.slice(0, 5) : [];
-  const nearbyInstitutions = Array.isArray(ctx.nearbyInstitutions) ? ctx.nearbyInstitutions.slice(0, 5) : [];
+  const officialServices = Array.isArray(ctx.officialServices) ? ctx.officialServices.slice(0, 1) : [];
+  const nearbyVenues = Array.isArray(ctx.nearbyVenues) ? ctx.nearbyVenues.slice(0, 1) : [];
+  const nearbyInstitutions = Array.isArray(ctx.nearbyInstitutions) ? ctx.nearbyInstitutions.slice(0, 1) : [];
 
   return {
     officialServices: officialServices.map(s => ({
@@ -155,13 +155,18 @@ async function analyzeWithAI(safetyResult, options = {}) {
       },
       body: JSON.stringify({
         model,
-        temperature: 0.1,
+        temperature: 0,
         response_format: { type: 'json_object' },
         messages: [
           {
             role: 'system',
             content:
-              '너는 제공된 공공데이터 JSON만 근거로 과제카드를 만드는 AI다. 외부 상식이나 고정 안내문을 지어내지 마라. 데이터에 없는 기관명·전화번호·주소·혜택은 절대 쓰지 마라. 반드시 JSON 객체만 반환하라: {"topic":"auth|welfare|booking|phone|companion","priority":"P3","cardTitle":string,"scope":string,"steps":string[],"caution":string,"suggestedHour":10|11|14|16}.'
+              '제공된 공공데이터 JSON에 있는 사실만 근거로 답하라.\n' +
+              '규칙:\n' +
+              '1. 선택지를 나열하지 말고, 사용자 질문에 가장 적합한 최적의 항목 딱 1개만 골라 과제카드를 만들어라.\n' +
+              '2. 기관명·연락처·조건은 데이터에 있는 것만 쓰고, 없으면 추측하지 마라.\n' +
+              '3. 부연 설명, "또는", "다른 방법" 같은 대안 제시는 넣지 마라.\n' +
+              '4. 반드시 JSON 객체만 반환하라: {"topic":"auth|welfare|booking|phone|companion","priority":"P3","cardTitle":string,"scope":string,"steps":string[],"caution":string,"suggestedHour":10|11|14|16}.'
           },
           {
             role: 'user',
@@ -227,13 +232,19 @@ async function explainSimplyWithAI(safetyResult, options = {}) {
       },
       body: JSON.stringify({
         model,
-        temperature: 0.1,
-        max_tokens: 220,
+        temperature: 0,
+        max_tokens: 90,
         messages: [
           {
             role: 'system',
             content:
-              '제공된 공공데이터 JSON에 있는 사실만 사용해 짧고 쉬운 구어체로 답하라. 데이터에 없는 기관명·연락처·조건·절차는 추측하거나 추가하지 마라. 근거가 부족하면 해당 데이터가 없다고만 답하라. JSON 없이 평문만 반환하라.'
+              '제공된 공공데이터 JSON에 있는 사실만 근거로 답하라.\n' +
+              '규칙:\n' +
+              '1. 선택지를 나열하지 말고, 사용자 질문에 가장 적합한 최적의 항목 딱 1개만 골라 답하라.\n' +
+              '2. 분량은 최대 2문장, 100자 이내의 쉬운 구어체로 제한하라.\n' +
+              '3. 기관명·연락처·조건은 데이터에 있는 것만 쓰고, 없으면 추측하지 말고 "데이터가 없어요"라고만 답하라.\n' +
+              '4. 부연 설명, 주의사항, "또는", "다른 방법", 인사말을 덧붙이지 마라.\n' +
+              '5. JSON 없이 평문으로만 답하라.'
           },
           {
             role: 'user',
@@ -252,7 +263,7 @@ async function explainSimplyWithAI(safetyResult, options = {}) {
     if (!text) {
       return { spokenText: '', topic, grounded: false, source: 'empty_response', engine: 'ai_model' };
     }
-    return { spokenText: text.slice(0, 260), topic, grounded: true, source: 'ai_model_public_data', engine: 'ai_model' };
+    return { spokenText: text.slice(0, 100), topic, grounded: true, source: 'ai_model_public_data', engine: 'ai_model' };
   } catch (_) {
     return { spokenText: '', topic, grounded: false, source: 'ai_error', engine: 'none' };
   } finally {
