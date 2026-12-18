@@ -15,8 +15,16 @@ const ALLOWED_HOURS = [10, 11, 14, 16];
 const STAGES = new Set(['topic', 'confirm_topic', 'when', 'confirm']);
 const TOPICS = new Set(['companion', 'auth', 'welfare', 'booking', 'phone']);
 
+// "…에서 목요일 오후 두 시에 {활동} 어떠세요?"
+const TOPIC_ACTION = {
+  companion: '대화하는 거',
+  auth: '본인인증 도움을 받는 거',
+  welfare: '복지 신청 도움을 받는 거',
+  booking: '병원 예약 도움을 받는 거',
+  phone: '스마트폰 사용 도움을 받는 거'
+};
 const TOPIC_SAY = {
-  companion: '말동무 만남',
+  companion: '말동무',
   auth: '본인인증',
   welfare: '복지 신청',
   booking: '병원 예약',
@@ -95,8 +103,11 @@ function parseDay(text, dayOptions) {
   return null;
 }
 
+// 말로 읽을 때는 "오후 두 시"처럼 우리말 수로 쓴다.
+const NATIVE_HOURS = ['', '한', '두', '세', '네', '다섯', '여섯', '일곱', '여덟', '아홉', '열', '열한', '열두'];
 function hourText(h) {
-  return (h < 12 ? '오전 ' : '오후 ') + (h > 12 ? h - 12 : h) + '시';
+  const h12 = h > 12 ? h - 12 : h;
+  return `${h < 12 ? '오전' : '오후'} ${NATIVE_HOURS[h12]} 시`;
 }
 function whenText(day, hour) {
   return `${day ? weekdayOf(day) + ' ' : ''}${hourText(hour)}`;
@@ -131,14 +142,14 @@ function askCompanion(s, prefix = '') {
   return reply(s, `${prefix}말동무가 필요하세요?`, 'yesno');
 }
 function askWhen(s, prefix = '') {
-  if (s.day && !s.hour) return reply(s, `${prefix}몇 시가 좋으세요? 오전이나 오후로 말씀해 주세요.`, 'time');
-  if (!s.day && s.hour) return reply(s, `${prefix}무슨 요일이 좋으세요? 내일이나 월요일처럼 말씀해 주세요.`, 'time');
-  return reply(s, `${prefix}언제 만나면 좋을까요? 내일 오후처럼 말씀해 주세요.`, 'time');
+  if (s.day && !s.hour) return reply(s, `${prefix}몇 시가 좋으세요?`, 'time');
+  if (!s.day && s.hour) return reply(s, `${prefix}무슨 요일이 좋으세요?`, 'time');
+  return reply(s, `${prefix}언제가 좋으세요?`, 'time');
 }
 
 async function summarize(s, ctx) {
   const venueName = (ctx.venueName && ctx.venueName(DEFAULT_VENUE)) || '가까운 기관';
-  const say = `${whenText(s.day, s.hour)}, ${venueName}에서 ${TOPIC_SAY[s.topic]} 도움을 받는 걸로 정리했어요. 맞으면 네, 고치려면 아니요라고 말씀해 주세요.`;
+  const say = `${venueName}에서 ${whenText(s.day, s.hour)}에 ${TOPIC_ACTION[s.topic]} 어떠세요?`;
   s.summary = say;
   setStage(s, 'confirm');
   return reply(s, say, 'yesno', { form: { topic: s.topic, day: s.day, hour: s.hour, venue: DEFAULT_VENUE } });
@@ -208,7 +219,7 @@ async function runDialogTurn(input, ctx = {}) {
       if (day && day.invalid && !s.day) {
         return misheard(s, askWhen(s, '그날은 약속을 잡기 어려워요. '));
       }
-      if (!(day && day.date) && hour == null) return misheard(s, askWhen(s, '죄송해요. '));
+      if (!(day && day.date) && hour == null) return misheard(s, askWhen(s, '죄송해요. 목요일 두 시처럼 말씀해 주세요. '));
       s.tries = 0; // 하나라도 알아들었으면 다음 질문으로
       return askWhen(s);
     }
@@ -220,15 +231,15 @@ async function runDialogTurn(input, ctx = {}) {
         const form = { topic: s.topic, day: s.day, hour: s.hour, venue: DEFAULT_VENUE };
         return {
           kind: 'done', session: null,
-          say: '알겠어요. 이제 어디서 도움받을지 안내해 드릴게요.',
+          say: '좋아요. 이어서 안내해 드릴게요.',
           form, card: { ...(card || {}), spokenExplanation: s.summary }
         };
       }
       if (yn === 'no') {
         s.day = null; s.hour = null; setStage(s, 'when');
-        return askWhen(s, '알겠어요. 다시 ');
+        return askWhen(s, '알겠어요. 그럼 ');
       }
-      return misheard(s, reply(s, '맞으면 네, 고치려면 아니요라고 말씀해 주세요.', 'yesno'));
+      return misheard(s, reply(s, '좋으시면 네, 다른 때가 좋으시면 아니요라고 말씀해 주세요.', 'yesno'));
     }
 
     default:
@@ -239,7 +250,7 @@ async function runDialogTurn(input, ctx = {}) {
 function afterTopic(s, ctx) {
   if (s.day && s.hour != null) return summarize(s, ctx);
   setStage(s, 'when');
-  return askWhen(s, s.topic === 'companion' ? '좋아요. ' : `${TOPIC_SAY[s.topic]}이군요. `);
+  return askWhen(s, s.topic === 'companion' ? '' : `${TOPIC_SAY[s.topic]}이군요. `);
 }
 
 module.exports = { runDialogTurn, parseYesNo, parseHour, parseDay };
