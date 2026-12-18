@@ -162,7 +162,8 @@ function extract(t) {
     'high',
     /밤에|밤늦게|집까지와|방문해줘|휠체어|수면검사|마취|밤[0-9]|밤새|야간|새벽|집에와|집으로와|가정방문|낙상/,
   );
-  if (/인증번호|인증.{0,5}대신/.test(x)) s.add('auth');
+  const missingSms = /^(본인)?인증번호(가|는)?(안와요|안오네요|안옵니다|안왔어요|오지않아요)$/.test(x);
+  if (!missingSms && /인증번호|인증.{0,5}대신|대신.{0,5}인증/.test(x)) s.add('auth');
   rule('p1', /처방약.{0,6}받아|약국.{0,7}약.{0,5}받아/);
   if (/은행|뱅크/.test(x) && /연락처|고객센터|전화번호/.test(x) && !tx) s.add('bankInfo');
   if (/약국|병원/.test(x) && /찾아|연락처|전화번호|어디있/.test(x) && !tx)
@@ -311,4 +312,4 @@ function guide(signals, ctx = {}) {
   return { ...d, message, questions, choices, agencies: [...new Set(ids)].map(card) };
 }
 
-module.exports = { extract, guide };
+module.exports = { extract, guide, card };

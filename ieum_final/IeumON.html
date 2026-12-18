@@ -308,7 +308,7 @@ function connectText() {
 function parseConnect(t) {
   if (/도움자|사람|셋째|세 ?번째|3번|삼번|같이|함께|봉사/.test(t)) return () => { if (state.recs && state.recs.unmatched) { speak('지금은 맞는 도움자가 없어요. 다른 곳을 골라 주세요.'); } else createRequestAndFind(); };
   if (/경로당|가까운|둘째|두 ?번째|2번|이번|걸어|센터|복지관/.test(t) && state.nearbyVenues[0]) return () => go('venueInfo', { connectVenueId: state.nearbyVenues[0].id });
-  if (/공식|무료|첫째|첫 ?번째|1번|일번|상담|서비스/.test(t) && state.officialServices[0]) return () => { toast('공식 상담 안내를 알려 드릴게요.'); createRequestAndFind(); };
+  if (/공식|무료|첫째|첫 ?번째|1번|일번|상담|서비스/.test(t) && state.officialServices[0]) return () => { go('blocked', { card: { guidance: { message: '공식 상담 기관에 직접 문의해 주세요.', agencies: state.officialServices.map(v => ({ name:v.name, phone:v.phone, note:v.street, url:v.source_url || v.source || '' })) } } }); };
   return null;
 }
 function venueText(v) {
@@ -373,7 +373,7 @@ function paintTalk() {
 }
 function startTalk() {
   talkSession = null;
-  go('talk', { say: '', heard: '', typing: false, talkStatus: 'speaking', raw: '', card: null, form: null });
+  go('talk', { dialogInfo: null, say: '', heard: '', typing: false, talkStatus: 'speaking', raw: '', card: null, form: null });
   agentSays('네, 이음ON입니다. 무엇을 도와드릴까요?');
 }
 // AI가 말한 뒤 곧바로 듣는다. 도중에 화면이 바뀌면(토큰 불일치) 조용히 멈춘다.
@@ -393,10 +393,13 @@ async function listenPhase(tok) {
     toast(res.error === 'denied' ? '마이크를 쓸 수 없어요. 글로 답해 주세요.' : '이 브라우저에서는 마이크를 쓸 수 없어요. 글로 답해 주세요.');
     setTalk({ typing: true }); render(); return;
   }
+  if (!res.text?.trim()) { setTalk({ typing: true }); render(); return; }
   talkTurn((res.text || '').trim());
 }
 async function talkTurn(utterance) {
   const tok = talkToken;
+  state.dialogInfo = null;
+  render();
   setTalk({ heard: utterance, talkStatus: 'thinking' });
   let data;
   try {
@@ -416,12 +419,15 @@ async function talkTurn(utterance) {
     const f = data.form;
     state.form = { id: crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.random().toString(16).slice(2), topic: f.topic, priority: 'P3', day: f.day, hour: f.hour, venue: f.venue };
     state.card = data.card;
-    setTalk({ say: data.say, talkStatus: 'speaking' });
-    await speak(data.say);
-    if (tok !== talkToken) return;
-    await enterConnect(tok);
+    state.raw = data.rawText;
+  }
+  state.dialogInfo = data;
+  if (['done','resolved','review'].includes(data.kind)) {
+    render();
+    speak(data.say);
     return;
   }
+  render();
   if (data.kind === 'fallback') {
     setTalk({ say: data.say, talkStatus: 'speaking' });
     await speak(data.say);
@@ -431,10 +437,33 @@ async function talkTurn(utterance) {
   }
   agentSays(data.say || '다시 한 번 말씀해 주세요.');
 }
+function dialogDetails() {
+  const d = state.dialogInfo;
+  if (!d) return '';
+  const info = d.meta ? '<small class="eo-note">' + (d.meta.engine === 'ai' ? 'AI 분석 사용' : '기본 규칙 안내') + '</small>' : '';
+  const cards = (d.resources || []).map(c => `<div class="eo-card">
+    <h4>${escapeHtml(c.name)}</h4>
+    <p>${escapeHtml(c.detail || '')}</p>
+    ${c.date ? '<small>자료 기준 ' + escapeHtml(c.date) + '</small>' : ''}
+    ${/^[0-9-]+$/.test(c.phone || '') ? `<a class="eo-btn" href="tel:${escapeHtml(c.phone)}">전화 ${escapeHtml(c.phone)}</a>` : ''}
+    ${/^https:\/\//.test(c.url || '') ? `<a class="eo-btn eo-btn--soft" href="${escapeHtml(c.url)}" target="_blank" rel="noopener noreferrer">공식 안내 보기</a>` : ''}
+  </div>`).join('');
+  const options = (d.options || []).map((o,i) => `<button class="eo-row" type="button" data-act="talkOption" data-index="${i}">${escapeHtml(o)}</button>`).join('');
+  return info + cards + '<div class="eo-list">' + options + '</div>';
+}
 function screenTalk() {
+  const d = state.dialogInfo;
+  if (['done','resolved','review'].includes(d?.kind)) {
+    return `<div class="eo-screen">${speakerAI()}
+      <h3 class="eo-subtitle" aria-live="polite">${escapeHtml(d.say)}</h3>
+      ${d.kind === 'done' ? `<div class="eo-card">${escapeHtml(d.card.spokenExplanation || '')}</div>
+        <button class="eo-btn" data-act="pickHelper">도움자 요청 등록</button>` : ''}
+      <button class="eo-btn eo-btn--soft" data-act="hangup">마치기</button></div>`;
+  }
   return `<div class="eo-screen">
     ${speakerAI('이음ON AI 도우미')}
     <h3 id="talkSay" class="eo-subtitle" style="font-size:27px" aria-live="polite">${escapeHtml(state.say)}</h3>
+    ${dialogDetails()}
     ${speakerMe()}
     <h3 id="talkHeard" class="eo-subtitle eo-subtitle--me" style="font-size:25px;color:var(--ink-muted);min-height:36px">${escapeHtml(state.heard)}</h3>
     ${state.typing ? `<textarea id="talkBox" class="eo-field" rows="2" maxlength="180" placeholder="여기에 적어 주세요"></textarea>
@@ -579,24 +608,9 @@ function screenProcessing() {
 
 // ---- /api/analyze 호출 및 결과 분기 ----
 async function submitAnalyze() {
-  try {
-    const data = await api('/api/analyze', { method: 'POST', body: { text: state.raw, dayOptions: dayOptionsList() } });
-    state.safety = data.safety || null;
-    if (data.kind === 'ask') { go('ask', { card: null }); return; }
-    if (data.kind === 'urgent' || data.kind === 'blocked') { go(data.kind, { card: data, raw: '', form: null }); return; }
-    const card = data.card || data;
-    const days = dayOptionsList();
-    state.form = {
-      id: crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.random().toString(16).slice(2),
-      topic: card.topic, priority: card.priority || 'P3',
-      day: days.includes(card.suggestedDay) ? card.suggestedDay : days[0],
-      hour: card.suggestedHour || 14, venue: card.suggestedVenue || (state.nearbyVenues[0] && state.nearbyVenues[0].id)
-    };
-    go('confirm', { card });
-  } catch (e) {
-    toast(e.message);
-    go('home');
-  }
+  talkSession = null;
+  go('talk', { typing: true, dialogInfo: null, say: '', heard: '', form: null, card: null });
+  return talkTurn(state.raw);
 }
 function screenAsk() {
   return `<div class="eo-screen">
@@ -951,13 +965,13 @@ function riskBadge(r) {
 }
 function screenAdminHome() {
   const pendingHelpers = state.helpers.filter(h => h.approval_status !== 'approved');
-  const openIssues = state.auditLogs.filter(l => l.action === 'urgent_alert' || l.action === 'blocked_request').slice(0, 5);
+  const openIssues = state.auditLogs.filter(l => l.action === 'urgent_alert' || l.action === 'blocked_request' || l.action === 'review_request').slice(0, 5);
   return `<div class="eo-screen app-shell--wide" style="min-height:auto">
     <span class="eo-sidetitle">이음ON 운영</span>
     <h3 class="eo-title">확인할 일 ${pendingHelpers.length + openIssues.length}건</h3>
     <p class="eo-body">긴급·차단 알림과 승인 대기 봉사자를 먼저 보여 드려요.</p>
     ${openIssues.length ? `<div class="eo-list-cards">${openIssues.map(l => `
-      <div class="eo-admin-row"><span style="display:flex;align-items:center;gap:10px"><span class="eo-dot"></span>${escapeHtml(l.action === 'urgent_alert' ? '긴급 알림' : '차단된 요청')} · ${escapeHtml(l.detail||'')}</span><small class="eo-note" style="margin:0">${escapeHtml((l.created_at||'').slice(0,16).replace('T',' '))}</small></div>`).join('')}</div>` : `<p class="eo-note">최근 긴급·차단 알림이 없어요.</p>`}
+      <div class="eo-admin-row"><span style="display:flex;align-items:center;gap:10px"><span class="eo-dot"></span>${escapeHtml(l.action === 'urgent_alert' ? '긴급 알림' : l.action === 'review_request' ? '운영자 확인' : '차단된 요청')} · ${escapeHtml(l.detail||'')}</span><small class="eo-note" style="margin:0">${escapeHtml((l.created_at||'').slice(0,16).replace('T',' '))}</small></div>`).join('')}</div>` : `<p class="eo-note">최근 긴급·차단 알림이 없어요.</p>`}
     <h3 class="eo-title" style="margin-top:10px;font-size:25px">봉사자 승인 대기</h3>
     ${pendingHelpers.length ? pendingHelpers.map(h => `
       <div class="eo-admin-row">
@@ -1093,6 +1107,11 @@ document.addEventListener('click', e => {
     case 'greet': startTalk(); break;
     case 'talkType': stopVoice(); state.typing = true; render(); setTimeout(() => { const b = $('#talkBox'); if (b) b.focus(); }, 0); break;
     case 'talkVoice': stopVoice(); state.typing = false; render(); listenPhase(talkToken); break;
+    case 'talkOption': {
+      const answer = state.dialogInfo?.options?.[Number(b.dataset.index)];
+      if (answer) { stopVoice(); talkTurn(answer); }
+      break;
+    }
     case 'talkSend': {
       const box = $('#talkBox'); const t = (box ? box.value : '').trim();
       if (!t) { toast('내용을 적어 주세요.'); break; }
@@ -1144,7 +1163,7 @@ document.addEventListener('click', e => {
     case 'setVenue': state.form.venue = b.dataset.venue; go('editPick'); break;
     case 'setDay': state.form.day = b.dataset.day; render(); break;
     case 'setHour': state.form.hour = Number(b.dataset.hour); render(); break;
-    case 'pickOfficial': toast('공식 상담 안내를 알려 드릴게요.'); createRequestAndFind(); break;
+    case 'pickOfficial': go('blocked', { card: { guidance: { message: '공식 상담 기관에 직접 문의해 주세요.', agencies: state.officialServices.map(v => ({ name:v.name, phone:v.phone, note:v.street, url:v.source_url || v.source || '' })) } } }); break;
     case 'pickNearby': go('venueInfo', { connectVenueId: b.dataset.venue }); break;
     case 'pickHelper': createRequestAndFind(); break;
     case 'goHereForTopic': createRequestAndFind(); break;

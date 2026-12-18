@@ -13,7 +13,7 @@ const cors = require('cors');
 const { createClient } = require('@supabase/supabase-js');
 const { evaluateSafety, redactPII, checkSubmission } = require('./safety');
 const { analyzeWithAI, explainSimplyWithAI } = require('./aiAnalyzer');
-const { runDialogTurn } = require('./dialog');
+const { runConversation } = require('./conversation');
 const publicData = require('./publicData');
 const { rankHelpers, MatchNotAllowedError } = require('../03_개발/matching/rankHelpers.ts');
 
@@ -231,10 +231,11 @@ app.post('/api/dialog', async (req, res) => {
 
   try {
     const facilities = await fetchFacilities();
-    const result = await runDialogTurn(
+    const result = await runConversation(
       { session, utterance: safety.redactedText, dayOptions: Array.isArray(dayOptions) ? dayOptions : [] },
       {
         defaultVenueId: defaultVenue(facilities)?.id,
+        facilities, env: process.env,
         venueName: id => (facilities.find(f => f.id === id) || {}).name,
         makeCard: async s => {
           const aiResult = await analyzeWithAI(
@@ -245,7 +246,8 @@ app.post('/api/dialog', async (req, res) => {
         }
       }
     );
-    await writeLog(role, 'dialog_turn', null, `kind=${result.kind}, stage=${result.stage || '-'}`);
+    const event = {review:'review_request',urgent:'urgent_alert',blocked:'blocked_request'}[result.kind] || 'dialog_turn';
+    await writeLog(role, event, null, `kind=${result.kind}, topic=${result.code || '-'}, stage=${result.stage || '-'}`);
     return res.json(result);
   } catch (err) {
     return res.status(500).json({ error: '대화를 처리하지 못했어요.', kind: 'fallback', say: '죄송해요, 잠시 문제가 생겼어요. 화면에서 눌러서 골라 주세요.' });

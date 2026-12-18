@@ -6,11 +6,11 @@
 
 import safetyModule from '../../ieum_final/safety.js';
 import aiModule from '../../ieum_final/aiAnalyzer.js';
-import dialogModule from '../../ieum_final/dialog.js';
+import dialogModule from '../../ieum_final/conversation.js';
 
 const { evaluateSafety, redactPII, checkSubmission } = safetyModule;
 const { analyzeWithAI, explainSimplyWithAI } = aiModule;
-const { runDialogTurn } = dialogModule;
+const { runConversation } = dialogModule;
 
 // aiAnalyzer.js는 process.env를 읽는다. Workers에는 process가 없을 수 있어서 빈 객체로 채운다.
 if (typeof globalThis.process === 'undefined') globalThis.process = { env: {} };
@@ -285,9 +285,10 @@ route('POST', 'dialog', async ctx => {
 
   try {
     const facilities = await ctx.store.facilities();
-    const result = await runDialogTurn(
+    const result = await runConversation(
       { session, utterance: safety.redactedText, dayOptions: Array.isArray(dayOptions) ? dayOptions : [] },
       {
+        facilities, env: ctx.env,
         venueName: id => (facilities.find(f => f.id === id) || {}).name,
         makeCard: async s => {
           const aiResult = await analyzeWithAI(
@@ -298,7 +299,8 @@ route('POST', 'dialog', async ctx => {
         }
       }
     );
-    await writeLog(ctx.store, role, 'dialog_turn', null, `kind=${result.kind}, stage=${result.stage || '-'}`);
+    const event = {review:'review_request',urgent:'urgent_alert',blocked:'blocked_request'}[result.kind] || 'dialog_turn';
+    await writeLog(ctx.store, role, event, null, `kind=${result.kind}, topic=${result.code || '-'}, stage=${result.stage || '-'}`);
     return json(result);
   } catch (err) {
     return json({ error: '대화를 처리하지 못했어요.', kind: 'fallback', say: '죄송해요, 잠시 문제가 생겼어요. 화면에서 눌러서 골라 주세요.' }, 500);
@@ -668,7 +670,7 @@ export async function onRequest({ request, env, params }) {
       }
     }
     const ctx = {
-      request,
+      env, request,
       url,
       body,
       params: hit.params,
