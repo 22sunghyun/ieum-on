@@ -140,6 +140,7 @@ for (const [text, fragment] of [
     state: { card },
     escapeHtml: String,
     icon: String,
+    callIcon: String,
     subtitle: String,
     hangupBtn: String,
     speakerAI: String,
@@ -189,10 +190,15 @@ const okText = '휴대폰으로 본인인증 하는 법을 모르겠어요.';
   assert.ok((await call('GET', 'requests', 'h1'))[1].available.some((r) => r.id === id));
   const [, paired] = await call('POST', 'requests/' + id + '/accept', 'h1');
   assert.equal(paired.state, 'paired');
-  assert.ok(paired.meet_at && Math.abs(new Date(paired.meet_at) - Date.now() - 3600000) < 60000);
+  // 동행 시간은 진료 시간(평일 9~17시, 한국 시간) 안이다. 지금이 진료 시간이면 한 시간 뒤, 아니면 다음 진료일 오전 10시.
+  const kstOf = (d) => new Date(new Date(d).getTime() + 9 * 3600000);
+  const inHours = (d) => { const k = kstOf(d); return k.getUTCDay() >= 1 && k.getUTCDay() <= 5 && k.getUTCHours() >= 9 && k.getUTCHours() < 17; };
+  assert.ok(paired.meet_at && inHours(paired.meet_at) && new Date(paired.meet_at) > Date.now());
+  if (inHours(Date.now() + 3600000)) assert.ok(Math.abs(new Date(paired.meet_at) - Date.now() - 3600000) < 60000);
+  else assert.equal(kstOf(paired.meet_at).getUTCHours(), 10);
   const [, again] = await call('POST', 'requests/' + id + '/time', 'user', { ok: false });
   assert.equal(again.time_ok, 2);
-  assert.ok(new Date(again.meet_at) - Date.now() > 3600000 + 3000000);
+  assert.ok(inHours(again.meet_at) && `${again.day}${again.hour}` !== `${paired.day}${paired.hour}`);
   assert.equal((await call('POST', 'requests/' + id + '/time', 'user', { ok: true }))[1].time_ok, 1);
   assert.equal((await call('POST', 'requests/' + id + '/time', 'user', { ok: true }))[0], 409);
   // 거절하면 취소된다
