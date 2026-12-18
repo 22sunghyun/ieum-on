@@ -732,18 +732,12 @@ function screenSeeking() {
     ${hangupBtn()}
   </div>`;
 }
-function talkInfoHtml() {
-  const i = state.info;
-  if (!i) return '';
-  return `<div class="eo-card"><h4>${escapeHtml(i.name)}</h4>${i.street ? `<p>${escapeHtml(i.street)}</p>` : ''}<small>${i.source ? escapeHtml(i.source) + ' · ' : ''}${i.source_date ? '기준일 ' + escapeHtml(i.source_date) : ''}</small></div>`;
-}
 function screenTalk() {
   return `<div class="eo-screen">
     ${speakerAI('이음ON AI 도우미')}
     <h3 id="talkSay" class="eo-subtitle" style="font-size:27px" aria-live="polite">${escapeHtml(state.say)}</h3>
     ${speakerMe()}
     <h3 id="talkHeard" class="eo-subtitle eo-subtitle--me" style="font-size:25px;color:var(--ink-muted);min-height:36px">${escapeHtml(state.heard)}</h3>
-    ${talkInfoHtml()}
     ${state.yesno ? `<div class="eo-btn-row"><button type="button" class="eo-btn eo-btn--soft" data-act="talkNo">아니요</button><button type="button" class="eo-btn" data-act="talkYes">네</button></div>` : ''}
     ${state.typing ? `<textarea id="talkBox" class="eo-field" rows="2" maxlength="180" placeholder="여기에 적어 주세요"></textarea>
       <div class="eo-btn-row">
