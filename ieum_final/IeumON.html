@@ -440,7 +440,11 @@ async function talkTurn(utterance) {
 function dialogDetails() {
   const d = state.dialogInfo;
   if (!d) return '';
-  const info = d.meta ? '<small class="eo-note">' + (d.meta.engine === 'ai' ? 'AI 분석 사용' : '기본 규칙 안내') + '</small>' : '';
+  const searched = d.meta?.tools?.some(name => name.startsWith('search'));
+  const label = d.meta?.engine === 'ai'
+    ? (searched ? 'AI 상담 · 자료 조회' : 'AI 상담')
+    : (d.meta?.reason === 'missing_key' ? '기본 안내 · AI 미연결' : '기본 안내 · AI 응답 사용 불가');
+  const info = d.meta ? '<small class="eo-note">' + label + '</small>' : '';
   const cards = (d.resources || []).map(c => `<div class="eo-card">
     <h4>${escapeHtml(c.name)}</h4>
     <p>${escapeHtml(c.detail || '')}</p>
