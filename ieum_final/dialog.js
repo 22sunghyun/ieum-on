@@ -1,13 +1,11 @@
 // dialog.js - 음성 대화형 요청 흐름 (한 번에 질문 하나, 단계별 되묻기)
 //
-// 흐름: topic(무슨 도움?) → confirm_topic(말동무 확인) → when(언제?) → confirm(요약 확인) → done
+// 흐름: topic(무슨 도움?) → confirm_topic(말동무·병원 확인) → when(언제?) → confirm(요약 확인) → done
 // - 긴급·차단 검사는 functions/api/[[route]].js가 이 모듈을 부르기 전에 먼저 한다.
 // - 서버는 세션을 기억하지 않는다(Cloudflare Workers 호환). 대화 상태(session)를 응답에 실어 보내고,
 //   클라이언트가 다음 턴에 되돌려 보낸다. 받은 값은 매번 검사해서 고친다.
 // - 상태에는 개인정보를 가린 문장만 쌓는다. 원본 음성·원문은 저장하지 않는다.
 // - 되묻기는 단계마다 최대 2번. 그래도 못 알아들으면 'fallback'을 돌려 화면에서 눌러 고르게 한다.
-// - 주제를 규칙으로 못 찾으면 ctx.classifyTopic(AI)이 가장 가까운 주제를 고르고, 맞는지 네·아니요로 확인한다.
-//   AI가 못 고르거나 꺼져 있으면 기존 되묻기로 간다. AI 추측은 사용자가 '네'라고 해야만 쓴다.
 
 const { detectTopic } = require('./safety');
 
@@ -22,7 +20,7 @@ const TOPIC_ACTION = {
   companion: '대화하는 거',
   auth: '본인인증 도움을 받는 거',
   welfare: '복지 신청 도움을 받는 거',
-  booking: '병원 예약 도움을 받는 거',
+  booking: '병원 예약을 도움자와 같이 하는 거',
   phone: '스마트폰 사용 도움을 받는 거'
 };
 const TOPIC_SAY = {
@@ -124,7 +122,6 @@ function loadSession(raw) {
     tries: Number.isInteger(r.tries) && r.tries >= 0 && r.tries < MAX_TRIES ? r.tries : 0,
     topic: TOPICS.has(r.topic) ? r.topic : null,
     needConfirm: r.needConfirm === true,
-    rejects: Number.isInteger(r.rejects) && r.rejects >= 0 && r.rejects < MAX_TRIES ? r.rejects : 0,
     day: typeof r.day === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(r.day) ? r.day : null,
     hour: ALLOWED_HOURS.includes(hour) ? hour : null,
     history: Array.isArray(r.history) ? r.history.slice(-8).map(x => String(x).slice(0, 180)) : [],
@@ -135,26 +132,19 @@ function setStage(s, stage) { s.stage = stage; s.tries = 0; }
 
 // ---------- 응답 만들기 ----------
 const reply = (s, say, expect, extra = {}) => ({ kind: 'say', session: s, stage: s.stage, say, expect, ...extra });
-// 못 알아들어 화면 선택으로 넘길 때: 어느 단계에서 막혔는지(stage)와 직접 문의할 곳을 함께 돌려준다.
-const FALLBACK_SAY = '죄송해요, 잘 알아듣지 못했어요. 화면에서 눌러서 골라 주세요. 직접 물어보고 싶으시면 보건복지상담센터 129번에 전화하셔도 돼요.';
-const fallback = (s, say = FALLBACK_SAY) => ({
-  kind: 'fallback', session: null, say, stage: s ? s.stage : null, unmatched: true,
-  help: { name: '보건복지상담센터', tel: '129' }
-});
+const fallback = (s, say) => ({ kind: 'fallback', session: null, say });
 
 function askTopic(s, prefix = '') {
   return reply(s, `${prefix}어떤 도움이 필요하세요? 본인인증, 병원 예약, 휴대폰 사용, 아니면 말동무가 필요하다고 말씀해 주세요.`, 'free');
 }
-function askTopicRetry(s) {
-  return reply(s, '죄송해요, 잘 이해하지 못했어요. 어떤 일인지 조금만 더 자세히 말씀해 주세요. 예를 들어 병원 예약을 하고 싶어요, 처럼 말씀해 주세요.', 'free');
-}
 function askCompanion(s, prefix = '') {
   return reply(s, `${prefix}말동무가 필요하세요?`, 'yesno');
 }
-// 규칙이나 AI가 고른 주제가 맞는지 묻는다. 말동무는 기존 문구를 그대로 쓴다.
-function askConfirmTopic(s, prefix = '') {
-  if (s.topic === 'companion') return askCompanion(s, prefix);
-  return reply(s, `${prefix}혹시 ${TOPIC_SAY[s.topic]} 도움이 필요하세요?`, 'yesno');
+function askBooking(s, prefix = '') {
+  return reply(s, `${prefix}병원에 가시려고요? 병원 예약을 도와드릴까요?`, 'yesno');
+}
+function askTopicConfirm(s, prefix = '') {
+  return s.topic === 'booking' ? askBooking(s, prefix) : askCompanion(s, prefix);
 }
 function askWhen(s, prefix = '') {
   if (s.day && !s.hour) return reply(s, `${prefix}몇 시가 좋으세요?`, 'time');
@@ -174,7 +164,7 @@ async function summarize(s, ctx) {
 function misheard(s, retryReply) {
   s.tries += 1;
   if (s.tries >= MAX_TRIES) {
-    return fallback(s);
+    return fallback(s, '죄송해요, 잘 알아듣지 못했어요. 화면에서 눌러서 골라 주세요.');
   }
   return retryReply;
 }
@@ -198,24 +188,24 @@ async function runDialogTurn(input, ctx = {}) {
   switch (s.stage) {
     case 'topic': {
       // 주제 낱말이 없어도 공공데이터의 복지서비스 이름(기초연금, 치매검사 등)을 말했으면 복지 신청으로 본다.
-      let topic = detectTopic(text) || (ctx.isWelfareText && ctx.isWelfareText(text) ? 'welfare' : null);
+      const topic = detectTopic(text) || (ctx.isWelfareText && ctx.isWelfareText(text) ? 'welfare' : null);
       const day = parseDay(text, dayOptions);
       const hour = parseHour(text);
-      let guessed = false;
-      // 규칙이 못 찾았을 때만 AI에게 가장 가까운 주제를 묻는다. 실패하면 null이라 기존 되묻기로 간다.
-      if (!topic && ctx.classifyTopic) {
-        try { topic = (await ctx.classifyTopic(text)) || null; } catch (_) { topic = null; }
-        guessed = !!topic;
-      }
-      if (!topic) return misheard(s, s.tries === 0 ? askTopicRetry(s) : askTopic(s, '죄송해요. '));
+      if (!topic) return misheard(s, askTopic(s, '죄송해요. '));
       s.topic = topic;
       if (day && day.date) s.day = day.date;
       if (hour != null) s.hour = hour;
-      // AI가 짐작한 주제, 또는 애매한 표현으로 말동무로 읽은 주제는 한 번 확인한다.
-      if (guessed || (topic === 'companion' && !/(말동무|말벗)/.test(compactOf(text)))) {
+      // 애매한 표현으로 말동무로 읽었을 때만 한 번 확인한다.
+      if (topic === 'companion' && !/(말동무|말벗)/.test(compactOf(text))) {
         s.needConfirm = true;
         setStage(s, 'confirm_topic');
-        return askConfirmTopic(s);
+        return askCompanion(s);
+      }
+      // '병원 가고 싶어요'처럼 예약·접수를 말하지 않았으면 예약 도움이 맞는지 한 번 확인한다.
+      if (topic === 'booking' && !/(예약|접수)/.test(compactOf(text))) {
+        s.needConfirm = true;
+        setStage(s, 'confirm_topic');
+        return askBooking(s);
       }
       return afterTopic(s, ctx);
     }
@@ -223,16 +213,14 @@ async function runDialogTurn(input, ctx = {}) {
     case 'confirm_topic': {
       const other = detectTopic(text);
       if (other && other !== s.topic) { s.topic = other; s.needConfirm = false; return afterTopic(s, ctx); }
+      if (other && other === s.topic) { s.needConfirm = false; return afterTopic(s, ctx); }
       const yn = parseYesNo(text);
       if (yn === 'yes') { s.needConfirm = false; return afterTopic(s, ctx); }
       if (yn === 'no') {
-        // 짐작이 두 번 틀리면 계속 짐작하지 않고 화면 선택으로 넘긴다.
-        s.rejects += 1;
-        if (s.rejects >= MAX_TRIES) return fallback(s);
         s.topic = null; s.needConfirm = false; setStage(s, 'topic');
         return askTopic(s, '알겠어요. 그럼 ');
       }
-      return misheard(s, askConfirmTopic(s, '네, 아니요로 말씀해 주세요. '));
+      return misheard(s, askTopicConfirm(s, '네, 아니요로 말씀해 주세요. '));
     }
 
     case 'when': {
