@@ -391,7 +391,6 @@ function primeAudio() {
 }
 function startTalk() {
   primeAudio();
-  state.autoBlocked = false;
   talkSession = null;
   go('talk', { say: '', heard: '', typing: false, talkStatus: 'speaking', raw: '', card: null, form: null });
   agentSays('네, 이음ON입니다. 무엇을 도와드릴까요?');
@@ -417,17 +416,15 @@ async function listenPhase(tok, tries = 0, tapped = false) {
   const res = await listenOnce();
   if (tok !== talkToken) return;
   if (res.error) {
-    if (res.error === 'denied' && !tapped && !state.autoBlocked) {
-      state.autoBlocked = true; setTalk({ talkStatus: 'ready', heard: '' }); return;
-    }
+    // 자동 시작이 막힌 차례에는 매번 '눌러서 말하기'를 보여 준다 (눌러서도 안 될 때만 글로 답하기)
+    if (res.error === 'denied' && !tapped) { setTalk({ talkStatus: 'ready', heard: '' }); return; }
     toast(res.error === 'denied' ? '마이크를 쓸 수 없어요. 글로 답해 주세요.' : '이 브라우저에서는 마이크를 쓸 수 없어요. 글로 답해 주세요.');
     setTalk({ typing: true }); render(); return;
   }
   const text = (res.text || '').trim();
   if (!text) {
     if (tries < 3) { listenPhase(tok, tries + 1, tapped); return; }
-    toast('말씀이 들리지 않았어요. 글로 답해 주세요.');
-    setTalk({ typing: true }); render(); return;
+    setTalk({ talkStatus: 'ready', heard: '' }); return; // 글로 넘기지 않고 다시 말할 수 있게 둔다
   }
   talkTurn(text);
 }
