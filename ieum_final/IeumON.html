@@ -509,7 +509,7 @@ async function submitAnalyze() {
       id: crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.random().toString(16).slice(2),
       topic: card.topic, priority: card.priority || 'P3',
       day: days.includes(card.suggestedDay) ? card.suggestedDay : days[0],
-      hour: card.suggestedHour || 14, venue: card.suggestedVenue || 'plaza'
+      hour: card.suggestedHour || 14, venue: card.suggestedVenue || (state.nearbyVenues[0] && state.nearbyVenues[0].id)
     };
     go('confirm', { card });
   } catch (e) {
@@ -927,6 +927,7 @@ async function loadServices(topic) {
     const data = await api('/api/services?' + q.toString());
     state.officialServices = data.officialServices || [];
     state.nearbyVenues = data.nearbyVenues || [];
+    state.nearbyInstitutions = data.nearbyInstitutions || [];
   } catch (_e) {}
 }
 async function loadHelpers() {

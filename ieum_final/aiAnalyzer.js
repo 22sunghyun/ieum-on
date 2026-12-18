@@ -65,7 +65,6 @@ const TOPIC_CATALOG = {
 
 const VALID_TOPICS = new Set(['auth', 'welfare', 'booking', 'phone', 'companion']);
 const VALID_PRIORITIES = new Set(['P1', 'P2', 'P3']);
-const VALID_VENUES = new Set(['plaza', 'station', 'green']);
 const VALID_HOURS = new Set([10, 11, 14, 16]);
 
 function buildFallbackCard(safetyResult, dayOptions = []) {
@@ -85,7 +84,7 @@ function buildFallbackCard(safetyResult, dayOptions = []) {
     caution: base.caution,
     suggestedDay,
     suggestedHour: 14,
-    suggestedVenue: 'plaza',
+    suggestedVenue: null,
     source: 'rule_fallback'
   };
 }
@@ -136,9 +135,7 @@ function validateTaskCardSchema(rawObj, fallbackCard) {
     ? Number(rawObj.suggestedHour)
     : fallbackCard.suggestedHour;
 
-  const suggestedVenue = VALID_VENUES.has(rawObj.suggestedVenue)
-    ? rawObj.suggestedVenue
-    : fallbackCard.suggestedVenue;
+  const suggestedVenue = null; // 만남 장소는 서버가 공공데이터에서 고른다
 
   const suggestedDay =
     typeof rawObj.suggestedDay === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(rawObj.suggestedDay)
@@ -214,7 +211,7 @@ async function analyzeWithAI(safetyResult, options = {}) {
           {
             role: 'system',
             content:
-              '너는 고령자·디지털 취약계층을 돕는 이음ON 과제카드 생성기다. 반드시 JSON 객체만 반환하라. 키: topic("auth"|"welfare"|"booking"|"phone"|"companion"), priority("P3"), cardTitle(문자열), scope(문자열), steps(문자열 배열 3개), caution(문자열), suggestedHour(10|11|14|16), suggestedVenue("plaza"|"station"|"green"). 개인정보나 금융대리는 절대 포함하지 마라.'
+              '너는 고령자·디지털 취약계층을 돕는 이음ON 과제카드 생성기다. 반드시 JSON 객체만 반환하라. 키: topic("auth"|"welfare"|"booking"|"phone"|"companion"), priority("P3"), cardTitle(문자열), scope(문자열), steps(문자열 배열 3개), caution(문자열), suggestedHour(10|11|14|16). 개인정보나 금융대리는 절대 포함하지 마라.'
           },
           {
             role: 'user',
