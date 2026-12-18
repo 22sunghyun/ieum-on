@@ -1,0 +1,15 @@
+{
+  "name": "ieumon-supabase",
+  "version": "1.0.0",
+  "description": "이음ON API 서버 및 Supabase(PostgreSQL) 통합 패키지",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "^2.45.0",
+    "cors": "^2.8.5",
+    "dotenv": "^16.4.5",
+    "express": "^4.19.2"
+  }
+}

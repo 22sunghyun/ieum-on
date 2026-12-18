@@ -3,6 +3,7 @@
 !.env.example
 node_modules/
 __pycache__/
+.venv/
 
 # 공공데이터 원본 파일(직접 내려받아 data/raw/<데이터셋>/ 에 넣음). 폴더 자리만 남김
 data/raw/*/*
