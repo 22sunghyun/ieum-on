@@ -22,44 +22,41 @@
 }
 *{box-sizing:border-box}
 html,body{margin:0}
-html.is-big{font-size:113%}
-body{font-family:var(--font-sans);background:#f2f5fb;color:var(--ink);letter-spacing:-0.16px;word-break:keep-all;min-height:100vh;min-height:100dvh}
+body{font-family:var(--font-sans);background:#f2f5fb;color:var(--ink);letter-spacing:-0.16px;word-break:keep-all;min-height:100vh}
 button,textarea,a{font:inherit;color:inherit;letter-spacing:inherit}
 :focus-visible{outline:3px solid var(--ink);outline-offset:3px}
-.app-shell{max-width:460px;margin:0 auto;min-height:100vh;min-height:100dvh;background:var(--bg);box-shadow:0 0 0 1px var(--line)}
+.app-shell{max-width:460px;margin:0 auto;min-height:100vh;background:var(--bg);box-shadow:0 0 0 1px var(--line)}
 .app-shell--wide{max-width:980px}
 
 /* ===== 컴포넌트 (디자인 시스템 bundle.css 기반) ===== */
-.eo-screen{box-sizing:border-box;min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;gap:var(--gap-lg);padding:var(--pad-top) var(--pad-x) var(--pad-bottom);background:var(--bg);color:var(--ink)}
+.eo-screen{box-sizing:border-box;min-height:100vh;display:flex;flex-direction:column;gap:var(--gap-lg);padding:var(--pad-top) var(--pad-x) var(--pad-bottom);background:var(--bg);color:var(--ink)}
 .eo-screen--center{text-align:center}
 .eo-push{margin-top:auto}
-.eo-speaker{margin:0;display:flex;align-items:center;gap:var(--gap-sm);font-size:1.25rem;line-height:1.2;font-weight:700;color:var(--brand)}
+.eo-speaker{margin:0;display:flex;align-items:center;gap:var(--gap-sm);font-size:20px;line-height:1.2;font-weight:700;color:var(--brand)}
 .eo-speaker--me{justify-content:flex-end;color:var(--ink-muted)}
 .eo-turn{margin-top:var(--gap-turn);padding-top:var(--gap-turn);border-top:var(--size-line) solid var(--line)}
-.eo-subtitle{margin:0;font-size:2.188rem;line-height:1.42;font-weight:800;letter-spacing:-0.035em;color:var(--ink)}
+.eo-subtitle{margin:0;font-size:35px;line-height:1.42;font-weight:800;letter-spacing:-0.035em;color:var(--ink)}
 .eo-subtitle b{color:var(--brand);font-weight:inherit}
 .eo-subtitle--me{text-align:right}
-.eo-title{margin:0;font-size:2.062rem;line-height:1.32;font-weight:800;letter-spacing:-0.035em}
-.eo-body{margin:0;font-size:1.312rem;line-height:1.45;color:var(--ink-muted)}
-.eo-body-sm{margin:0;font-size:1.125rem;line-height:1.5;color:var(--ink-muted)}
-.eo-note{margin:0;display:block;font-size:1rem;line-height:1.4;color:var(--ink-muted);text-align:center}
-.eo-btn{box-sizing:border-box;flex:none;display:flex;align-items:center;justify-content:center;gap:var(--gap-sm);height:var(--size-button);padding:0 var(--pad-card);border:0;border-radius:var(--radius-pill);background:var(--brand);color:var(--on-brand);font:inherit;font-size:1.375rem;font-weight:700;letter-spacing:inherit;text-decoration:none;white-space:nowrap;cursor:pointer}
+.eo-title{margin:0;font-size:33px;line-height:1.32;font-weight:800;letter-spacing:-0.035em}
+.eo-body{margin:0;font-size:21px;line-height:1.45;color:var(--ink-muted)}
+.eo-body-sm{margin:0;font-size:18px;line-height:1.5;color:var(--ink-muted)}
+.eo-note{margin:0;display:block;font-size:16px;line-height:1.4;color:var(--ink-muted);text-align:center}
+.eo-btn{box-sizing:border-box;flex:1 0 0;display:flex;align-items:center;justify-content:center;gap:var(--gap-sm);height:var(--size-button);padding:0 var(--pad-card);border:0;border-radius:var(--radius-pill);background:var(--brand);color:var(--on-brand);font:inherit;font-size:22px;font-weight:700;letter-spacing:inherit;text-decoration:none;white-space:nowrap;cursor:pointer}
 .eo-btn svg{width:30px;height:30px;flex:0 0 auto}
-.eo-ring{display:inline-flex;transform:rotate(135deg)}
-.eo-btn--call{flex:0 0 auto;width:100%;height:96px;border-radius:48px;font-size:2.125rem;gap:14px}
+.eo-btn--call{flex:0 0 auto;width:100%;height:96px;border-radius:48px;font-size:34px;gap:14px}
 .eo-btn--call svg{width:44px;height:44px}
 .eo-btn--soft{background:var(--brand-soft);color:var(--ink)}
 .eo-btn--stop{background:var(--brand-soft);color:var(--danger)}
 .eo-btn--danger{background:var(--danger);color:var(--on-danger)}
-.eo-btn--hangup{margin-top:auto;flex:0 0 auto;height:var(--size-call);border-radius:var(--radius-call);background:var(--ink);color:var(--on-ink);font-size:1.312rem}
+.eo-btn--hangup{flex:0 0 auto;height:var(--size-call);border-radius:var(--radius-call);background:var(--ink);color:var(--on-ink);font-size:21px}
 .eo-btn-row{display:flex;gap:var(--gap-sm)}
-.eo-btn-row>.eo-btn{flex:1 0 0;min-width:0;padding:0 var(--gap-md)}
 .eo-btn[disabled]{opacity:.55;pointer-events:none}
 .eo-rows{display:grid;gap:var(--gap-md)}
-.eo-row{box-sizing:border-box;width:100%;display:flex;align-items:center;justify-content:space-between;gap:var(--gap-md);min-height:var(--size-row);padding:12px var(--pad-card);border:0;border-radius:var(--radius-card);background:var(--brand-soft);color:var(--ink);font:inherit;font-size:1.562rem;line-height:1.3;font-weight:800;letter-spacing:-0.03em;text-align:left;text-decoration:none;cursor:pointer}
-.eo-row span.meta{flex:0 0 auto;font-size:1.25rem;font-weight:600;letter-spacing:-0.16px;color:var(--ink-muted)}
+.eo-row{box-sizing:border-box;width:100%;display:flex;align-items:center;justify-content:space-between;gap:var(--gap-md);min-height:var(--size-row);padding:12px var(--pad-card);border:0;border-radius:var(--radius-card);background:var(--brand-soft);color:var(--ink);font:inherit;font-size:25px;line-height:1.3;font-weight:800;letter-spacing:-0.03em;text-align:left;text-decoration:none;cursor:pointer}
+.eo-row span.meta{flex:0 0 auto;font-size:20px;font-weight:600;letter-spacing:-0.16px;color:var(--ink-muted)}
 .eo-row[aria-pressed="true"]{box-shadow:inset 0 0 0 3px var(--brand)}
-.eo-listening{display:flex;align-items:center;justify-content:center;gap:var(--gap-wave);font-size:1.188rem;line-height:1.2;font-weight:700;color:var(--brand)}
+.eo-listening{display:flex;align-items:center;justify-content:center;gap:var(--gap-wave);font-size:19px;line-height:1.2;font-weight:700;color:var(--brand)}
 .eo-listening i{width:5px;border-radius:var(--radius-wave);background:currentColor;display:block;animation:eo-wave 1.1s ease-in-out infinite}
 .eo-listening i:nth-child(1){height:12px}.eo-listening i:nth-child(2){height:24px;animation-delay:.12s}
 .eo-listening i:nth-child(3){height:34px;animation-delay:.24s}.eo-listening i:nth-child(4){height:20px;animation-delay:.36s}
@@ -71,35 +68,35 @@ button,textarea,a{font:inherit;color:inherit;letter-spacing:inherit}
 .eo-avatar img{display:block;position:absolute;max-width:none;width:155%;left:-17.6%;top:4.7%}
 .eo-avatar--lg{width:var(--size-avatar-lg);height:var(--size-avatar-lg);background:var(--brand)}
 .eo-avatar--lg img{width:127.3%;left:-5.5%;top:3.9%}
-.eo-steps{margin:0;padding:0;list-style:none;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--gap-step);font-size:1rem;line-height:1.4;color:var(--ink-muted);text-align:center}
+.eo-steps{margin:0;padding:0;list-style:none;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--gap-step);font-size:16px;line-height:1.4;color:var(--ink-muted);text-align:center}
 .eo-steps li::before{content:"";display:block;height:var(--size-bar);margin-bottom:var(--gap-xs);border-radius:var(--radius-bar);background:var(--track)}
 .eo-steps li.is-done::before,.eo-steps li.is-now::before{background:var(--brand)}
 .eo-steps li.is-now{color:var(--brand);font-weight:800}
-.eo-verified{margin:0;display:flex;align-items:center;gap:var(--gap-xs);font-size:1.312rem;line-height:1.2;font-weight:800;color:var(--brand)}
+.eo-verified{margin:0;display:flex;align-items:center;gap:var(--gap-xs);font-size:21px;line-height:1.2;font-weight:800;color:var(--brand)}
 .eo-verified svg{width:24px;height:24px;flex:0 0 auto}
 .eo-card{box-sizing:border-box;display:grid;gap:var(--gap-xs);padding:var(--pad-card);border-radius:var(--radius-card);background:var(--brand-soft);color:var(--ink)}
-.eo-card h4{margin:0;font-size:1.562rem;line-height:1.3;font-weight:800;letter-spacing:-0.03em}
-.eo-card p{margin:0;font-size:1.25rem;line-height:1.45}
-.eo-card small{font-size:1rem;line-height:1.4;color:var(--ink-muted)}
-.eo-card ol,.eo-card ul{margin:0;padding-left:20px;font-size:1.125rem;line-height:1.55;color:var(--ink)}
-.eo-badge{display:inline-flex;align-items:center;height:32px;padding:0 var(--gap-md);border-radius:var(--radius-pill);background:var(--brand-soft);color:var(--ink);font-size:1rem;font-weight:700;white-space:nowrap}
+.eo-card h4{margin:0;font-size:25px;line-height:1.3;font-weight:800;letter-spacing:-0.03em}
+.eo-card p{margin:0;font-size:20px;line-height:1.45}
+.eo-card small{font-size:16px;line-height:1.4;color:var(--ink-muted)}
+.eo-card ol,.eo-card ul{margin:0;padding-left:20px;font-size:18px;line-height:1.55;color:var(--ink)}
+.eo-badge{display:inline-flex;align-items:center;height:32px;padding:0 var(--gap-md);border-radius:var(--radius-pill);background:var(--brand-soft);color:var(--ink);font-size:16px;font-weight:700;white-space:nowrap}
 .eo-badge--urgent{background:var(--danger);color:var(--on-danger)}
 .eo-badge--block{background:var(--ink);color:var(--on-ink)}
 .eo-badge--high{background:var(--brand);color:var(--on-brand)}
 .eo-badge--low{background:var(--bg);color:var(--ink-muted);box-shadow:inset 0 0 0 var(--size-line) var(--ink-muted)}
-.eo-label{display:block;margin:0 0 var(--gap-xs);font-size:1.25rem;line-height:1.2;font-weight:700;color:var(--ink)}
-.eo-field{box-sizing:border-box;display:block;width:100%;min-height:var(--size-row);padding:var(--pad-card);border:var(--size-line) solid var(--ink-muted);border-radius:var(--radius-card);background:var(--bg);color:var(--ink);font:inherit;font-size:1.562rem;line-height:1.3;font-weight:600;letter-spacing:-0.03em;resize:none}
+.eo-label{display:block;margin:0 0 var(--gap-xs);font-size:20px;line-height:1.2;font-weight:700;color:var(--ink)}
+.eo-field{box-sizing:border-box;display:block;width:100%;min-height:var(--size-row);padding:var(--pad-card);border:var(--size-line) solid var(--ink-muted);border-radius:var(--radius-card);background:var(--bg);color:var(--ink);font:inherit;font-size:25px;line-height:1.3;font-weight:600;letter-spacing:-0.03em;resize:none}
 .eo-field::placeholder{color:var(--ink-muted)}
-.eo-topbtn{box-sizing:border-box;flex:0 0 auto;align-self:flex-start;display:inline-flex;align-items:center;gap:var(--gap-step);height:var(--size-nav);padding:0 18px 0 var(--gap-md);border:0;border-radius:var(--radius-card);background:var(--brand-soft);color:var(--ink);font:inherit;font-size:1.25rem;font-weight:700;letter-spacing:inherit;text-decoration:none;white-space:nowrap;cursor:pointer}
+.eo-topbtn{box-sizing:border-box;flex:0 0 auto;align-self:flex-start;display:inline-flex;align-items:center;gap:var(--gap-step);height:var(--size-nav);padding:0 18px 0 var(--gap-md);border:0;border-radius:var(--radius-card);background:var(--brand-soft);color:var(--ink);font:inherit;font-size:20px;font-weight:700;letter-spacing:inherit;text-decoration:none;white-space:nowrap;cursor:pointer}
 .eo-topbtn--end{align-self:flex-end;margin-left:auto}
 .eo-topbtn svg{width:26px;height:26px;flex:0 0 auto}
 .eo-tabbar{box-sizing:border-box;flex:0 0 auto;display:flex;height:var(--size-tabbar);margin:0 calc(-1 * var(--pad-x)) calc(-1 * var(--pad-bottom));padding:0 var(--gap-md);border-top:var(--size-line) solid var(--line);background:var(--bg)}
-.eo-tabbar button,.eo-tabbar a{flex:1 0 0;display:grid;justify-items:center;align-content:center;gap:4px;color:var(--ink-muted);font-size:1rem;font-weight:600;text-decoration:none;border:0;background:none;cursor:pointer;font-family:inherit}
+.eo-tabbar button,.eo-tabbar a{flex:1 0 0;display:grid;justify-items:center;align-content:center;gap:4px;color:var(--ink-muted);font-size:16px;font-weight:600;text-decoration:none;border:0;background:none;cursor:pointer;font-family:inherit}
 .eo-tabbar .is-now{color:var(--brand);font-weight:800}
 .eo-tabbar svg{width:28px;height:28px}
-.eo-sidetitle{display:block;padding:0 0 10px;font-size:1.312rem;font-weight:800;letter-spacing:-0.03em;color:var(--brand)}
-.eo-warn{display:flex;gap:10px;align-items:center;color:var(--danger);padding:14px;border-radius:14px;background:var(--danger-soft);font-size:1.125rem}
-#eo-toast{position:fixed;top:16px;max-width:92%;width:max-content;left:50%;z-index:30;transform:translateX(-50%);padding:14px 25px;border-radius:15px;color:#fff;background:var(--ink);visibility:hidden;pointer-events:none;font-size:1rem;line-height:1.4}
+.eo-sidetitle{display:block;padding:0 0 10px;font-size:21px;font-weight:800;letter-spacing:-0.03em;color:var(--brand)}
+.eo-warn{display:flex;gap:10px;align-items:center;color:var(--danger);padding:14px;border-radius:14px;background:var(--danger-soft);font-size:18px}
+#eo-toast{position:fixed;bottom:28px;max-width:92%;width:max-content;left:50%;z-index:30;transform:translateX(-50%);padding:14px 25px;border-radius:15px;color:#fff;background:var(--ink);visibility:hidden;pointer-events:none;font-size:1rem}
 #eo-toast.on{visibility:visible}
 .eo-busy .eo-interactive{pointer-events:none;opacity:.6}
 .eo-map{box-sizing:border-box;position:relative;height:120px;border-radius:24px;background:var(--brand-soft);overflow:hidden}
@@ -107,16 +104,17 @@ button,textarea,a{font:inherit;color:inherit;letter-spacing:inherit}
 .eo-admin-row{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:16px 18px;border-radius:18px;background:var(--brand-soft)}
 .eo-admin-row+.eo-admin-row{margin-top:10px}
 .eo-list-cards{display:grid;gap:14px}
-@media(max-width:400px){.eo-subtitle{font-size:1.875rem}.eo-row{font-size:1.375rem}}
+@media(max-width:400px){.eo-subtitle{font-size:30px}.eo-row{font-size:22px}}
 
 /* 동행자와 운영자 */
 .crew{gap:18px;min-height:100dvh;overflow-wrap:anywhere}
 .crew .eo-tabbar{position:sticky;bottom:0;z-index:3;margin-top:auto;box-shadow:0 -6px 18px #16377708;height:calc(var(--size-tabbar) + env(safe-area-inset-bottom));padding-bottom:env(safe-area-inset-bottom)}
 .crew .eo-tabbar .is-now{box-shadow:inset 0 3px var(--brand)}
-.crew .eo-tabbar a{font-size:1.125rem}
+.crew .eo-tabbar a{font-size:18px}
 .crew h2,.crew h3,.crew p{margin:0}
 .crew h2,.crew h3.eo-title{font-size:1.65rem;line-height:1.35;letter-spacing:-.04em}
 .crew h3{font-size:1.22rem;line-height:1.4}
+body:has(.crew .eo-tabbar) #eo-toast{bottom:calc(var(--size-tabbar) + env(safe-area-inset-bottom) + 12px);box-sizing:border-box}
 .crew p,.crew small{font-size:max(18px,1rem);line-height:1.55}
 .crew small,.crew .subtle{color:var(--ink-muted)}
 .crew-head,.crew-actions{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
@@ -145,7 +143,7 @@ button,textarea,a{font:inherit;color:inherit;letter-spacing:inherit}
 .crew .eo-topbtn{min-height:56px}
 .crew .eo-tabbar a,.crew button{font-size:max(18px,1rem)}
 .crew button:disabled{opacity:.6;cursor:wait}
-@media(max-width:380px){.crew-panel{padding:14px}.crew button{padding-inline:10px}.crew .stats div{font-size:1rem}}
+@media(max-width:380px){.crew-panel{padding:14px}.crew button{padding-inline:10px}.crew .stats div{font-size:16px}}
 </style>
 </head>
 <body>
@@ -163,7 +161,7 @@ function toast(msg){
   clearTimeout(toastTimer);
   toastEl.textContent = msg;
   toastEl.classList.add('on');
-  toastTimer = setTimeout(() => toastEl.classList.remove('on'), 6500);
+  toastTimer = setTimeout(() => toastEl.classList.remove('on'), 3400);
 }
 function escapeHtml(s){
   return String(s == null ? '' : s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
@@ -187,7 +185,6 @@ function icon(id, size=30, extra=''){
   const sw = extra || '2';
   return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[id]||''}</svg>`;
 }
-function callIcon(size=30){ return `<span class="eo-ring">${icon('phone', size)}</span>`; }
 function avatar(which, size){
   const src = which === 'helper' ? '02_디자인/디자인_시스템/assets/helper.png' : '02_디자인/디자인_시스템/assets/ai-helper.png';
   const alt = which === 'helper' ? '도움자' : '이음ON AI 도우미';
@@ -254,7 +251,6 @@ function go(screen, extra) {
   stopVoice();
   if (extra) Object.assign(state, extra);
   state.screen = screen;
-  if (screen === 'urgent' || screen === 'blocked') state.guidePick = null;
   render();
   main.focus({ preventScroll: true });
   window.scrollTo(0, 0);
@@ -308,7 +304,7 @@ function speak(text) {
   });
 }
 // ---- 공공데이터 안내·매칭 화면의 음성 (말하고 → 듣고 → 고르기와 같은 결과로 이어 감) ----
-const VOICE_SCREENS = new Set(['connect', 'venueInfo', 'closed', 'finding', 'paired', 'notFound', 'noHelper', 'fail']);
+const VOICE_SCREENS = new Set(['connect', 'venueInfo', 'closed', 'finding', 'paired', 'notFound', 'noHelper']);
 const DIGIT_WORDS = '공일이삼사오육칠팔구';
 function spokenPhone(p) { return String(p || '').replace(/\d/g, n => DIGIT_WORDS[n]).replace(/-/g, ', '); }
 function walkMin(km) { return Math.max(1, Math.round(km * 12)); }
@@ -498,7 +494,7 @@ function talkStatusHtml() {
   if (state.typing) return '';
   if (state.talkStatus === 'listening') return listening(false);
   if (state.talkStatus === 'thinking') return listening(true);
-  if (state.talkStatus === 'ready') return `<button type="button" class="eo-btn" data-act="talkVoice">여기를 누르고 말씀하세요</button>`;
+  if (state.talkStatus === 'ready') return `<button type="button" class="eo-btn" data-act="talkVoice">눌러서 말하기</button>`;
   return `<div class="eo-listening eo-listening--wait"><i></i><i></i><i></i><i></i><i></i>말하고 있어요</div>`;
 }
 function paintTalk() {
@@ -533,7 +529,7 @@ function voiceSupported() { return !!(window.SpeechRecognition || window.webkitS
 // AI가 말한 뒤 곧바로 듣는다. 도중에 화면이 바뀌면(토큰 불일치) 조용히 멈춘다.
 async function agentSays(text, spoken) {
   const tok = talkToken;
-  setTalk({ say: text, talkStatus: 'speaking' });
+  setTalk({ say: text, heard: '', talkStatus: 'speaking' });
   await speak(spoken || text);
   if (tok !== talkToken) return;
   if (!voiceSupported()) {
@@ -546,19 +542,19 @@ async function agentSays(text, spoken) {
 // 눌러도 안 되면 글로 답하기로 넘어간다. 아무 말도 못 들으면 빈 말을 보내지 않고 다시 듣는다.
 async function listenPhase(tok, tries = 0, tapped = false) {
   if (state.typing) { setTalk({ talkStatus: 'listening' }); return; }
-  setTalk({ talkStatus: 'listening' });
+  setTalk({ talkStatus: 'listening', heard: '' });
   const res = await listenOnce();
   if (tok !== talkToken) return;
   if (res.error) {
     // 자동 시작이 막힌 차례에는 매번 '눌러서 말하기'를 보여 준다 (눌러서도 안 될 때만 글로 답하기)
-    if (res.error === 'denied' && !tapped) { setTalk({ talkStatus: 'ready' }); return; }
+    if (res.error === 'denied' && !tapped) { setTalk({ talkStatus: 'ready', heard: '' }); return; }
     toast(res.error === 'denied' ? '마이크를 쓸 수 없어요. 글로 답해 주세요.' : '이 브라우저에서는 마이크를 쓸 수 없어요. 글로 답해 주세요.');
     setTalk({ typing: true }); render(); return;
   }
   const text = (res.text || '').trim();
   if (!text) {
     if (tries < 3) { listenPhase(tok, tries + 1, tapped); return; }
-    setTalk({ talkStatus: 'ready' }); return; // 글로 넘기지 않고 다시 말할 수 있게 둔다
+    setTalk({ talkStatus: 'ready', heard: '' }); return; // 글로 넘기지 않고 다시 말할 수 있게 둔다
   }
   talkTurn(text);
 }
@@ -609,41 +605,21 @@ async function talkDone(data, tok) {
     const f = data.form || {};
     state.form = { id: newRequestId(), topic: 'escort', priority: 'P3', venue: f.hospital || null };
     let created = null;
-    let failMsg = '';
     try {
       created = await api('/api/requests', { method: 'POST', body: { ...state.form, rawText: talkUtterances.join(' ') || '병원 동행', route: 'helper' } });
-    } catch (e) { failMsg = e.message; }
+    } catch (e) { toast(e.message); }
     if (created && created.guidance) { go(created.guidance.result === '긴급' ? 'urgent' : 'blocked', { card: created }); return; }
     if (created) { state.current = created.id; state.mine = [created, ...state.mine.filter(x => x.id !== created.id)]; startUserPoll(); }
-    if (!created) { await failWith(failMsg, 'escort'); return; }
-    await speak(data.say);
+    await speak(created ? data.say : '지금은 접수하지 못했어요. 잠시 뒤에 다시 전화 주세요.');
     if (tok !== talkToken) return;
     // 접수됐으면 '구하고 있어요' 화면에 둬서 지금 무슨 일이 일어나는지 보이게 한다.
-    go('trackDetail', { current: created.id });
+    if (created) go('trackDetail', { current: created.id }); else hangup();
     return;
   }
   setTalk({ say: data.say, talkStatus: 'speaking', yesno: false });
   await speak(data.say);
   if (tok !== talkToken) return;
   hangup();
-}
-// 접수가 안 됐을 때: 무엇이 안 됐고 다음에 무엇을 하면 되는지 화면과 소리로 알린다 (말없이 첫 화면으로 돌아가지 않는다)
-async function failWith(reason, topic) {
-  if (topic) await loadServices(topic);
-  go('fail', { failReason: reason || '' });
-}
-function screenFail() {
-  const v = state.officialServices[0] || state.nearbyVenues[0];
-  const c = contactOf(v);
-  return `<div class="eo-screen">
-    ${speakerAI()}
-    ${subtitle('지금은 접수하지<br>못했어요.')}
-    <p class="eo-body">다시 걸어 주시거나, 아래로 전화해 주세요.${state.failReason ? ' (' + escapeHtml(state.failReason) + ')' : ''}</p>
-    <button type="button" class="eo-btn eo-btn--soft" data-act="greet">다시 해 볼게요</button>
-    ${c ? `<a class="eo-btn" href="tel:${escapeHtml(c.phone)}">${callIcon()}${escapeHtml(c.name)}에 전화하기</a>` : ''}
-    <div class="eo-push"></div>
-    ${hangupBtn()}
-  </div>`;
 }
 // ---- 병원동행: 매칭되면 앱이 전화를 건다 (앱을 켜 둔 상태에서 '전화 오는 화면'을 띄우고, 받기를 누르면 말한다) ----
 // 요청자가 첫 화면에 있어도 뜨도록 화면과 상관없이 계속 확인한다.
@@ -661,25 +637,9 @@ async function checkIncoming() {
     if (!isUser()) return;
     state.mine = data.mine || [];
   } catch (_e) { return; }
-  // 첫 화면은 목록을 받은 뒤 다시 그려 '하시던 부탁이 있어요'가 보이게 한다
-  const sig = state.mine.map(r => r.id + r.state).join(',');
-  if (state.screen === 'main' && sig !== state.mainSig) render();
-  state.mainSig = sig;
-  const prev = state.prevStates || {};
-  state.prevStates = Object.fromEntries(state.mine.map(r => [r.id, r.state]));
   if (['incoming', 'talk', 'urgent', 'blocked'].includes(state.screen)) return; // 통화 중에는 끝난 뒤 다시 확인한다
   for (const r of state.mine) {
-    if (r.topic !== 'escort') {
-      // 병원 동행이 아닌 부탁도 도움자가 정해지면(열림 → 약속) 알려 준다
-      const k = `${r.id}:paired`;
-      if (r.state === 'paired' && prev[r.id] === 'open' && !shownCalls.has(k)) {
-        shownCalls.add(k);
-        await loadHelpers();
-        go('incoming', { current: r.id, incomingKey: k });
-        return;
-      }
-      continue;
-    }
+    if (r.topic !== 'escort') continue;
     const key = r.state === 'paired' && [0, 2].includes(Number(r.time_ok)) ? `${r.id}:t${r.time_ok}` : (r.state === 'empty' ? `${r.id}:empty` : null);
     if (!key || shownCalls.has(key)) continue;
     shownCalls.add(key);
@@ -687,14 +647,6 @@ async function checkIncoming() {
     go('incoming', { current: r.id, incomingKey: key });
     return;
   }
-}
-// 시각을 함께 말한다: "한 시간 뒤, 오늘 오전 11시"
-function dayWord(d) { return d === todayKST() ? '오늘' : d === todayKST(1) ? '내일' : weekdayName(d); }
-function timeAsk(r) {
-  const at = r && r.hour != null ? `${dayWord(r.day)} ${hourText(r.hour)}` : '';
-  const mins = r && r.meet_at ? Math.round((new Date(r.meet_at) - Date.now()) / 60000) : null;
-  const rel = mins != null && mins > 0 && mins < 60 * 4 ? (Math.round(mins / 60) <= 1 ? '한 시간 뒤' : Math.round(mins / 60) + '시간 뒤') : '';
-  return rel && at ? `${rel}, ${at}` : (at || timeWord(r && r.time_ok));
 }
 function timeWord(timeOk) { return Number(timeOk) === 2 ? '두 시간 뒤' : '한 시간 뒤'; }
 async function answerCall() {
@@ -706,13 +658,12 @@ async function answerCall() {
     go('noHelper');
     return;
   }
-  if (r.topic !== 'escort') { go('trackDetail', { current: r.id }); return; }
   talkMode = { id: r.id };
   go('talk', { say: '', heard: '', typing: false, talkStatus: 'speaking', yesno: false, info: null });
   const name = helperNameOf(r.helper);
   agentSays(Number(r.time_ok) === 2
-    ? `그러면 ${timeAsk(r)}는 어떠세요?`
-    : `${name} 도움자가 ${r.venue_name || '병원'}에 함께 갈 거예요. 병원은 ${timeAsk(r)}에 가는 거 괜찮으세요?`);
+    ? `그러면 ${timeWord(2)}는 어떠세요?`
+    : `${name} 도움자가 ${r.venue_name || '병원'}에 함께 갈 거예요. 병원은 ${timeWord(0)}에 가는 거 괜찮으세요?`);
 }
 function parseYn(t) {
   const c = String(t || '').replace(/\s/g, '');
@@ -725,11 +676,6 @@ async function timeTurn(utterance) {
   const r = curReq();
   setTalk({ heard: utterance, talkStatus: 'thinking', yesno: false });
   const yn = parseYn(utterance);
-  if (r && !yn && /(몇\s?시|언제|시간)/.test(utterance)) {
-    setTalk({ yesno: true });
-    agentSays(`${timeAsk(r)}예요. 괜찮으세요?`);
-    return;
-  }
   if (!r || !yn) {
     setTalk({ yesno: true });
     agentSays('잘 못 들었어요. 네, 아니요로 말씀해 주세요.');
@@ -739,10 +685,10 @@ async function timeTurn(utterance) {
   try { updated = await api(`/api/requests/${r.id}/time`, { method: 'POST', body: { ok: yn === 'yes' } }); }
   catch (e) { toast(e.message); hangup(); return; }
   if (tok !== talkToken) return;
-  state.mine = state.mine.map(x => (x.id === updated.id ? { ...x, ...updated } : x));
+  state.mine = state.mine.map(x => (x.id === updated.id ? updated : x));
   if (yn === 'no' && Number(updated.time_ok) === 2) {
     setTalk({ yesno: true });
-    agentSays(`그러면 ${timeAsk(updated)}는 어떠세요?`);
+    agentSays(`그러면 ${timeWord(2)}는 어떠세요?`);
     return;
   }
   const say = Number(updated.time_ok) === 1
@@ -760,8 +706,8 @@ function screenIncoming() {
   return `<div class="eo-screen eo-screen--center">
     <div style="display:grid;place-items:center;margin:auto 0 20px">${avatar('ai','lg')}</div>
     <h3 class="eo-title">이음ON</h3>
-    <p class="eo-body">${empty ? '동행자 소식을 전해 드리려고 전화했어요' : (r && r.topic !== 'escort' ? '도와줄 분이 정해져서 전화했어요' : '동행자가 구해져서 전화했어요')}</p>
-    <a class="eo-btn eo-btn--call" data-act="answerCall" href="#">${callIcon(44)}전화 받기</a>
+    <p class="eo-body">${empty ? '동행자 소식을 전해 드리려고 전화했어요' : '동행자가 구해져서 전화했어요'}</p>
+    <a class="eo-btn eo-btn--call" data-act="answerCall" href="#">${icon('phone')}전화 받기</a>
     <a class="eo-btn eo-btn--soft" data-act="laterCall" href="#" style="flex:none">나중에 받을게요</a>
     <small class="eo-note" style="margin-bottom:auto">AI가 거는 전화예요</small>
   </div>`;
@@ -773,7 +719,7 @@ function screenNoHelper() {
     ${speakerAI()}
     ${subtitle('아직 동행자를<br>구하지 못했어요.')}
     ${v ? `<div class="eo-card"><h4>${escapeHtml(v.name)}</h4><p>먼저 문의해 보실 수 있어요.</p>${c ? `<small>${c.hint ? escapeHtml(c.name) + ' ' : ''}전화 ${escapeHtml(c.phone)} · ${sourceNote(v)}</small>` : ''}</div>` : ''}
-    ${c ? `<a class="eo-btn" href="tel:${escapeHtml(c.phone)}">${callIcon()}${escapeHtml(c.name)}에 전화하기</a>` : ''}
+    ${c ? `<a class="eo-btn" href="tel:${escapeHtml(c.phone)}">${icon('phone')}${escapeHtml(c.name)}에 전화하기</a>` : ''}
     ${hangupBtn()}
   </div>`;
 }
@@ -781,8 +727,7 @@ function screenSeeking() {
   return `<div class="eo-screen">
     ${speakerAI()}
     ${subtitle('동행자를<br>구하고 있어요.')}
-    <p class="eo-body">동행자가 정해지면 이 화면에서 전화가 와요. 앱을 닫으셨으면 다시 열어 주세요.</p>
-    <p class="eo-verified">${state.mine.find(r => r.id === state.current)?.state === 'review' ? '운영자가 확인하고 있어요' : '동행자를 찾고 있어요'}</p>
+    <p class="eo-body">동행자가 구해지면 전화로 알려 드릴게요. 이 앱을 켜 두세요.</p>
     ${stepsBar(0)}
     ${hangupBtn()}
   </div>`;
@@ -795,9 +740,9 @@ function talkInfoHtml() {
 function screenTalk() {
   return `<div class="eo-screen">
     ${speakerAI('이음ON AI 도우미')}
-    <h1 id="talkSay" class="eo-subtitle" style="font-size:1.688rem" aria-live="polite">${escapeHtml(state.say)}</h1>
-    <div class="eo-turn">${speakerMe()}</div>
-    <p id="talkHeard" class="eo-subtitle eo-subtitle--me" style="font-size:1.562rem;color:var(--ink-muted);min-height:36px">${escapeHtml(state.heard)}</p>
+    <h3 id="talkSay" class="eo-subtitle" style="font-size:27px" aria-live="polite">${escapeHtml(state.say)}</h3>
+    ${speakerMe()}
+    <h3 id="talkHeard" class="eo-subtitle eo-subtitle--me" style="font-size:25px;color:var(--ink-muted);min-height:36px">${escapeHtml(state.heard)}</h3>
     ${talkInfoHtml()}
     ${state.yesno ? `<div class="eo-btn-row"><button type="button" class="eo-btn eo-btn--soft" data-act="talkNo">아니요</button><button type="button" class="eo-btn" data-act="talkYes">네</button></div>` : ''}
     ${state.typing ? `<textarea id="talkBox" class="eo-field" rows="2" maxlength="180" placeholder="여기에 적어 주세요"></textarea>
@@ -820,7 +765,7 @@ function hangupBtn() {
 }
 function speakerAI(label){ return `<p class="eo-speaker">${avatar('ai')}${escapeHtml(label||'이음ON')}</p>`; }
 function speakerMe(){ return `<p class="eo-speaker eo-speaker--me">나</p>`; }
-function subtitle(html, extra){ return `<h1 class="eo-subtitle${extra?(' '+extra):''}">${html}</h1>`; }
+function subtitle(html, extra){ return `<h3 class="eo-subtitle${extra?(' '+extra):''}">${html}</h3>`; }
 function listening(waiting){
   return `<div class="eo-listening${waiting?' eo-listening--wait':''}"><i></i><i></i><i></i><i></i><i></i>${waiting?'정리하고 있어요':'듣고 있어요'}</div>`;
 }
@@ -832,8 +777,8 @@ function screenMain() {
   const active = state.mine.find(r => ACTIVE_STATES.has(r.state));
   const resumeBlock = active ? `<a href="#" data-act="track" data-id="${active.id}" class="eo-row" style="display:grid;gap:6px;text-align:left">
       <span class="meta">하시던 부탁이 있어요</span>
-      <b>${active.topic === 'escort' ? escapeHtml(active.venue_name || '병원 동행') : whenText(active.day, active.hour) + '<br>' + escapeHtml(venueById(active.venue)?.name || TOPIC_LABELS[active.topic] || '')}</b>
-      <span style="color:var(--brand);font-size:1.25rem;font-weight:700">눌러서 이어 보기</span>
+      <b>${whenText(active.day, active.hour)}<br>${escapeHtml(venueById(active.venue)?.name || '')}</b>
+      <span style="color:var(--brand);font-size:20px;font-weight:700">눌러서 이어 보기</span>
     </a>` : '';
   return `<div class="eo-screen eo-screen--center">
     ${topBtnSettings()}
@@ -841,7 +786,7 @@ function screenMain() {
     <div style="display:grid;place-items:center;margin:auto 0 20px">${avatar('ai','lg')}</div>
     <h3 class="eo-title">이음ON</h3>
     <p class="eo-body">전화하시면 도와드릴게요</p>
-    <a class="eo-btn eo-btn--call" data-act="call" href="#">${callIcon(44)}전화 걸기</a>
+    <a class="eo-btn eo-btn--call" data-act="call" href="#">${icon('phone')}전화 걸기</a>
     <small class="eo-note" style="margin-bottom:auto">AI가 받는 전화예요</small>
   </div>`;
 }
@@ -958,7 +903,8 @@ async function submitAnalyze() {
     };
     go('confirm', { card });
   } catch (e) {
-    failWith(e.message);
+    toast(e.message);
+    go('home');
   }
 }
 function screenAsk() {
@@ -975,55 +921,23 @@ function screenAsk() {
 // ---- U5: 긴급/차단 안내 ----
 function screenUrgent() { return screenGuidance(true); }
 function screenBlocked() { return screenGuidance(false); }
-function guideTitle(urgent, result, route, agencies) {
-  if (urgent) return '지금 도움을<br>요청하세요.';
-  if (route === 'bank') return '돈 보내는 일은<br>은행에서 도와드려요.';
-  const a = agencies[0];
-  if (result === '차단' && a) return `이 일은 ${escapeHtml(a.name.split('·').pop().trim())}에서<br>안전하게<br>도와드려요.`;
-  return '안내를<br>확인해 주세요.';
-}
 function screenGuidance(urgent) {
   const c = state.card || {};
-  const { agencies = [], choices = [], questions = [], message, result, route } = c.guidance || {};
-  const reason = (String(message || c.reason || '').match(/^[^.]*\./) || [message || c.reason || ''])[0];
-  const phoneBtn = (a, danger) => /^[0-9-]+$/.test(a.phone || '') ? `<a class="eo-btn ${danger?'eo-btn--danger':''}" href="tel:${a.phone}">${callIcon()}${escapeHtml(a.name.split('·').pop().trim())}에 전화하기</a>` : '';
-  const replay = `<button type="button" class="eo-topbtn" data-act="readGuide">${icon('replay',26)}다시 듣기</button>`;
-  const pick = state.guidePick;
-  // 은행 고르기: 선택 줄은 세 개까지, 나머지는 '다른 은행'
-  if (!urgent && choices.length && pick == null) {
-    return `<div class="eo-screen">
-      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px">${speakerAI()}${replay}</div>${subtitle(guideTitle(urgent, result, route, agencies))}
-      <p class="eo-body-sm">${escapeHtml(reason)}</p>
-      <p class="eo-label" style="margin:0">어느 은행을 쓰세요?</p>
-      <div class="eo-rows">
-        ${choices.slice(0,3).map((a,i)=>`<button type="button" class="eo-row" style="min-height:76px" data-act="bank" data-index="${i}"><b>${escapeHtml(a.name)}</b></button>`).join('')}
-        <button type="button" class="eo-row" style="min-height:76px" data-act="bank" data-index="other"><b>다른 은행</b></button>
-      </div>
-      <div class="eo-push"></div>
-      ${hangupBtn()}
-    </div>`;
-  }
-  if (!urgent && choices.length) {
-    const bank = pick === 'other' ? null : choices[Number(pick)];
-    return `<div class="eo-screen">
-      ${speakerAI()}${subtitle(bank ? `${escapeHtml(bank.name)}<br>고객센터예요.` : '통장이나 카드 뒷면의<br>고객센터로<br>전화해 주세요.')}
-      ${bank ? `<div class="eo-card"><h4>${escapeHtml(bank.name)}</h4><p>${escapeHtml(bank.note)}</p><small>전화 ${escapeHtml(bank.phone)}</small></div>
-      ${phoneBtn(bank,false)}` : ''}
-      <button type="button" class="eo-btn eo-btn--soft" data-act="bank" data-index="back">다른 은행</button>
-      <div class="eo-push"></div>
-      ${hangupBtn()}
-    </div>`;
-  }
-  const agency = a => `<div class="eo-card"><h4>${escapeHtml(a.name)}</h4><p>${escapeHtml(a.note)}</p></div>
-    ${phoneBtn(a, urgent)}
-    ${a.url ? `<a class="eo-btn eo-btn--soft" target="_blank" rel="noopener noreferrer" href="${escapeHtml(a.url)}">${a.phone?'공식 안내 보기':'병원·약국 찾기'}</a>` : ''}`;
+  const { agencies = [], choices = [], questions = [], message, result } = c.guidance || {};
+  const title = urgent ? '지금 도움을 요청하세요' : result === '차단' ? '개인 연결을 멈췄어요' : '안내를 확인해 주세요';
+  const agency = a => `<div class="eo-card">
+    <h4>${escapeHtml(a.name)}</h4><p>${escapeHtml(a.note)}</p>
+    ${/^[0-9-]+$/.test(a.phone) ? `<a class="eo-btn ${urgent?'eo-btn--danger':''}" href="tel:${a.phone}">${icon('phone')}${a.phone} 전화하기</a>` : ''}
+    <a class="eo-btn eo-btn--soft" target="_blank" rel="noopener noreferrer" href="${escapeHtml(a.url)}">${a.phone?'공식 안내 보기':'병원·약국 찾기'}</a>
+  </div>`;
   return `<div class="eo-screen">
-    ${speakerAI()}${subtitle(guideTitle(urgent, result, route, agencies))}
-    <p class="eo-body-sm">${escapeHtml(message || c.reason || '')}</p>
+    ${speakerAI()}${subtitle(title)}
+    <p class="eo-body">${escapeHtml(message || c.reason || '')}</p>
     ${agencies.map(agency).join('')}
-    ${questions.length ? `<div class="eo-rows">${questions.slice(0,3).map((q,i)=>`<button type="button" class="eo-row" data-act="clarify" data-index="${i}"><b>${escapeHtml(q)}</b></button>`).join('')}</div>` : ''}
-    <div class="eo-push">${replay}</div>
-    ${hangupBtn()}
+    ${choices.map((a,i)=>`<button type="button" class="eo-btn eo-btn--soft" data-act="bank" data-index="${i}">${escapeHtml(a.name)}</button>`).join('')}
+    ${questions.map((q,i)=>`<button type="button" class="eo-btn eo-btn--soft" data-act="clarify" data-index="${i}">${escapeHtml(q)}</button>`).join('')}
+    <button type="button" class="eo-btn eo-btn--soft" data-act="readGuide">안내 다시 듣기</button>
+    <button type="button" class="eo-btn eo-btn--soft" data-act="hangup">닫기</button>
   </div>`;
 }
 
@@ -1033,7 +947,7 @@ function screenConfirm() {
   const venue = venueById(f.venue);
   return `<div class="eo-screen">
     ${speakerAI()}
-    ${subtitle(`<b>${escapeHtml(whenText(f.day, f.hour))}</b>,<br><b>${escapeHtml(venue ? (venue.short && !String(venue.name).endsWith(venue.short) ? venue.name + ' ' + venue.short : venue.name) : '가까운 기관')}</b>에서<br><b>${escapeHtml(TOPIC_LABELS[f.topic] || c.cardTitle || '')}</b>,<br>맞으세요?`)}
+    ${subtitle(`<b>${escapeHtml(whenText(f.day, f.hour))}</b>,<br><b>${escapeHtml(venue ? (venue.name + ' ' + (venue.short||'')) : '가까운 기관')}</b>에서<br><b>${escapeHtml(TOPIC_LABELS[f.topic] || c.cardTitle || '')}</b>,<br>맞으세요?`)}
     <button type="button" class="eo-topbtn eo-push" data-act="speakAgain" style="align-self:flex-start">${icon('replay',28)}다시 듣기</button>
     <small class="eo-note">AI가 정리한 내용이에요. 아직 신청 전이에요.</small>
     <div class="eo-btn-row">
@@ -1068,14 +982,14 @@ function screenEditField() {
   if (field === 'venue') {
     const rows = [...state.officialServices, ...state.nearbyVenues].slice(0, 3);
     return `<div class="eo-screen">${speakerAI()}${subtitle('어디서<br>만날까요?')}
-      <div class="eo-rows">${rows.map(v => `<button type="button" class="eo-row" data-act="setVenue" data-venue="${v.id}"><b>${escapeHtml(v.name)}</b><span class="meta">${v.distanceKm != null ? '걸어서 ' + walkMin(v.distanceKm) + '분' : ''}</span></button>`).join('')}</div>
+      <div class="eo-rows">${rows.map(v => `<button type="button" class="eo-row" data-act="setVenue" data-venue="${v.id}"><b>${escapeHtml(v.name)}</b><span class="meta">${v.distanceKm != null ? v.distanceKm + 'km' : ''}</span></button>`).join('')}</div>
       ${hangupBtn()}</div>`;
   }
   const days = dayOptionsList();
   const hours = [10, 11, 14, 16];
   return `<div class="eo-screen">${speakerAI()}${subtitle('언제가<br>좋으세요?')}
-    <div class="eo-rows" style="grid-template-columns:repeat(3,1fr);display:grid">${days.map(d => `<button type="button" class="eo-row" data-act="setDay" data-day="${d}" aria-pressed="${f.day===d}" style="min-height:64px;font-size:1.125rem;text-align:center;justify-content:center">${escapeHtml(weekdayName(d))}</button>`).join('')}</div>
-    <div class="eo-rows" style="grid-template-columns:repeat(4,1fr);display:grid">${hours.map(h => `<button type="button" class="eo-row" data-act="setHour" data-hour="${h}" aria-pressed="${f.hour===h}" style="min-height:64px;font-size:1.125rem;text-align:center;justify-content:center">${escapeHtml(hourText(h))}</button>`).join('')}</div>
+    <div class="eo-rows" style="grid-template-columns:repeat(3,1fr);display:grid">${days.map(d => `<button type="button" class="eo-row" data-act="setDay" data-day="${d}" aria-pressed="${f.day===d}" style="min-height:64px;font-size:18px;text-align:center;justify-content:center">${escapeHtml(weekdayName(d))}</button>`).join('')}</div>
+    <div class="eo-rows" style="grid-template-columns:repeat(4,1fr);display:grid">${hours.map(h => `<button type="button" class="eo-row" data-act="setHour" data-hour="${h}" aria-pressed="${f.hour===h}" style="min-height:64px;font-size:18px;text-align:center;justify-content:center">${escapeHtml(hourText(h))}</button>`).join('')}</div>
     <a class="eo-btn" data-act="editPick" href="#">다 골랐어요</a>
     ${hangupBtn()}</div>`;
 }
@@ -1092,7 +1006,7 @@ function screenConnect() {
     ${subtitle('어디로<br>연결할까요?')}
     <div class="eo-rows">
       ${official ? `<button type="button" class="eo-row" data-act="pickOfficial"><b>${escapeHtml(official.name)}</b><span class="meta">무료</span></button>` : ''}
-      ${nearby ? `<button type="button" class="eo-row" data-act="pickNearby" data-venue="${nearby.id}"><b>${escapeHtml(nearby.name)}</b><span class="meta">${nearby.distanceKm!=null?'걸어서 '+walkMin(nearby.distanceKm)+'분':'가까워요'}</span></button>` : ''}
+      ${nearby ? `<button type="button" class="eo-row" data-act="pickNearby" data-venue="${nearby.id}"><b>${escapeHtml(nearby.name)}</b><span class="meta">${nearby.distanceKm!=null?nearby.distanceKm+'km':'가까워요'}</span></button>` : ''}
       <button type="button" class="eo-row" data-act="pickHelper"><b>도움자</b><span class="meta">함께 가요</span></button>
     </div>
     <small class="eo-note">${sourceNote(official || nearby)}</small>
@@ -1114,7 +1028,7 @@ function screenVenueInfo() {
       <small>${(() => { const c = contactOf(v); return c ? (c.hint ? `전화 없음 · 가까운 ${escapeHtml(c.name)} ${escapeHtml(c.phone)}` : `전화 ${escapeHtml(c.phone)}`) : '전화 안내 없음'; })()} · ${sourceNote(v)}</small>
     </div>
     <div class="eo-btn-row">
-      ${contactOf(v) ? `<a class="eo-btn eo-btn--soft" href="tel:${escapeHtml(contactOf(v).phone)}">${callIcon()}${escapeHtml(contactOf(v).name)}에 전화하기</a>` : ''}
+      <a class="eo-btn eo-btn--soft" href="tel:${escapeHtml((contactOf(v) || {}).phone || '')}">${icon('phone')}전화하기</a>
       <button type="button" class="eo-btn" data-act="goHereForTopic">여기로 갈게요</button>
     </div>
     <button type="button" class="eo-topbtn eo-push" data-act="voiceAgain" style="align-self:flex-start">${icon('replay',28)}다시 듣기</button>
@@ -1135,7 +1049,7 @@ async function closeWith(kind, target) {
     if (created.guidance) { go(created.guidance.result === '긴급' ? 'urgent' : 'blocked', { card: created }); return; }
     go('closed', { closure: created.closure });
   } catch (e) {
-    failWith(e.message);
+    toast(e.message);
   }
 }
 // 맞는 곳이 없거나 요청자가 원할 때만 도움자 추천으로 넘어간다
@@ -1159,7 +1073,8 @@ async function createRequestAndFind() {
     pollMine();
     state.pollTimer = setInterval(pollMine, 2500);
   } catch (e) {
-    failWith(e.message);
+    toast(e.message);
+    go('home');
   }
 }
 async function pollMine() {
@@ -1178,7 +1093,7 @@ async function pollMine() {
 function screenClosed() {
   const c = state.closure;
   if (!c) return screenAgain();
-  const tel = c.phone ? `<a class="eo-btn eo-btn--soft" href="tel:${escapeHtml(c.phone)}">${callIcon()}${escapeHtml(c.phoneFrom || c.name)} 전화하기</a>` : '';
+  const tel = c.phone ? `<a class="eo-btn eo-btn--soft" href="tel:${escapeHtml(c.phone)}">${icon('phone')}${escapeHtml(c.phoneFrom || c.name)} 전화하기</a>` : '';
   return `<div class="eo-screen">
     ${speakerAI()}
     ${subtitle(`<b>${escapeHtml(c.name)}</b>에서<br>도와드려요.`)}
@@ -1203,7 +1118,7 @@ function screenFinding() {
     ${subtitle('도와줄 분을<br>찾고 있어요.<br>기다리시면 돼요.')}
     <p class="eo-body">찾으면 바로 알려 드릴게요. 전화를 끊으셔도 돼요.</p>
     ${stepsBar(0)}
-    <p class="eo-note">기다리시면 돼요</p>
+    ${listening(false)}
     ${hangupBtn()}
   </div>`;
 }
@@ -1213,13 +1128,13 @@ function screenNotFound() {
     ${speakerAI()}
     ${subtitle('아직 도와줄 분을<br>못 찾았어요.<br>담당자가<br>전화드릴게요.')}
     ${v ? `<div class="eo-card"><h4>${escapeHtml(v.name)}</h4><p>먼저 가 보셔도 돼요.</p></div>` : ''}
-    ${contactOf(v) ? `<a class="eo-btn" href="tel:${escapeHtml(contactOf(v).phone)}">${callIcon()}${escapeHtml(contactOf(v).name)}에 전화하기</a>` : ''}
+    <a class="eo-btn" href="tel:${escapeHtml((contactOf(v) || {}).phone || '')}">${icon('phone')}${escapeHtml((contactOf(v) || {}).name || '기관')}에 전화하기</a>
     ${hangupBtn()}
   </div>`;
 }
 function stepsBar(stepIdx) {
   const labels = ['찾기', '만나기', '도움받기', '마침'];
-  return `<ol class="eo-steps">${labels.map((l, i) => `<li class="${i<stepIdx?'is-done':(i===stepIdx?'is-now':'')}"${i===stepIdx?' aria-current="step"':''}>${l}</li>`).join('')}</ol>`;
+  return `<ol class="eo-steps eo-push">${labels.map((l, i) => `<li class="${i<stepIdx?'is-done':(i===stepIdx?'is-now':'')}"${i===stepIdx?' aria-current="step"':''}>${l}</li>`).join('')}</ol>`;
 }
 function curReq(){ return state.mine.find(r => r.id === state.current); }
 function helperNameOf(id){ const h = state.helpers.find(x => x.id === id); return h ? h.name : ''; }
@@ -1233,11 +1148,9 @@ function screenPaired() {
     ${speakerAI()}
     ${subtitle(`<b>${escapeHtml(helperNameOf(t.helper))} 도움자</b>가<br>${t.venue_name ? '<b>' + escapeHtml(t.venue_name) + '</b>에' : '병원에'}<br>함께 가요.`)}
     <p class="eo-verified">${icon('check',24,'2.8')}신분 확인됨</p>
-    ${t.venue_street ? `<p class="eo-body-sm">${escapeHtml(t.venue_street)}</p>` : ''}
-    <p class="eo-body">${Number(t.time_ok) === 1 ? '시간은 ' + escapeHtml(t.hour != null ? dayWord(t.day) + ' ' + hourText(t.hour) : whenText(t.day, t.hour)) + '로 정했어요.' : '시간은 도움자와 다시 정해요.'}</p>
+    <p class="eo-body">${Number(t.time_ok) === 1 ? '시간은 ' + escapeHtml(whenText(t.day, t.hour)) + '로 정했어요.' : '시간은 도움자와 다시 정해요.'}</p>
     ${stepsBar(1)}
     <div class="eo-btn-row"><button type="button" class="eo-btn eo-btn--stop" data-act="pauseAsk">멈추기</button></div>
-    ${hangupBtn()}
   </div>`;
   }
   return `<div class="eo-screen">
@@ -1248,27 +1161,23 @@ function screenPaired() {
     ${stepsBar(1)}
     <div class="eo-btn-row">
       <button type="button" class="eo-btn eo-btn--stop" data-act="pauseAsk">멈추기</button>
-      ${v?.phone ? `<a class="eo-btn" href="tel:${escapeHtml(v.phone)}">${callIcon()}${escapeHtml(v.name)}에 전화하기</a>` : ''}
+      <a class="eo-btn" href="tel:${escapeHtml(v?.phone||'')}">${icon('phone')}전화하기</a>
     </div>
-    ${hangupBtn()}
   </div>`;
 }
 function screenMetAsk() {
-  if (state.screen !== 'metAsk') state.notYet = false;
   const t = curReq(); if (!t) return screenNotFound();
   const v = venueById(t.venue);
   return `<div class="eo-screen">
     ${speakerAI()}
     ${subtitle(`<b>${escapeHtml(helperNameOf(t.helper))} 도움자</b>를<br>만나셨어요?`)}
     <p class="eo-speaker">${avatar('helper')}${escapeHtml(helperNameOf(t.helper))} · 신분 확인됨</p>
-    <p class="eo-body">${escapeHtml(t.venue_name || (v?v.name:''))} 1층에서 기다리고 있어요.</p>
-    ${state.notYet ? '<p class="eo-body" role="status" style="color:var(--ink);font-weight:700">괜찮아요. 만나시면 만났어요를 눌러 주세요.</p>' : ''}
+    <p class="eo-body">${escapeHtml(v?v.name:'')} 1층에서 기다리고 있어요.</p>
     ${stepsBar(1)}
     <div class="eo-btn-row">
       <button type="button" class="eo-btn eo-btn--soft" data-act="notYetMet">아직이에요</button>
       <button type="button" class="eo-btn" data-act="doCheckin">만났어요</button>
     </div>
-    ${hangupBtn()}
   </div>`;
 }
 function screenHelping() {
@@ -1282,7 +1191,6 @@ function screenHelping() {
       <button type="button" class="eo-btn eo-btn--stop" data-act="pauseAsk">멈추기</button>
       <button type="button" class="eo-btn" data-act="doConfirm">다 끝났어요</button>
     </div>
-    ${hangupBtn()}
   </div>`;
 }
 function screenFinishAsk() {
@@ -1292,8 +1200,6 @@ function screenFinishAsk() {
     ${stepsBar(3)}
     <a class="eo-btn" data-act="thanksAgain" href="#">다시 도움받고 싶어요</a>
     <a class="eo-btn eo-btn--soft" data-act="thanksAgain" href="#">불편했어요</a>
-    <div class="eo-push"></div>
-    ${hangupBtn()}
   </div>`;
 }
 function screenPauseAsk() {
@@ -1305,8 +1211,6 @@ function screenPauseAsk() {
       <button type="button" class="eo-btn eo-btn--soft" data-act="backToProgress">계속할게요</button>
       <button type="button" class="eo-btn eo-btn--danger" data-act="doPause">멈추기</button>
     </div>
-    <div class="eo-push"></div>
-    ${hangupBtn()}
   </div>`;
 }
 function screenPaused() {
@@ -1322,7 +1226,7 @@ function screenAgain() {
   return `<div class="eo-screen eo-screen--center">
     ${speakerAI()}
     ${subtitle('고맙습니다.<br>또 필요하시면<br>전화 주세요.')}
-    <a class="eo-btn eo-push" data-act="greet" href="#">${callIcon()}또 부탁하기</a>
+    <a class="eo-btn eo-push" data-act="greet" href="#">${icon('phone')}또 부탁하기</a>
     <small class="eo-note">AI가 받는 전화예요</small>
   </div>`;
 }
@@ -1519,7 +1423,7 @@ async function crewAction(act,id) {
     if(result?.state==='empty')message='승인했지만 연결 가능한 동행자가 없어요.';
     toast(message);
     if(act==='acceptOffer'){
-      state.mine=[{ ...(state.mine.find(r=>r.id===result.id) || state.available.find(r=>r.id===result.id) || {}), ...result },...state.mine.filter(r=>r.id!==result.id)];
+      state.mine=[result,...state.mine.filter(r=>r.id!==result.id)];
       state.available=state.available.filter(r=>r.id!==result.id);
       go('h_mine');
     }
@@ -1534,7 +1438,7 @@ const SCREENS = {
   mishear: screenMishear, choicePick: screenChoicePick, textPick: screenTextPick, processing: screenProcessing,
   ask: screenAsk, urgent: screenUrgent, blocked: screenBlocked, confirm: screenConfirm, editPick: screenEditPick,
   editField: screenEditField, connect: screenConnect, venueInfo: screenVenueInfo, finding: screenFinding,
-  notFound: screenNotFound, fail: screenFail, paired: screenPaired, metAsk: screenMetAsk, helping: screenHelping,
+  notFound: screenNotFound, paired: screenPaired, metAsk: screenMetAsk, helping: screenHelping,
   finishAsk: screenFinishAsk, pauseAsk: screenPauseAsk, paused: screenPaused, again: screenAgain,
   incoming: screenIncoming, noHelper: screenNoHelper, seeking: screenSeeking,
   trackDetail: screenTrackDetail, h_home: screenHelperHome, h_mine: screenHelperMine, a_home: screenAdminHome
@@ -1543,11 +1447,7 @@ function render() {
   shell.classList.toggle('app-shell--wide', state.screen === 'a_home');
   const fn = SCREENS[state.screen] || screenMain;
   main.innerHTML = fn();
-  main.querySelectorAll('a[data-act][href="#"]').forEach(a => a.setAttribute('role', 'button'));
 }
-document.addEventListener('keydown', e => {
-  if (e.key === ' ' && e.target.matches && e.target.matches('a[data-act]')) { e.preventDefault(); e.target.click(); }
-});
 
 // ---- 데이터 동기화 (백엔드 API) ----
 let listVersion=0;
@@ -1645,9 +1545,11 @@ document.addEventListener('click', e => {
   const act = b.dataset.act;
   switch (act) {
     case 'bank': {
-      const i = b.dataset.index;
-      state.guidePick = i === 'back' ? null : (i === 'other' ? 'other' : Number(i));
-      render(); window.scrollTo(0, 0);
+      const g = state.card.guidance;
+      const bank = g.choices[Number(b.dataset.index)];
+      if (!bank) break;
+      g.agencies = [...g.agencies.filter(a => !g.choices.includes(a)), bank];
+      render();
       break;
     }
     case 'clarify': {
@@ -1661,12 +1563,12 @@ document.addEventListener('click', e => {
     case 'hangup': hangup(); break;
     case 'call': startTalk(); break;
     case 'greet': startTalk(); break;
-    case 'talkType': stopVoice(); state.typing = true; render(); { const tb = $('#talkBox'); if (tb) tb.focus(); } break;
+    case 'talkType': stopVoice(); state.typing = true; render(); setTimeout(() => { const b = $('#talkBox'); if (b) b.focus(); }, 0); break;
     case 'talkVoice': stopVoice(); state.typing = false; render(); listenPhase(talkToken, 0, true); break;
     case 'talkSend': {
       const box = $('#talkBox'); const t = (box ? box.value : '').trim();
       if (!t) { toast('내용을 적어 주세요.'); break; }
-      box.value = ''; stopVoice(); talkTurn(t); break;
+      stopVoice(); talkTurn(t); break;
     }
     case 'toggleRate':
       state.rate = state.rate <= 0.85 ? 1.0 : 0.85;
@@ -1676,7 +1578,7 @@ document.addEventListener('click', e => {
     case 'toggleBig':
       state.bigText = !state.bigText;
       localStorage.setItem('ieumon-big', state.bigText ? '1' : '0');
-      document.documentElement.classList.toggle('is-big', state.bigText);
+      document.documentElement.style.fontSize = state.bigText ? '113%' : '100%';
       render();
       break;
     case 'switchRole': switchRole(); break;
@@ -1724,7 +1626,7 @@ document.addEventListener('click', e => {
     case 'backToProgress': go('trackDetail'); break;
     case 'doPause': callAndRefresh(`/api/requests/${state.current}/pause`, 'paused'); break;
     case 'resumeAsk': callAndRefresh(`/api/requests/${state.current}/resume`, 'trackDetail'); break;
-    case 'notYetMet': state.notYet = true; render(); speak('괜찮아요. 만나시면 만났어요를 눌러 주세요.'); break;
+    case 'notYetMet': render(); break;
     case 'doCheckin': callAndRefresh(`/api/requests/${state.current}/checkin`, 'helping'); break;
     case 'doConfirm': callAndRefresh(`/api/requests/${state.current}/confirm`, null).then(() => {
         const t = curReq();
@@ -1750,12 +1652,11 @@ document.addEventListener('click', e => {
 });
 
 // ---- 초기화 ----
-document.documentElement.classList.toggle('is-big', state.bigText);
+if (state.bigText) document.documentElement.style.fontSize = '113%';
 Promise.all([loadServices(), loadHelpers()]).finally(() => {
   go(isUser() ? 'main' : (isHelper() ? 'h_home' : 'a_home'));
   startUserPoll();
 });
-document.addEventListener('visibilitychange', () => { if (!document.hidden && isUser()) checkIncoming(); });
 window.addEventListener('focus', () => { if (['mine','h_home','h_mine','a_home','trackDetail'].includes(state.screen)) syncLists(); });
 })();
 </script>
