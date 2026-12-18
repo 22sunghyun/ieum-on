@@ -11,7 +11,7 @@ require('dotenv').config();
 const express = require('express');
 const cors = require('cors');
 const { createClient } = require('@supabase/supabase-js');
-const { evaluateSafety, redactPII } = require('./safety');
+const { evaluateSafety, redactPII, checkSubmission } = require('./safety');
 const { analyzeWithAI, explainSimplyWithAI } = require('./aiAnalyzer');
 const { runDialogTurn } = require('./dialog');
 
@@ -101,6 +101,8 @@ function haversineKm(lat1, lng1, lat2, lng2) {
 }
 
 function isEligible(helper, reqItem) {
+  if (['P1','P2'].includes(reqItem.priority) ||
+      (reqItem.summary_note && !evaluateSafety(reqItem.summary_note).allowed)) return false;
   const hours = Array.isArray(helper?.hours) ? helper.hours : [];
   const places = Array.isArray(helper?.places) ? helper.places : [];
   const skills = Array.isArray(helper?.skills) ? helper.skills : [];
@@ -193,6 +195,7 @@ app.post('/api/analyze', async (req, res) => {
       priority: safety.priority,
       tel: safety.tel,
       telLabel: safety.telLabel,
+      guidance: safety.guidance,
       reason: safety.reason,
       advice: safety.advice,
       safety
@@ -218,7 +221,7 @@ app.post('/api/analyze', async (req, res) => {
 
 // --- 2-0. 음성 대화 한 턴: 안전 검사 → 질문 하나씩 되묻기 → 카드 확정 ---
 app.post('/api/dialog', async (req, res) => {
-  const { sessionId = null, utterance = '', dayOptions = [] } = req.body || {};
+  const { session = null, utterance = '', dayOptions = [] } = req.body || {};
   const role = getActorRole(req);
   const safety = evaluateSafety(utterance);
 
@@ -231,7 +234,7 @@ app.post('/api/dialog', async (req, res) => {
     await writeLog(role, safety.kind === 'urgent' ? 'urgent_alert' : 'blocked_request', null, `rule=${safety.ruleCode}`);
     return res.json({
       kind: safety.kind, ruleCode: safety.ruleCode, priority: safety.priority,
-      tel: safety.tel, telLabel: safety.telLabel, reason: safety.reason, advice: safety.advice,
+      tel: safety.tel, telLabel: safety.telLabel, guidance: safety.guidance, reason: safety.reason, advice: safety.advice,
       say: `${safety.reason} ${safety.advice}`, safety
     });
   }
@@ -239,7 +242,7 @@ app.post('/api/dialog', async (req, res) => {
   try {
     const facilities = await fetchFacilities();
     const result = await runDialogTurn(
-      { sessionId, utterance: safety.redactedText, dayOptions: Array.isArray(dayOptions) ? dayOptions : [] },
+      { session, utterance: safety.redactedText, dayOptions: Array.isArray(dayOptions) ? dayOptions : [] },
       {
         venueName: id => (facilities.find(f => f.id === id) || {}).name,
         makeCard: async s => {
@@ -274,6 +277,7 @@ app.post('/api/quick-help', async (req, res) => {
       kind: safety.kind,
       tel: safety.tel,
       telLabel: safety.telLabel,
+      guidance: safety.guidance,
       spokenExplanation: `${safety.reason} ${safety.advice}`
     });
   }
@@ -363,12 +367,10 @@ app.post('/api/recommendations', async (req, res) => {
     const { topic, priority = 'P3', venue, hour, day, limit = 3 } = req.body || {};
 
     // P1/P2 위험도는 봉사자 추천을 절대 수행하지 않음
-    if (priority === 'P1' || priority === 'P2') {
-      return res.json({
-        allowed: false,
-        reason: '긴급(P1) 또는 차단(P2) 요청은 도움자 추천 대상이 아닙니다.',
-        recommendations: []
-      });
+    const rejection = checkSubmission(req.body || {});
+    if (rejection) {
+      const denied = { ...rejection, allowed: false, recommendations: [] };
+      return res.status(403).json(denied);
     }
 
     const [helpers, facilities] = await Promise.all([fetchHelpers(), fetchFacilities()]);
@@ -435,15 +437,13 @@ app.post('/api/requests', requireRole(['user']), async (req, res) => {
   const role = req.actorRole;
   const { id, topic, priority = 'P3', day, hour, venue, summary_note = '', rawText = '' } = req.body || {};
 
-  if (rawText) {
-    const safety = evaluateSafety(rawText);
-    if (safety.kind === 'urgent' || safety.kind === 'blocked') {
-      await writeLog(role, 'blocked_create', id, `rule=${safety.ruleCode}`);
-      return res.status(400).json({ error: safety.reason, ruleCode: safety.ruleCode, tel: safety.tel });
-    }
+  const denied = checkSubmission(req.body || {});
+  if (denied) {
+    await writeLog(role, 'blocked_create', null, 'rule=' + (denied.ruleCode || 'invalid'));
+    return res.status(403).json(denied);
   }
 
-  const redactedNote = redactPII(String(summary_note || rawText || '')).redactedText.slice(0, 180);
+  const redactedNote = redactPII(String(summary_note || '')).redactedText.slice(0, 180);
   const facilities = await fetchFacilities();
   const helpers = await fetchHelpers();
 

@@ -6,14 +6,16 @@
 
 import safetyModule from '../../ieum_final/safety.js';
 import aiModule from '../../ieum_final/aiAnalyzer.js';
+import dialogModule from '../../ieum_final/dialog.js';
 
-const { evaluateSafety, redactPII } = safetyModule;
+const { evaluateSafety, redactPII, checkSubmission } = safetyModule;
 const { analyzeWithAI, explainSimplyWithAI } = aiModule;
+const { runDialogTurn } = dialogModule;
 
 // aiAnalyzer.js는 process.env를 읽는다. Workers에는 process가 없을 수 있어서 빈 객체로 채운다.
 if (typeof globalThis.process === 'undefined') globalThis.process = { env: {} };
 
-const VALID_TOPICS = new Set(['auth', 'welfare', 'booking', 'phone']);
+const VALID_TOPICS = new Set(['auth', 'welfare', 'booking', 'phone', 'companion']);
 const VALID_TIMES = new Set([10, 11, 14, 16]);
 const ACTIVE_STATES = new Set(['open', 'paired', 'in_progress', 'paused']);
 
@@ -24,27 +26,27 @@ const memory = {
       id: 'plaza', name: '서울디지털동행플라자', short: '은평센터', short_name: '은평센터',
       area: '구산동', street: '은평구 서오릉로 165, 2층', phone: '1566-2891',
       source: 'https://didong.kr/about', source_url: 'https://didong.kr/about',
-      category: 'official', supported_topics: ['auth', 'welfare', 'booking', 'phone'],
+      category: 'official', supported_topics: ['auth', 'welfare', 'booking', 'phone', 'companion'],
       lat: 37.6114, lng: 126.9173
     },
     {
       id: 'station', name: '역촌동 주민센터', short: '1층 입구', short_name: '1층 입구',
       area: '역촌동', street: '은평구 연서로 59', phone: '02-351-5341',
       source: 'https://mayor.ep.go.kr/dong/contents.do?key=4236', source_url: 'https://mayor.ep.go.kr/dong/contents.do?key=4236',
-      category: 'venue', supported_topics: ['auth', 'welfare', 'phone'],
+      category: 'venue', supported_topics: ['auth', 'welfare', 'phone', 'companion'],
       lat: 37.6061, lng: 126.9136
     },
     {
       id: 'green', name: '녹번동 주민센터', short: '1층 입구', short_name: '1층 입구',
       area: '녹번동', street: '은평구 은평로 195', phone: '02-351-5051',
       source: 'https://woman.ep.go.kr/dong/contents.do?key=4260', source_url: 'https://woman.ep.go.kr/dong/contents.do?key=4260',
-      category: 'venue', supported_topics: ['auth', 'welfare', 'booking', 'phone'],
+      category: 'venue', supported_topics: ['auth', 'welfare', 'booking', 'phone', 'companion'],
       lat: 37.6024, lng: 126.9292
     }
   ],
   helpers: [
-    { id: 'h1', name: '김지우', verified: true, approval_status: 'approved', hours: [10, 14], places: ['plaza', 'station', 'green'], skills: ['auth', 'welfare', 'booking', 'phone'], lat: 37.6105, lng: 126.9181 },
-    { id: 'h2', name: '이서준', verified: true, approval_status: 'approved', hours: [14, 16], places: ['plaza', 'station', 'green'], skills: ['auth', 'welfare', 'booking', 'phone'], lat: 37.6052, lng: 126.9150 },
+    { id: 'h1', name: '김지우', verified: true, approval_status: 'approved', hours: [10, 14], places: ['plaza', 'station', 'green'], skills: ['auth', 'welfare', 'booking', 'phone', 'companion'], lat: 37.6105, lng: 126.9181 },
+    { id: 'h2', name: '이서준', verified: true, approval_status: 'approved', hours: [14, 16], places: ['plaza', 'station', 'green'], skills: ['auth', 'welfare', 'booking', 'phone', 'companion'], lat: 37.6052, lng: 126.9150 },
     { id: 'h3', name: '박하늘', verified: false, approval_status: 'pending', hours: [], places: [], skills: [], lat: 37.6030, lng: 126.9280 }
   ],
   requests: [],
@@ -165,6 +167,8 @@ function haversineKm(lat1, lng1, lat2, lng2) {
 }
 
 function isEligible(helper, reqItem) {
+  if (['P1','P2'].includes(reqItem.priority) ||
+      (reqItem.summary_note && !evaluateSafety(reqItem.summary_note).allowed)) return false;
   const hours = Array.isArray(helper?.hours) ? helper.hours : [];
   const places = Array.isArray(helper?.places) ? helper.places : [];
   const skills = Array.isArray(helper?.skills) ? helper.skills : [];
@@ -236,6 +240,7 @@ route('POST', 'analyze', async ctx => {
       priority: safety.priority,
       tel: safety.tel,
       telLabel: safety.telLabel,
+      guidance: safety.guidance,
       reason: safety.reason,
       advice: safety.advice,
       safety
@@ -259,6 +264,47 @@ route('POST', 'analyze', async ctx => {
   });
 });
 
+// 2-0. 음성 대화 한 턴. 서버는 대화 상태를 기억하지 않고 클라이언트가 session을 되돌려 보낸다.
+route('POST', 'dialog', async ctx => {
+  const { session = null, utterance = '', dayOptions = [] } = ctx.body;
+  const role = ctx.role;
+  const safety = evaluateSafety(utterance);
+
+  if (safety.hasPII) await writeLog(ctx.store, role, 'pii_redacted', null, `detections=${safety.detections.join(',')}`);
+
+  // SF-1: 대화 중 어느 턴이든 긴급·차단 표현이 나오면 AI·대화보다 먼저 안내한다.
+  if (safety.kind === 'urgent' || safety.kind === 'blocked') {
+    await writeLog(ctx.store, role, safety.kind === 'urgent' ? 'urgent_alert' : 'blocked_request', null, `rule=${safety.ruleCode}`);
+    return json({
+      kind: safety.kind, ruleCode: safety.ruleCode, priority: safety.priority,
+      tel: safety.tel, telLabel: safety.telLabel, guidance: safety.guidance,
+      reason: safety.reason, advice: safety.advice,
+      say: `${safety.reason} ${safety.advice}`, safety
+    });
+  }
+
+  try {
+    const facilities = await ctx.store.facilities();
+    const result = await runDialogTurn(
+      { session, utterance: safety.redactedText, dayOptions: Array.isArray(dayOptions) ? dayOptions : [] },
+      {
+        venueName: id => (facilities.find(f => f.id === id) || {}).name,
+        makeCard: async s => {
+          const aiResult = await analyzeWithAI(
+            { ...safety, topic: s.topic, redactedText: s.history.join(' ') },
+            { dayOptions }
+          );
+          return { ...aiResult.card, topic: s.topic, suggestedDay: s.day, suggestedHour: s.hour, suggestedVenue: 'plaza' };
+        }
+      }
+    );
+    await writeLog(ctx.store, role, 'dialog_turn', null, `kind=${result.kind}, stage=${result.stage || '-'}`);
+    return json(result);
+  } catch (err) {
+    return json({ error: '대화를 처리하지 못했어요.', kind: 'fallback', say: '죄송해요, 잠시 문제가 생겼어요. 화면에서 눌러서 골라 주세요.' }, 500);
+  }
+});
+
 // 2-1. 간단한 질문 안내
 route('POST', 'quick-help', async ctx => {
   const { text = '' } = ctx.body;
@@ -273,6 +319,7 @@ route('POST', 'quick-help', async ctx => {
       kind: safety.kind,
       tel: safety.tel,
       telLabel: safety.telLabel,
+      guidance: safety.guidance,
       spokenExplanation: `${safety.reason} ${safety.advice}`
     });
   }
@@ -352,12 +399,10 @@ route('GET', 'helpers', async ctx => json({ helpers: await ctx.store.helpers() }
 route('POST', 'recommendations', async ctx => {
   const { topic, priority = 'P3', venue, hour, day, limit = 3 } = ctx.body;
 
-  if (priority === 'P1' || priority === 'P2') {
-    return json({
-      allowed: false,
-      reason: '긴급(P1) 또는 차단(P2) 요청은 도움자 추천 대상이 아닙니다.',
-      recommendations: []
-    });
+  const rejection = checkSubmission(ctx.body);
+  if (rejection) {
+    const denied = { ...rejection, allowed: false, recommendations: [] };
+    return json(denied, 403);
   }
 
   const [helpers, facilities] = await Promise.all([ctx.store.helpers(), ctx.store.facilities()]);
@@ -414,15 +459,13 @@ route('POST', 'requests', async ctx => {
   const role = ctx.role;
   const { id, topic, priority = 'P3', day, hour, venue, summary_note = '', rawText = '' } = ctx.body;
 
-  if (rawText) {
-    const safety = evaluateSafety(rawText);
-    if (safety.kind === 'urgent' || safety.kind === 'blocked') {
-      await writeLog(store, role, 'blocked_create', id, `rule=${safety.ruleCode}`);
-      return json({ error: safety.reason, ruleCode: safety.ruleCode, tel: safety.tel }, 400);
-    }
+  const denied = checkSubmission(ctx.body);
+  if (denied) {
+    await writeLog(store, role, 'blocked_create', null, 'rule=' + (denied.ruleCode || 'invalid'));
+    return json(denied, 403);
   }
 
-  const redactedNote = redactPII(String(summary_note || rawText || '')).redactedText.slice(0, 180);
+  const redactedNote = redactPII(String(summary_note || '')).redactedText.slice(0, 180);
 
   if (id) {
     const existing = await store.getRequest(id);

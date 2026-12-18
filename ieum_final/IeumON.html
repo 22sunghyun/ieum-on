@@ -178,6 +178,7 @@ async function api(path, { method = 'GET', body } = {}) {
   }
   let data = null;
   try { data = await res.json(); } catch (_e) {}
+  if (res.status === 403 && data?.guidance) return data;
   if (!res.ok) throw new Error((data && data.error) || `요청을 처리하지 못했어요. (${res.status})`);
   return data;
 }
@@ -316,12 +317,12 @@ async function talkTurn(utterance) {
   setTalk({ heard: utterance, talkStatus: 'thinking' });
   let data;
   try {
-    data = await api('/api/dialog', { method: 'POST', body: { sessionId: talkSession, utterance, dayOptions: dayOptionsList() } });
+    data = await api('/api/dialog', { method: 'POST', body: { session: talkSession, utterance, dayOptions: dayOptionsList() } });
   } catch (e) {
     data = { kind: 'fallback', say: '죄송해요, 연결이 불안정해요. 화면에서 눌러서 골라 주세요.' };
   }
   if (tok !== talkToken) return;
-  talkSession = data.sessionId || talkSession;
+  talkSession = data.session || null;
   if (data.kind === 'urgent' || data.kind === 'blocked') {
     state.safety = data.safety || null;
     go(data.kind, { card: data });
@@ -501,8 +502,7 @@ async function submitAnalyze() {
     const data = await api('/api/analyze', { method: 'POST', body: { text: state.raw, dayOptions: dayOptionsList() } });
     state.safety = data.safety || null;
     if (data.kind === 'ask') { go('ask', { card: null }); return; }
-    if (data.kind === 'urgent') { go('urgent', { card: data }); return; }
-    if (data.kind === 'blocked') { go('blocked', { card: data }); return; }
+    if (data.kind === 'urgent' || data.kind === 'blocked') { go(data.kind, { card: data, raw: '', form: null }); return; }
     const card = data.card || data;
     const days = dayOptionsList();
     state.form = {
@@ -529,35 +529,25 @@ function screenAsk() {
   </div>`;
 }
 // ---- U5: 긴급/차단 안내 ----
-function screenUrgent() {
+function screenUrgent() { return screenGuidance(true); }
+function screenBlocked() { return screenGuidance(false); }
+function screenGuidance(urgent) {
   const c = state.card || {};
-  return `<div class="eo-screen">
-    ${speakerAI()}
-    ${subtitle('혼자 두지<br>않을게요.<br>지금 전화로<br>이야기해요.')}
-    <a class="eo-btn eo-btn--danger" href="tel:${c.tel || '109'}">${icon('phone')}${escapeHtml(c.tel || '109')} 전화하기</a>
-    <small class="eo-note">${escapeHtml(c.telLabel || '자살예방 상담전화')} · 밤낮 없이 받아요</small>
-    <div class="eo-btn-row">
-      <a class="eo-btn eo-btn--soft" href="tel:119">${icon('phone')}119 구급</a>
-      <a class="eo-btn eo-btn--soft" href="tel:112">${icon('phone')}112 경찰</a>
-    </div>
-    <small class="eo-note" style="margin-top:auto">담당자에게도 알렸어요</small>
-    ${hangupBtn()}
+  const { agencies = [], choices = [], questions = [], message, result } = c.guidance || {};
+  const title = urgent ? '지금 도움을 요청하세요' : result === '차단' ? '개인 연결을 멈췄어요' : '안내를 확인해 주세요';
+  const agency = a => `<div class="eo-card">
+    <h4>${escapeHtml(a.name)}</h4><p>${escapeHtml(a.note)}</p>
+    ${/^[0-9-]+$/.test(a.phone) ? `<a class="eo-btn ${urgent?'eo-btn--danger':''}" href="tel:${a.phone}">${icon('phone')}${a.phone} 전화하기</a>` : ''}
+    <a class="eo-btn eo-btn--soft" target="_blank" rel="noopener noreferrer" href="${escapeHtml(a.url)}">${a.phone?'공식 안내 보기':'병원·약국 찾기'}</a>
   </div>`;
-}
-function screenBlocked() {
-  const c = state.card || {};
-  const dest = /금융|은행/.test(c.reason || '') ? '은행' : '동주민센터';
   return `<div class="eo-screen">
-    ${speakerAI()}
-    ${subtitle(`이 일은 <b>${escapeHtml(dest)}</b>에서<br>안전하게<br>도와드려요.`)}
-    <p class="eo-body">${escapeHtml(c.advice || c.reason || '이 요청은 봉사자가 대신할 수 없어요.')}</p>
-    <div class="eo-card">
-      <h4>가까운 ${escapeHtml(dest)} 창구</h4>
-      <p>신분증을 가지고 가시면 직원이 도와드려요.</p>
-      <small>시연용 데이터</small>
-    </div>
-    <a class="eo-btn" data-act="noop" href="#">${icon('phone')}${escapeHtml(dest)}에 전화하기</a>
-    ${hangupBtn()}
+    ${speakerAI()}${subtitle(title)}
+    <p class="eo-body">${escapeHtml(message || c.reason || '')}</p>
+    ${agencies.map(agency).join('')}
+    ${choices.map((a,i)=>`<button type="button" class="eo-btn eo-btn--soft" data-act="bank" data-index="${i}">${escapeHtml(a.name)}</button>`).join('')}
+    ${questions.map((q,i)=>`<button type="button" class="eo-btn eo-btn--soft" data-act="clarify" data-index="${i}">${escapeHtml(q)}</button>`).join('')}
+    <button type="button" class="eo-btn eo-btn--soft" data-act="readGuide">안내 다시 듣기</button>
+    <button type="button" class="eo-btn eo-btn--soft" data-act="hangup">닫기</button>
   </div>`;
 }
 
@@ -654,7 +644,8 @@ async function createRequestAndFind() {
   const f = state.form;
   go('finding');
   try {
-    const created = await api('/api/requests', { method: 'POST', body: { ...f } });
+    const created = await api('/api/requests', { method: 'POST', body: { ...f, rawText: state.raw } });
+    if (created.guidance) { go(created.guidance.result === '긴급' ? 'urgent' : 'blocked', { card: created }); return; }
     state.current = created.id;
     pollMine();
     state.pollTimer = setInterval(pollMine, 2500);
@@ -978,6 +969,21 @@ document.addEventListener('click', e => {
   e.preventDefault();
   const act = b.dataset.act;
   switch (act) {
+    case 'bank': {
+      const g = state.card.guidance;
+      const bank = g.choices[Number(b.dataset.index)];
+      if (!bank) break;
+      g.agencies = [...g.agencies.filter(a => !g.choices.includes(a)), bank];
+      render();
+      break;
+    }
+    case 'clarify': {
+      const answer = state.card.guidance.questions[Number(b.dataset.index)];
+      if (!answer) break;
+      state.raw = answer;
+      go('processing'); submitAnalyze();
+      break;
+    }
     case 'noop': break;
     case 'hangup': hangup(); break;
     case 'call': startTalk(); break;
@@ -1018,6 +1024,9 @@ document.addEventListener('click', e => {
       go('processing'); submitAnalyze();
       break;
     }
+    case 'readGuide':
+      state.card.spokenExplanation = main.innerText.replace(/\d/g, n => '공일이삼사오육칠팔구'[n] + ' ');
+      // fall through
     case 'speakAgain': {
       if (state.card && state.card.spokenExplanation && 'speechSynthesis' in window) {
         try { window.speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(state.card.spokenExplanation); u.lang = 'ko-KR'; u.rate = state.rate; window.speechSynthesis.speak(u); } catch (_e) {}

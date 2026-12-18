@@ -2,16 +2,18 @@
 //
 // 흐름: topic(무슨 도움?) → confirm_topic(말동무 확인) → when(언제?) → confirm(요약 확인) → done
 // - 긴급·차단 검사는 server.js가 이 모듈을 부르기 전에 먼저 한다.
-// - 세션에는 개인정보를 가린 문장만 쌓는다. 원본 음성·원문은 저장하지 않는다.
+// - 서버는 세션을 기억하지 않는다(Cloudflare Workers 호환). 대화 상태(session)를 응답에 실어 보내고,
+//   클라이언트가 다음 턴에 되돌려 보낸다. 받은 값은 매번 검사해서 고친다.
+// - 상태에는 개인정보를 가린 문장만 쌓는다. 원본 음성·원문은 저장하지 않는다.
 // - 되묻기는 단계마다 최대 2번. 그래도 못 알아들으면 'fallback'을 돌려 화면에서 눌러 고르게 한다.
 
-const crypto = require('crypto');
 const { detectTopic } = require('./safety');
 
 const SESSION_TTL_MS = 30 * 60 * 1000;
 const MAX_TRIES = 2;
 const ALLOWED_HOURS = [10, 11, 14, 16];
-const sessions = new Map();
+const STAGES = new Set(['topic', 'confirm_topic', 'when', 'confirm']);
+const TOPICS = new Set(['companion', 'auth', 'welfare', 'booking', 'phone']);
 
 const TOPIC_SAY = {
   companion: '말동무 만남',
@@ -100,33 +102,27 @@ function whenText(day, hour) {
   return `${day ? weekdayOf(day) + ' ' : ''}${hourText(hour)}`;
 }
 
-// ---------- 세션 ----------
-function sweep() {
-  const now = Date.now();
-  for (const [id, s] of sessions) if (now - s.updated > SESSION_TTL_MS) sessions.delete(id);
-}
-function getSession(id) {
-  sweep();
-  let s = id && sessions.get(id);
-  if (!s) {
-    s = {
-      id: crypto.randomUUID(), stage: 'topic', tries: 0,
-      topic: null, needConfirm: false, day: null, hour: null,
-      history: [], updated: Date.now()
-    };
-    sessions.set(s.id, s);
-  }
-  s.updated = Date.now();
-  return s;
+// ---------- 상태 ----------
+/** 클라이언트가 보낸 상태를 믿지 않고 한 칸씩 검사해서 새 객체로 만든다. */
+function loadSession(raw) {
+  const r = raw && typeof raw === 'object' ? raw : {};
+  const hour = Number(r.hour);
+  return {
+    stage: STAGES.has(r.stage) ? r.stage : 'topic',
+    tries: Number.isInteger(r.tries) && r.tries >= 0 && r.tries < MAX_TRIES ? r.tries : 0,
+    topic: TOPICS.has(r.topic) ? r.topic : null,
+    needConfirm: r.needConfirm === true,
+    day: typeof r.day === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(r.day) ? r.day : null,
+    hour: ALLOWED_HOURS.includes(hour) ? hour : null,
+    history: Array.isArray(r.history) ? r.history.slice(-8).map(x => String(x).slice(0, 180)) : [],
+    summary: typeof r.summary === 'string' ? r.summary.slice(0, 300) : ''
+  };
 }
 function setStage(s, stage) { s.stage = stage; s.tries = 0; }
 
 // ---------- 응답 만들기 ----------
-const reply = (s, say, expect, extra = {}) => ({ kind: 'say', sessionId: s.id, stage: s.stage, say, expect, ...extra });
-const fallback = (s, say) => {
-  sessions.delete(s.id);
-  return { kind: 'fallback', sessionId: s.id, say };
-};
+const reply = (s, say, expect, extra = {}) => ({ kind: 'say', session: s, stage: s.stage, say, expect, ...extra });
+const fallback = (s, say) => ({ kind: 'fallback', session: null, say });
 
 function askTopic(s, prefix = '') {
   return reply(s, `${prefix}어떤 도움이 필요하세요? 본인인증, 병원 예약, 휴대폰 사용, 아니면 말동무가 필요하다고 말씀해 주세요.`, 'free');
@@ -159,11 +155,11 @@ function misheard(s, retryReply) {
 
 // ---------- 한 턴 처리 ----------
 /**
- * @param {{sessionId?:string, utterance?:string, dayOptions?:string[]}} input
+ * @param {{session?:object, utterance?:string, dayOptions?:string[]}} input
  * @param {{venueName?:(id:string)=>string, makeCard?:(s:object)=>Promise<object>}} ctx
  */
 async function runDialogTurn(input, ctx = {}) {
-  const s = getSession(input.sessionId);
+  const s = loadSession(input.session);
   const text = String(input.utterance || '').trim();
   const dayOptions = input.dayOptions || [];
   if (text) s.history.push(text.slice(0, 180)); // 서버가 가린 문장만 받는다
@@ -222,9 +218,8 @@ async function runDialogTurn(input, ctx = {}) {
       if (yn === 'yes') {
         const card = ctx.makeCard ? await ctx.makeCard(s) : null;
         const form = { topic: s.topic, day: s.day, hour: s.hour, venue: DEFAULT_VENUE };
-        sessions.delete(s.id);
         return {
-          kind: 'done', sessionId: s.id,
+          kind: 'done', session: null,
           say: '알겠어요. 이제 어디서 도움받을지 안내해 드릴게요.',
           form, card: { ...(card || {}), spokenExplanation: s.summary }
         };
@@ -237,7 +232,6 @@ async function runDialogTurn(input, ctx = {}) {
     }
 
     default:
-      sessions.delete(s.id);
       return fallback(s, '처음부터 다시 도와드릴게요.');
   }
 }
