@@ -105,6 +105,45 @@ button,textarea,a{font:inherit;color:inherit;letter-spacing:inherit}
 .eo-admin-row+.eo-admin-row{margin-top:10px}
 .eo-list-cards{display:grid;gap:14px}
 @media(max-width:400px){.eo-subtitle{font-size:30px}.eo-row{font-size:22px}}
+
+/* 동행자와 운영자 */
+.crew{gap:18px;min-height:100dvh;overflow-wrap:anywhere}
+.crew .eo-tabbar{position:sticky;bottom:0;z-index:3;margin-top:auto;box-shadow:0 -6px 18px #16377708;height:calc(var(--size-tabbar) + env(safe-area-inset-bottom));padding-bottom:env(safe-area-inset-bottom)}
+.crew .eo-tabbar .is-now{box-shadow:inset 0 3px var(--brand)}
+.crew .eo-tabbar a{font-size:18px}
+.crew h2,.crew h3,.crew p{margin:0}
+.crew h2,.crew h3.eo-title{font-size:1.65rem;line-height:1.35;letter-spacing:-.04em}
+.crew h3{font-size:1.22rem;line-height:1.4}
+body:has(.crew .eo-tabbar) #eo-toast{bottom:calc(var(--size-tabbar) + env(safe-area-inset-bottom) + 12px);box-sizing:border-box}
+.crew p,.crew small{font-size:max(18px,1rem);line-height:1.55}
+.crew small,.crew .subtle{color:var(--ink-muted)}
+.crew-head,.crew-actions{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.crew button{font:inherit;font-weight:700;cursor:pointer;min-height:56px;border-radius:16px;border:0;padding:10px 14px;background:var(--brand-soft);color:var(--brand);line-height:1.35}
+.crew button:focus-visible,.crew a:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+.crew .primary{background:var(--brand);color:white}
+.crew .warn{color:var(--danger);background:#fff0ed}
+.crew-actions button{flex:1 1 105px}
+.crew .stats{display:grid;grid-template-columns:repeat(3,1fr);background:var(--brand-soft);border-radius:22px;padding:18px 0;align-items:center}
+.crew .stats div{text-align:center;color:var(--ink-muted);font-size:1rem;line-height:1.5}
+.crew .stats div+div{border-left:1px solid #c4d3f5}
+.crew .stats strong{display:block;color:var(--ink);font-size:1.55rem}
+.crew .flag{font-size:1rem;color:var(--brand);font-weight:750}
+.crew .alert{color:var(--danger)}
+.crew-panel{border:1px solid var(--line);border-radius:20px;padding:18px;display:grid;gap:12px;min-width:0;align-content:start;background:var(--bg);box-shadow:0 4px 14px #142f7008}
+.crew-empty{text-align:center;display:grid;justify-items:center;gap:10px;margin:auto 0;padding:20px 0}
+.crew-empty span{display:grid;place-items:center;width:80px;height:80px;border-radius:50%;background:var(--brand-soft);color:var(--brand)}
+.crew-list{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(min(100%,325px),1fr))}
+.crew summary{cursor:pointer;font-weight:700;line-height:1.45;padding:14px 0}
+.crew details[open] summary{margin-bottom:6px}
+.crew-role{border:none;border-radius:24px;width:min(85vw,380px);padding:20px;box-sizing:border-box;color:var(--ink)}
+.crew-role::backdrop{background:#0c1f4590}
+.crew-role button{display:block;width:100%;margin-top:10px}
+.crew-role.crew{min-height:0}
+.crew .eo-row{color:var(--ink);text-align:left;min-height:76px;font-size:1.16rem}
+.crew .eo-topbtn{min-height:56px}
+.crew .eo-tabbar a,.crew button{font-size:max(18px,1rem)}
+.crew button:disabled{opacity:.6;cursor:wait}
+@media(max-width:380px){.crew-panel{padding:14px}.crew button{padding-inline:10px}.crew .stats div{font-size:16px}}
 </style>
 </head>
 <body>
@@ -593,6 +632,7 @@ async function checkIncoming() {
   if (!isUser() || state.busy) return;
   try {
     const data = await api('/api/requests');
+    if (!isUser()) return;
     state.mine = data.mine || [];
   } catch (_e) { return; }
   if (['incoming', 'talk', 'urgent', 'blocked'].includes(state.screen)) return; // 통화 중에는 끝난 뒤 다시 확인한다
@@ -749,15 +789,15 @@ function screenMain() {
   </div>`;
 }
 function screenSettings() {
-  return `<div class="eo-screen">
-    ${topBtnBack('처음으로', isUser() ? 'hangup' : 'noop')}
+  return `<div class="eo-screen${isHelper()?' crew':''}">
+    ${topBtnBack('처음으로', isUser() ? 'hangup' : 'h_home')}
     <h3 class="eo-title" style="margin-top:4px">설정</h3>
     <div style="margin-top:4px;display:grid;gap:12px">
       <button type="button" class="eo-row" data-act="toggleBig"><b>글자 크기</b><span class="meta">${state.bigText?'크게':'보통'}</span></button>
       <button type="button" class="eo-row" data-act="toggleRate"><b>말소리 빠르기</b><span class="meta">${state.rate <= 0.85 ? '천천히' : '보통'}</span></button>
       ${isHelper() ? '' : `<button type="button" class="eo-row" data-act="noop"><b>보호자 연락처</b><span class="meta">딸 김OO</span></button>
       <button type="button" class="eo-row" data-act="noop"><b>담당자에게 전화</b><span class="meta">평일 9시</span></button>`}
-      <button type="button" class="eo-row" data-act="switchRole"><b>모드 바꾸기</b><span class="meta">${isUser()?'요청자':(isHelper()?'도움자':'운영자')}</span></button>
+      <button type="button" class="eo-row" data-act="${isHelper()?'roleMenu':'switchRole'}"><b>모드 바꾸기</b><span class="meta">${isUser()?'요청자':(isHelper()?'동행자':'운영자')}</span></button>
     </div>
     <small class="eo-note" style="margin-top:auto">바꾸면 바로 적용해요</small>
     ${isHelper() ? helperTabbar('settings') : ''}
@@ -1095,7 +1135,7 @@ function stepsBar(stepIdx) {
   return `<ol class="eo-steps eo-push">${labels.map((l, i) => `<li class="${i<stepIdx?'is-done':(i===stepIdx?'is-now':'')}"${i===stepIdx?' aria-current="step"':''}>${l}</li>`).join('')}</ol>`;
 }
 function curReq(){ return state.mine.find(r => r.id === state.current); }
-function helperNameOf(id){ const h = state.helpers.find(x => x.id === id); return h ? h.name : '도움자'; }
+function helperNameOf(id){ const h = state.helpers.find(x => x.id === id); return h ? h.name : ''; }
 
 // ---- U6: 약속 잡힘 → 만났어요 → 도움받는 중 → 마침 ----
 function screenPaired() {
@@ -1210,7 +1250,7 @@ function screenWaitOther() {
 
 // ---- 도움자(H) 화면 ----
 function helperTabbar(now) {
-  return `<nav class="eo-tabbar" aria-label="도움자 메뉴">
+  return `<nav class="eo-tabbar" aria-label="동행자 메뉴">
     <a href="#" data-act="h_home" class="${now==='home'?'is-now':''}">${icon('task',28)}부탁</a>
     <a href="#" data-act="h_mine" class="${now==='mine'?'is-now':''}">${icon('mine',28)}내 약속</a>
     <a href="#" data-act="settings" class="${now==='settings'?'is-now':''}">${icon('gear',28)}설정</a>
@@ -1220,97 +1260,174 @@ function helperProfile() {
   const h = state.helpers.find(x => x.id === state.who);
   return h ? h.name : '도움자';
 }
+const hiddenOffers = new Map();
+function skipped() {
+  if (!hiddenOffers.has(state.who)) hiddenOffers.set(state.who, new Set());
+  return hiddenOffers.get(state.who);
+}
+function stat(label,n) { return `<div>${label}<strong>${n}</strong></div>`; }
+function crewHead() {
+  return `<header class="crew-head"><p class="eo-speaker">${avatar('helper')}${escapeHtml(helperProfile())} 동행자</p>
+    <button data-act="crewRefresh">새로고침</button></header>`;
+}
+function crewDate(value) {
+  if (!value || isNaN(Date.parse(value))) return '';
+  return new Date(value).toLocaleString('ko-KR',{timeZone:'Asia/Seoul',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});
+}
+function crewTime(r) {
+  if (r.topic !== 'escort') return escapeHtml(whenText(r.day,r.hour));
+  if (Number(r.time_ok)===3) return '만날 시간은 별도 협의';
+  if (!r.meet_at) return '수락 후 만날 시간을 제안해요';
+  return crewDate(r.meet_at) + (Number(r.time_ok)===1 ? ' · 확정' : ' · 요청자 확인 중');
+}
+function crewPlace(r) {
+  return escapeHtml(venueById(r.venue)?.name || (r.topic==='escort' ? '병원 위치 별도 확인' : '장소 확인 필요'));
+}
+function crewTopic(r) { return escapeHtml(TOPIC_LABELS[r.topic] || '생활 도움'); }
+function crewEmpty(title,note) {
+  return `<section class="crew-empty"><span>${icon('mine',40)}</span><h3>${title}</h3><p class="subtle">${note}</p></section>`;
+}
 function screenHelperHome() {
-  const offer = state.available[0];
-  const v = offer ? venueById(offer.venue) : null;
-  return `<div class="eo-screen">
-    <p class="eo-speaker">${avatar('helper')}${escapeHtml(helperProfile())} 도움자</p>
-    ${subtitle(offer ? '새 부탁이<br>왔어요.' : '지금은 수락할<br>요청이 없어요.')}
-    ${offer ? `<div class="eo-card">
-      <div style="display:flex;gap:8px"><span class="eo-badge">${offer.topic === 'escort' ? '병원 동행' : '디지털 도움'}</span><span class="eo-badge">위험도 중간</span></div>
-      <h4>${escapeHtml(TOPIC_LABELS[offer.topic]||'')} 도움</h4>
-      <p>${offer.topic === 'escort' ? '수락하면 앱이 요청자에게 시간을 제안해요' : escapeHtml(whenText(offer.day, offer.hour)) + ' · 한 시간쯤'}</p>
-      <p>${escapeHtml(v?v.name:(offer.topic === 'escort' ? '병원' : ''))}</p>
-      <small>추천한 까닭: ${offer.topic === 'escort' ? '병원 동행이 가능한 분이에요' : '활동 시간과 장소가 맞아요'}${v && v.distanceKm!=null ? ', 만날 곳까지 '+v.distanceKm+'km' : ''}</small>
-    </div>
-    <small class="eo-note">수락하기 전에는 요청자 이름과 주소가 보이지 않아요</small>
-    <div class="eo-btn-row eo-push">
-      <button type="button" class="eo-btn eo-btn--soft" data-act="noop">어려워요</button>
-      <button type="button" class="eo-btn" data-act="acceptOffer" data-id="${offer.id}">수락하기</button>
-    </div>` : `<p class="eo-body eo-push">활동 시간에 맞는 새 요청이 오면 자동으로 보여요.</p>`}
+  const offers = state.available.filter(r=>!skipped().has(r.id));
+  const hidden = state.available.length-offers.length;
+  const active = state.mine.filter(r=>ACTIVE_STATES.has(r.state));
+  return `<div class="eo-screen crew">
+    ${crewHead()}
+    <h2>새로운 부탁</h2>
+    <div class="stats">${stat('새 부탁',offers.length)}${stat('내 약속',active.length)}${stat('완료',state.mine.filter(r=>r.state==='done').length)}</div>
+    ${active.length ? '<button data-act="h_mine">진행 중인 약속 보기 →</button>' : ''}
+    ${offers.length ? offers.map(r=>`<article class="crew-panel">
+      <div class="crew-head"><h3>${crewTopic(r)}</h3>${r.topic==='escort'?'<span class="flag">운영자 승인 완료</span>':''}</div>
+      <p>${crewTime(r)}<br>${crewPlace(r)}</p>
+      <small>${r.topic==='escort'?'병원 동행이 가능한 분께 보내는 부탁이에요.':'활동 조건에 맞는 부탁이에요.'}</small>
+      <div class="crew-actions">
+        <button data-act="skipOffer" data-id="${escapeHtml(r.id)}">건너뛰기</button>
+        <button class="primary" data-act="acceptOffer" data-id="${escapeHtml(r.id)}">수락하기</button>
+      </div></article>`).join('') : crewEmpty('새로운 부탁이 없어요','새로고침을 눌러 활동 조건에 맞는<br>부탁을 확인해 보세요.')}
+    ${hidden ? `<button data-act="undoSkip">건너뛴 부탁 ${hidden}건 다시 보기</button>` : ''}
     ${helperTabbar('home')}
   </div>`;
 }
+function appointment(r) {
+  const paused=r.state==='paused', id=escapeHtml(r.id);
+  const status=paused?'활동 중단':r.helper_done?'상대방 완료 확인 중':r.state==='paired'?'만남 예정':'진행 중';
+  const scope=r.topic==='escort'?'병원 이동과 접수 절차를 안내해요. 몸을 들어 옮기거나 진료·복약을 판단하지 않아요.':
+    r.topic==='companion'?'공공장소에서 이야기를 나누세요.':'화면을 함께 보며 사용법을 알려 주세요.';
+  return `<article class="crew-panel">
+    <div class="crew-head"><h3>${crewTopic(r)}</h3><span class="flag ${paused?'alert':''}">${status}</span></div>
+    <p>${crewTime(r)}<br>${crewPlace(r)}</p>
+    ${paused ? '<p>중단 사실을 운영 화면에 기록했어요.</p>' :
+      `<small>${scope} 돈이나 인증번호는 대신 처리하지 않아요.</small>
+       ${!r.helper_done ? `<button class="primary" data-act="${r.state==='paired'?'hCheckin':'hConfirm'}" data-id="${id}">${r.state==='paired'?'만났어요':'마쳤어요'}</button>` : ''}
+       <button class="warn" data-act="hPause" data-id="${id}">문제가 있어요 · 활동 중단</button>`}
+  </article>`;
+}
 function screenHelperMine() {
-  const rows = state.mine;
-  if (!rows.length) return `<div class="eo-screen">
-    <p class="eo-speaker">${avatar('helper')}${escapeHtml(helperProfile())} 도움자</p>
-    ${subtitle('아직 맡은<br>약속이 없어요.')}
-    <p class="eo-body eo-push">부탁 탭에서 새 요청을 확인해 보세요.</p>
+  const active=state.mine.filter(r=>['paired','in_progress','paused'].includes(r.state));
+  const done=state.mine.filter(r=>r.state==='done');
+  return `<div class="eo-screen crew">${crewHead()}<h2>내 약속</h2>
+    ${active.length ? active.map(appointment).join('') : crewEmpty('예정된 약속이 없어요','부탁 탭에서 새 요청을 확인해 보세요.')}
+    ${done.length ? `<details><summary>완료한 활동 ${done.length}건</summary>${done.map(r=>`<p>${crewTopic(r)} · ${crewDate(r.updated_at)}</p>`).join('')}</details>` : ''}
     ${helperTabbar('mine')}</div>`;
-  const cur = rows[0];
-  const v = venueById(cur.venue);
-  return `<div class="eo-screen">
-    <p class="eo-speaker">${avatar('helper')}${escapeHtml(helperProfile())} 도움자</p>
-    ${subtitle(`<b>${escapeHtml(whenText(cur.day,cur.hour))}</b><br>${escapeHtml(v?v.name:(cur.topic === 'escort' ? '병원 동행' : ''))}`)}
-    <div class="eo-card">
-      <h4>해도 되는 일</h4>
-      ${cur.topic === 'escort'
-        ? '<ul><li>집에서 병원까지 함께 이동하기</li><li>접수·수납할 때 옆에서 안내하기</li></ul>'
-        : '<ul><li>앱 설치와 인증 방법 알려 주기</li><li>옆에서 화면 같이 보기</li></ul>'}
-    </div>
-    <div class="eo-card">
-      <h4>안 되는 일</h4>
-      ${cur.topic === 'escort'
-        ? '<ul><li>몸을 들거나 부축해서 옮기기</li><li>진료·복약 판단, 돈이나 인증번호 대신 처리</li></ul>'
-        : '<ul><li>인증번호 대신 받거나 누르기</li><li>은행 로그인이나 돈 보내기</li></ul>'}
-    </div>
-    <div class="eo-btn-row eo-push">
-      <button type="button" class="eo-btn eo-btn--soft" data-act="noop">문제가 있어요</button>
-      ${cur.state === 'paired' && !cur.checked_in_at ? `<button type="button" class="eo-btn" data-act="hCheckin" data-id="${cur.id}">만났어요</button>` : ''}
-      ${(cur.checked_in_at || cur.state === 'in_progress') && !cur.helper_done ? `<button type="button" class="eo-btn" data-act="hConfirm" data-id="${cur.id}">마쳤어요</button>` : ''}
-      ${cur.helper_done ? `<span class="eo-badge eo-badge--high">완료 확인 중</span>` : ''}
-    </div>
-    ${helperTabbar('mine')}
-  </div>`;
 }
 
-// ---- 운영자(A) 화면 — 간단 버전: 승인/차단 버튼 중심 ----
-function riskBadge(r) {
-  if (r.priority === 'P1') return '<span class="eo-badge eo-badge--urgent">긴급</span>';
-  if (r.priority === 'P2') return '<span class="eo-badge eo-badge--block">차단</span>';
-  if (!ACTIVE_STATES.has(r.state) && r.state !== 'done') return '<span class="eo-badge eo-badge--low">연결 안 됨</span>';
-  return '<span class="eo-badge eo-badge--high">일반</span>';
+function adminActions(item,helper=false) {
+  const id=escapeHtml(item.id);
+  return `<div class="crew-actions">
+    <button class="warn" data-act="${helper?'adminBlock':'adminReqReject'}" data-id="${id}">${helper?'차단':'거절'}</button>
+    <button class="primary" data-act="${helper?'adminApprove':'adminReqApprove'}" data-id="${id}">승인</button>
+  </div>`;
+}
+function adminGroup(label,rows,card) {
+  return rows.length ? `<h3>${label} · ${rows.length}건</h3><div class="crew-list">${rows.map(card).join('')}</div>` : '';
 }
 function screenAdminHome() {
-  const pendingHelpers = state.helpers.filter(h => h.approval_status !== 'approved');
-  const openIssues = state.auditLogs.filter(l => l.action === 'urgent_alert' || l.action === 'blocked_request').slice(0, 5);
-  return `<div class="eo-screen app-shell--wide" style="min-height:auto">
-    <span class="eo-sidetitle">이음ON 운영</span>
-    <h3 class="eo-title">확인할 일 ${pendingHelpers.length + openIssues.length + state.mine.filter(r => r.state === 'review').length}건</h3>
-    <p class="eo-body">긴급·차단 알림과 승인 대기 봉사자를 먼저 보여 드려요.</p>
-    ${openIssues.length ? `<div class="eo-list-cards">${openIssues.map(l => `
-      <div class="eo-admin-row"><span style="display:flex;align-items:center;gap:10px"><span class="eo-dot"></span>${escapeHtml(l.action === 'urgent_alert' ? '긴급 알림' : '차단된 요청')} · ${escapeHtml(l.detail||'')}</span><small class="eo-note" style="margin:0">${escapeHtml((l.created_at||'').slice(0,16).replace('T',' '))}</small></div>`).join('')}</div>` : `<p class="eo-note">최근 긴급·차단 알림이 없어요.</p>`}
-    <h3 class="eo-title" style="margin-top:10px;font-size:25px">병원동행 요청 승인 대기</h3>
-    ${(() => { const rs = state.mine.filter(r => r.state === 'review'); return rs.length ? rs.map(r => `
-      <div class="eo-admin-row">
-        <span>병원 동행 요청 · ${escapeHtml((r.created_at||'').slice(11,16))}<br><small class="eo-note" style="margin:0">${escapeHtml(r.summary_note||'')}</small></span>
-        <span class="eo-btn-row" style="flex:0 0 auto">
-          <button type="button" class="eo-btn eo-btn--soft" style="height:44px;font-size:16px;padding:0 16px" data-act="adminReqApprove" data-id="${r.id}">승인</button>
-          <button type="button" class="eo-btn eo-btn--danger" style="height:44px;font-size:16px;padding:0 16px" data-act="adminReqReject" data-id="${r.id}">거절</button>
-        </span>
-      </div>`).join('') : '<p class="eo-note">승인 대기 중인 병원동행 요청이 없어요.</p>'; })()}
-    <h3 class="eo-title" style="margin-top:10px;font-size:25px">봉사자 승인 대기</h3>
-    ${pendingHelpers.length ? pendingHelpers.map(h => `
-      <div class="eo-admin-row">
-        <span>${escapeHtml(h.name)} · ${h.approval_status === 'blocked' ? '차단됨' : '승인 대기'}</span>
-        <span class="eo-btn-row" style="flex:0 0 auto">
-          <button type="button" class="eo-btn eo-btn--soft" style="height:44px;font-size:16px;padding:0 16px" data-act="adminApprove" data-id="${h.id}">승인</button>
-          <button type="button" class="eo-btn eo-btn--danger" style="height:44px;font-size:16px;padding:0 16px" data-act="adminBlock" data-id="${h.id}">차단</button>
-        </span>
-      </div>`).join('') : `<p class="eo-note">승인 대기 중인 봉사자가 없어요.</p>`}
-    <a class="eo-topbtn eo-push" style="align-self:flex-start" data-act="switchRole" href="#">${icon('back',26)}모드 바꾸기</a>
+  const pending=state.helpers.filter(h=>h.approval_status==='pending');
+  const review=state.mine.filter(r=>r.state==='review');
+  const paused=state.mine.filter(r=>r.state==='paused');
+  const empty=state.mine.filter(r=>['empty','unmatched'].includes(r.state));
+  const urgent=state.auditLogs.filter(l=>l.action==='urgent_alert');
+  const actions={admin_approve:'동행자 승인',admin_block:'동행자 차단',admin_approve_request:'요청 승인',admin_reject_request:'요청 거절',blocked_request:'연결 보류·차단',pause:'활동 중단'};
+  const history=state.auditLogs.filter(l=>Object.hasOwn(actions,l.action));
+  return `<div class="eo-screen crew">
+    <header class="crew-head"><h2>이음ON 운영센터</h2><button data-act="crewRefresh">새로고침</button></header>
+    <div class="stats">${stat('중단',paused.length)}${stat('요청 검토',review.length)}${stat('미매칭',empty.length)}</div>
+    ${state.logsUnavailable?'<p class="alert">긴급 알림과 처리 기록을 불러오지 못했어요.</p>':''}
+    ${urgent.length?`<details class="crew-panel"><summary class="alert">긴급 알림 기록 ${urgent.length}건 · 최근 ${crewDate(urgent[0].created_at)}</summary>
+      ${urgent.map(l=>`<p>긴급 안내 · ${crewDate(l.created_at)} · ${escapeHtml(l.detail)}</p>`).join('')}</details>`:''}
+    ${adminGroup('활동 중단',paused,r=>`<article class="crew-panel"><b class="alert">${crewTopic(r)} · ${crewDate(r.updated_at)}</b><p>${escapeHtml(r.pause_reason||'중단 요청')}</p></article>`)}
+    ${adminGroup('요청 검토',review,r=>`<article class="crew-panel"><h3>${crewTopic(r)}</h3>
+      <small>${crewDate(r.created_at)} 접수</small>
+      <p>${escapeHtml(r.summary_note||'요약이 없습니다.')}</p>
+      <small>${r.topic==='escort'?'병원 동행은 이동 중 안전을 위해 사전 승인이 필요해요.':'운영자 확인이 필요한 요청이에요.'}</small>
+      ${adminActions(r)}</article>`)}
+    ${adminGroup('미매칭',empty,r=>`<article class="crew-panel"><h3>${crewTopic(r)}</h3><small>${crewDate(r.created_at)} 접수 · 연결 가능한 동행자 없음</small></article>`)}
+    ${adminGroup('동행자 승인 대기',pending,h=>`<article class="crew-panel"><h3>${escapeHtml(h.name)}</h3><small>활동 분야 · ${(h.skills||[]).map(k=>escapeHtml(TOPIC_LABELS[k]||k)).join(', ')||'등록 전'}</small>${adminActions(h,true)}</article>`)}
+    ${!pending.length&&!review.length&&!empty.length&&!paused.length?'<p>검토할 요청이나 승인 대기 중인 동행자가 없어요.</p>':''}
+    <details><summary>처리 기록 · ${history.length}건</summary>${history.map(l=>`<p>${actions[l.action]} · ${crewDate(l.created_at)}</p>`).join('')}</details>
+    <button data-act="roleMenu">모드 바꾸기</button>
   </div>`;
+}
+function roleMenu() {
+  const dialog=document.createElement('dialog');
+  dialog.className='crew crew-role';
+  dialog.setAttribute('aria-label','시연 모드 선택');
+  const roles=[['user','요청자'], ...['h1','h2'].map((id,i)=>[id,'동행자 · '+(state.helpers.find(h=>h.id===id)?.name||String(i+1))]),['admin','운영자']];
+  dialog.innerHTML='<h3>시연 모드 선택</h3>'+roles.map(([id,name])=>
+    `<button data-role="${id}" ${state.who===id?'disabled':''}>${escapeHtml(name)}${state.who===id?' (현재)':''}</button>`).join('')+'<button class="primary">닫기</button>';
+  dialog.onclick=e=>{
+    const button=e.target.closest('button');
+    if(!button)return;
+    dialog.close();
+    if(button.dataset.role) switchRole(button.dataset.role);
+  };
+  dialog.onclose=()=>dialog.remove();
+  document.body.append(dialog);
+  dialog.showModal();
+}
+
+const decisions={
+  adminApprove:['helpers','approve','승인'], adminBlock:['helpers','block','차단'],
+  adminReqApprove:['requests','approve','승인'], adminReqReject:['requests','reject','거절']
+};
+async function crewAction(act,id) {
+  if(state.busy)return;
+  ++listVersion;
+  const key=encodeURIComponent(id);
+  let path,body={},message;
+  if(isAdmin() && Object.hasOwn(decisions,act)) {
+    const [type,action,verb]=decisions[act];
+    const helper=type==='helpers';
+    const row=(helper?state.helpers:state.mine).find(r=>String(r.id)===id);
+    if(!row)return;
+    const label=helper?row.name+' 님':(TOPIC_LABELS[row.topic]||'도움')+' 요청 ('+crewDate(row.created_at)+')';
+    if(!confirm(label+' · '+verb+'하시겠어요?'))return;
+    path='/api/admin/'+type+'/'+key+'/'+action;
+    message=verb+'했어요.';
+  } else if(isHelper()) {
+    const item={acceptOffer:['accept','약속을 수락했어요.'],hCheckin:['checkin','만남을 확인했어요.'],hConfirm:['confirm','완료 확인을 보냈어요.'],hPause:['pause','활동을 중단했어요.'] }[act];
+    if(!item)return;
+    if(act==='hPause'){
+      if(!confirm('활동을 중단할까요? 운영자가 중단 내역을 볼 수 있어요.'))return;
+      body.reason='동행자가 활동 중단을 요청했어요.';
+    }
+    path='/api/requests/'+key+'/'+item[0];
+    message=item[1];
+  } else return;
+  state.busy=true;
+  main.inert=true;
+  try {
+    const result=await api(path,{method:'POST',body});
+    if(result?.state==='empty')message='승인했지만 연결 가능한 동행자가 없어요.';
+    toast(message);
+    if(act==='acceptOffer'){
+      state.mine=[result,...state.mine.filter(r=>r.id!==result.id)];
+      state.available=state.available.filter(r=>r.id!==result.id);
+      go('h_mine');
+    }
+    else await syncLists();
+  } catch(e) { toast(e.message); await syncLists(); }
+  finally {state.busy=false;main.inert=false;}
 }
 
 // ---- 화면 전체 렌더링 ----
@@ -1331,21 +1448,27 @@ function render() {
 }
 
 // ---- 데이터 동기화 (백엔드 API) ----
+let listVersion=0;
 async function syncLists() {
+  const who=state.who, version=++listVersion;
   try {
     if (isAdmin()) {
       const [reqs, helpersData, logsData] = await Promise.all([
-        api('/api/requests'), api('/api/helpers'), api('/api/audit-logs').catch(() => ({ logs: [] }))
+        api('/api/requests'), api('/api/helpers'), api('/api/audit-logs').catch(() => ({ logs: [], unavailable:true }))
       ]);
+      if (state.who!==who || version!==listVersion) return;
+      state.logsUnavailable=logsData.unavailable;
       state.mine = reqs.all || [];
       state.helpers = helpersData.helpers || [];
       state.auditLogs = logsData.logs || [];
     } else {
       const reqs = await api('/api/requests');
+      if (state.who!==who || version!==listVersion) return;
       state.mine = reqs.mine || [];
       state.available = reqs.available || [];
     }
-    if (state.screen !== 'main') render();
+    if (state.screen !== 'main' && (isUser() || ['h_home','h_mine','a_home'].includes(state.screen))) render();
+    return true;
   } catch (e) {
     toast(e.message);
   }
@@ -1383,14 +1506,14 @@ async function loadHelpers() {
 }
 
 // ---- 역할 전환 ----
-function switchRole() {
+function switchRole(role) {
   const order = ['user', 'h1', 'h2', 'admin'];
   const idx = order.indexOf(state.who);
-  state.who = order[(idx + 1) % order.length];
+  state.who = role || order[(idx + 1) % order.length];
   sessionStorage.setItem('ieumon-role', state.who);
-  state.mine = []; state.available = []; state.current = null;
+  state.mine = []; state.available = []; state.current = null; state.auditLogs = []; state.logsUnavailable=false;
   stopUserPoll(); if (isUser()) startUserPoll();
-  toast(`모드를 바꿨어요: ${isUser()?'요청자':(isHelper()?'도움자 ('+state.who+')':'운영자')}`);
+  toast(`모드를 바꿨어요: ${isUser()?'요청자':(isHelper()?'동행자 '+helperProfile():'운영자')}`);
   go(isUser() ? 'main' : (isHelper() ? 'h_home' : 'a_home'));
 }
 
@@ -1508,28 +1631,20 @@ document.addEventListener('click', e => {
         if (t && t.state === 'done') go('finishAsk'); else go('trackDetail');
       }); break;
     case 'thanksAgain': go('again'); break;
-    case 'acceptOffer': callAndRefresh(`/api/requests/${b.dataset.id}/accept`, null).then(() => go('h_mine')); break;
-    case 'hCheckin': callAndRefresh(`/api/requests/${b.dataset.id}/checkin`, null).then(() => render()); break;
-    case 'hConfirm': callAndRefresh(`/api/requests/${b.dataset.id}/confirm`, null).then(() => render()); break;
+    case 'crewRefresh': syncLists().then(ok=>{ if(ok)toast('최신 목록을 불러왔어요.'); }); break;
+    case 'roleMenu': roleMenu(); break;
+    case 'skipOffer': skipped().add(b.dataset.id); render(); toast('내 화면에서만 건너뛰었어요.'); break;
+    case 'undoSkip': skipped().clear(); render(); break;
+    case 'acceptOffer': case 'hCheckin': case 'hConfirm': case 'hPause':
+    case 'adminApprove': case 'adminBlock': case 'adminReqApprove': case 'adminReqReject':
+      crewAction(act,b.dataset.id); break;
     case 'h_home': go('h_home'); break;
     case 'h_mine': go('h_mine'); break;
     case 'a_home': go('a_home'); break;
-    case 'adminApprove':
-      api(`/api/admin/helpers/${b.dataset.id}/approve`, { method: 'POST' }).then(() => syncLists()).catch(err => toast(err.message));
-      break;
     case 'answerCall': answerCall(); break;
     case 'laterCall': { const k = state.incomingKey; setTimeout(() => shownCalls.delete(k), 30000); hangup(); break; }
     case 'talkYes': stopVoice(); talkTurn('응'); break;
     case 'talkNo': stopVoice(); talkTurn('아니요'); break;
-    case 'adminReqApprove':
-      api(`/api/admin/requests/${b.dataset.id}/approve`, { method: 'POST' }).then(() => syncLists()).catch(err => toast(err.message));
-      break;
-    case 'adminReqReject':
-      api(`/api/admin/requests/${b.dataset.id}/reject`, { method: 'POST' }).then(() => syncLists()).catch(err => toast(err.message));
-      break;
-    case 'adminBlock':
-      api(`/api/admin/helpers/${b.dataset.id}/block`, { method: 'POST', body: { reason: '운영자 차단' } }).then(() => syncLists()).catch(err => toast(err.message));
-      break;
     default: break;
   }
 });
