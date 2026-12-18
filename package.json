@@ -1,0 +1,12 @@
+{
+  "name": "ieum-on",
+  "private": true,
+  "scripts": {
+    "data:inspect": "node scripts/public-data/inspect-head.mjs",
+    "data:clean": "node scripts/public-data/clean-places.mjs",
+    "data:sql": "node scripts/public-data/build-sql.mjs"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

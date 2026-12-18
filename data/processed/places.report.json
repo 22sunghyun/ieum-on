@@ -1,0 +1,192 @@
+{
+  "generated_at": "2026-12-18",
+  "region": "서울특별시 동작구",
+  "datasets": [
+    {
+      "dir": "senior-center",
+      "kind": "senior_center",
+      "label": "전국마을회관및경로당표준데이터(전체본)",
+      "source": "공공데이터포털 전국마을회관및경로당표준데이터 (https://www.data.go.kr/data/15114136/standard.do)",
+      "expected_by_user": null,
+      "errors": [],
+      "file": "마을회관및경로당_표준_15114136.csv",
+      "bytes": 14604791,
+      "encoding": "utf-8",
+      "total_rows": 59127,
+      "malformed_rows": 0,
+      "matched_rows": 152,
+      "duplicates_removed": 1,
+      "duplicate_names": [
+        "상도래미안1차아파트 경로당"
+      ],
+      "same_name_address_kept": [],
+      "final_rows": 151,
+      "missing": {
+        "address": 0,
+        "phone": 151
+      },
+      "coordinate_status": {
+        "ok": 151
+      },
+      "operating_state": {
+        "영업": 151
+      },
+      "source_dates": [
+        "2026-08-05"
+      ],
+      "count_matches_user": null
+    },
+    {
+      "dir": "library",
+      "kind": "library",
+      "label": "전국도서관표준데이터",
+      "source": "공공데이터포털 전국도서관표준데이터 (https://www.data.go.kr/data/15013109/standard.do)",
+      "expected_by_user": 12,
+      "errors": [],
+      "file": "전국도서관표준데이터.csv",
+      "bytes": 1030906,
+      "encoding": "euc-kr",
+      "total_rows": 3627,
+      "malformed_rows": 0,
+      "matched_rows": 12,
+      "duplicates_removed": 0,
+      "duplicate_names": [],
+      "same_name_address_kept": [],
+      "final_rows": 12,
+      "missing": {
+        "address": 0,
+        "phone": 0
+      },
+      "coordinate_status": {
+        "ok": 12
+      },
+      "operating_state": {},
+      "source_dates": [
+        "2025-12-02",
+        "2025-12-03"
+      ],
+      "count_matches_user": true
+    },
+    {
+      "dir": "community-center",
+      "kind": "community_center",
+      "label": "행정안전부_읍면동 하부행정기관 현황",
+      "source": "공공데이터포털 행정안전부_읍면동 하부행정기관 현황 (https://www.data.go.kr/data/15059715/fileData.do)",
+      "expected_by_user": 15,
+      "errors": [],
+      "file": "행정안전부_읍면동 하부행정기관 현황_20251231.csv",
+      "bytes": 376786,
+      "encoding": "utf-8",
+      "total_rows": 3556,
+      "malformed_rows": 0,
+      "matched_rows": 15,
+      "duplicates_removed": 0,
+      "duplicate_names": [],
+      "same_name_address_kept": [],
+      "final_rows": 15,
+      "missing": {
+        "address": 0,
+        "phone": 15
+      },
+      "coordinate_status": {
+        "pending_geocode": 15
+      },
+      "operating_state": {},
+      "source_dates": [
+        "2025-12-31"
+      ],
+      "count_matches_user": true
+    },
+    {
+      "dir": "social-welfare-facility",
+      "kind": "social_welfare_facility",
+      "label": "보건복지부_사회복지시설 정보",
+      "source": "공공데이터포털 보건복지부_사회복지시설 정보 (https://www.data.go.kr/data/15160109/fileData.do)",
+      "expected_by_user": null,
+      "errors": [],
+      "file": "사회복지시설정보(보건복지부)_15160109.csv",
+      "bytes": 3626438,
+      "encoding": "euc-kr",
+      "total_rows": 36404,
+      "malformed_rows": 0,
+      "matched_rows": 187,
+      "duplicates_removed": 0,
+      "duplicate_names": [],
+      "same_name_address_kept": [],
+      "final_rows": 187,
+      "missing": {
+        "address": 2,
+        "phone": 187
+      },
+      "coordinate_status": {
+        "missing": 187
+      },
+      "operating_state": {},
+      "source_dates": [],
+      "count_matches_user": null
+    }
+  ],
+  "welfare": {
+    "dir": "welfare-central",
+    "label": "한국사회보장정보원_복지서비스정보(중앙부처)",
+    "source": "공공데이터포털 한국사회보장정보원_복지서비스정보 (https://www.data.go.kr/data/15083323/fileData.do)",
+    "region": "전국",
+    "errors": [],
+    "file": "복지서비스정보(중앙부처)_15083323.csv",
+    "bytes": 247312,
+    "encoding": "utf-8",
+    "total_rows": 461,
+    "malformed_rows": 0,
+    "duplicates_removed": 0,
+    "final_rows": 461,
+    "missing": {
+      "summary": 0,
+      "contact": 5
+    },
+    "source_dates": [
+      "2026-03-23",
+      "2026-03-30",
+      "2026-03-31",
+      "2026-04-01",
+      "2026-04-02",
+      "2026-04-06",
+      "2026-04-07",
+      "2026-04-08",
+      "2026-04-09",
+      "2026-04-10",
+      "2026-04-13",
+      "2026-04-14",
+      "2026-04-23",
+      "2026-04-27",
+      "2026-04-28",
+      "2026-04-30",
+      "2026-05-04",
+      "2026-05-06",
+      "2026-05-15",
+      "2026-05-21",
+      "2026-05-22",
+      "2026-05-27",
+      "2026-06-01",
+      "2026-06-02",
+      "2026-06-05",
+      "2026-06-08",
+      "2026-06-09",
+      "2026-06-10",
+      "2026-06-11",
+      "2026-06-17",
+      "2026-06-18",
+      "2026-06-22",
+      "2026-06-30",
+      "2026-07-01",
+      "2026-07-06",
+      "2026-07-16",
+      "2026-07-23",
+      "2026-07-30",
+      "2026-07-31",
+      "2026-08-10",
+      "2026-08-12",
+      "2026-08-18",
+      "2026-08-19"
+    ]
+  }
+}
