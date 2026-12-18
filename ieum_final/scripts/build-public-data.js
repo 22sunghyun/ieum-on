@@ -74,6 +74,15 @@ for (const r of load('사회복지시설정보(보건복지부)_15160109.csv', '
   add('welfare_facility', 'institution', '사회복지시설정보(15160109)', r['시설명'], r['시설주소'], '', null, null, FILE_DATE, { note: r['시설종류'] });
 }
 
+// 디지털배움터 교육장 (스마트폰 사용 요청의 안내 기관). 주소 칸에는 도로명 주소만 두고 층·건물명은 note에 둔다.
+for (const r of load('디지털배움터_교육장_15134509.csv', 'euc-kr')) {
+  if (!inRegion(r['시군구']) || !r['관리지역'].startsWith('서울')) continue;
+  const full = r['배움터주소'];
+  const base = full.split(' (')[0].trim();
+  const rest = full.slice(base.length).replace(/\([^)]*\)/, '').trim();
+  add('digital', 'institution', '디지털배움터 교육장(15134509)', r['배움터명'], base, '', null, null, FILE_DATE, { note: [r['배움터 유형'], rest].filter(Boolean).join(' · ') });
+}
+
 // 공식 복지서비스 (중앙부처). 지역 구분이 없는 전국 서비스.
 const welfare = load('복지서비스정보(중앙부처)_15083323.csv').map(r => {
   const contact = r['대표문의'];

@@ -23,6 +23,9 @@ const publicData = publicDataCoreModule.createPublicData(publicDataSource.places
 if (typeof globalThis.process === 'undefined') globalThis.process = { env: {} };
 
 const VALID_TOPICS = new Set(['auth', 'welfare', 'booking', 'phone', 'companion']);
+// 병원동행(escort)은 날짜·시간 없이 접수하고, 운영자 승인(review) 뒤 도움자에게 보인다. 시간은 도움자가 정해진 뒤 앱이 제안한다.
+const ESCORT = 'escort';
+const ESCORT_OFFSET_MIN = 60;
 const VALID_TIMES = new Set([10, 11, 14, 16]);
 const ACTIVE_STATES = ['open', 'paired', 'in_progress', 'paused'];
 const MAX_HELPER_DISTANCE_KM = 3;
@@ -30,8 +33,8 @@ const MAX_HELPER_DISTANCE_KM = 3;
 // --- 메모리 모드 초기 데이터 (예전 server.js의 memoryStore와 같음). 기관·장소는 공공데이터(publicData)에서 읽는다. ---
 const memory = {
   helpers: [
-    { id: 'h1', name: '김지우', verified: true, approval_status: 'approved', certification: 'partner', experienced: ['digital'], hours: [10, 14], skills: ['auth', 'welfare', 'booking', 'phone', 'companion'], lat: 37.5135, lng: 126.9400 },
-    { id: 'h2', name: '이서준', verified: true, approval_status: 'approved', certification: 'vms1365', experienced: ['companion'], hours: [14, 16], skills: ['auth', 'welfare', 'booking', 'phone', 'companion'], lat: 37.5100, lng: 126.9450 },
+    { id: 'h1', name: '김지우', verified: true, approval_status: 'approved', certification: 'partner', experienced: ['digital'], hours: [10, 14], skills: ['auth', 'welfare', 'booking', 'phone', 'companion', 'escort'], lat: 37.5135, lng: 126.9400 },
+    { id: 'h2', name: '이서준', verified: true, approval_status: 'approved', certification: 'vms1365', experienced: ['companion'], hours: [14, 16], skills: ['auth', 'welfare', 'booking', 'phone', 'companion', 'escort'], lat: 37.5100, lng: 126.9450 },
     { id: 'h3', name: '박하늘', verified: false, approval_status: 'pending', hours: [], skills: [], lat: 37.5080, lng: 126.9500 }
   ],
   requests: [],
@@ -204,14 +207,24 @@ function isEligible(helper, reqItem) {
       (reqItem.summary_note && !evaluateSafety(reqItem.summary_note).allowed)) return false;
   const hours = Array.isArray(helper?.hours) ? helper.hours : [];
   const skills = Array.isArray(helper?.skills) ? helper.skills : [];
+  // 병원동행은 시간을 매칭 뒤에 정한다. 병원 정보가 없으면 시연 기준점(동작구청) 가까이를 만남 범위로 본다.
+  const escort = reqItem.topic === ESCORT;
+  const venue = publicData.getFacility(reqItem.venue) || (escort ? publicData.DEMO_CENTER : null);
   return Boolean(
     helper &&
     helper.verified &&
     helper.approval_status === 'approved' &&
-    hours.includes(Number(reqItem.hour)) &&
-    withinRange(helper, publicData.getFacility(reqItem.venue)) &&
+    (escort || hours.includes(Number(reqItem.hour))) &&
+    withinRange(helper, venue) &&
     skills.includes(reqItem.topic)
   );
+}
+
+// 지금부터 minutes분 뒤를 만남 시간으로 제안한다(한국 시간 기준 날짜·시).
+function meetPatch(minutes) {
+  const at = new Date(Date.now() + minutes * 60000);
+  const kst = new Date(at.getTime() + 9 * 3600000).toISOString();
+  return { meet_at: at.toISOString(), day: kst.slice(0, 10), hour: Number(kst.slice(11, 13)) };
 }
 
 async function writeLog(store, actorRole, action, targetId, detail = '') {
@@ -298,6 +311,31 @@ route('POST', 'analyze', async ctx => {
   });
 });
 
+// 2-0a. 음성 전사. 아이폰 Safari처럼 브라우저 음성 인식을 자동으로 쓸 수 없는 기기용.
+// 클라이언트가 보낸 짧은 WAV(base64)를 OpenRouter의 음성 입력 모델로 글자로 바꾼다. 음성은 저장하지 않는다.
+route('POST', 'transcribe', async ctx => {
+  const { audio = '', format = 'wav' } = ctx.body;
+  const key = globalThis.process.env.OPENROUTER_API_KEY;
+  if (!key) return json({ error: '음성 전사를 쓸 수 없어요.' }, 503);
+  if (typeof audio !== 'string' || !audio || audio.length > 2_500_000) return json({ error: '음성이 비었거나 너무 길어요.' }, 400);
+  const model = globalThis.process.env.OPENROUTER_STT_MODEL || 'google/gemini-3.8-flash';
+  const res = await fetch('https://openrouter.ai/api/v1/chat/completions', {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json', 'X-Title': 'IeumON transcribe' },
+    body: JSON.stringify({
+      model, temperature: 0, max_tokens: 400, reasoning: { effort: 'minimal' },
+      messages: [{ role: 'user', content: [
+        { type: 'text', text: '이 음성은 한국어 노인이 전화로 말한 한두 문장입니다. 들린 말을 그대로 한국어 글자로만 적으세요. 설명·따옴표 없이 받아쓴 글만 출력하세요. 말소리가 없거나 알아들을 수 없으면 아무것도 출력하지 마세요.' },
+        { type: 'input_audio', input_audio: { data: audio, format: format === 'mp3' ? 'mp3' : 'wav' } }
+      ] }]
+    })
+  });
+  if (!res.ok) return json({ error: '음성을 글자로 바꾸지 못했어요.' }, 502);
+  const data = await res.json().catch(() => null);
+  const text = String(data?.choices?.[0]?.message?.content || '').replace(/\s+/g, ' ').trim().slice(0, 180);
+  return json({ text });
+});
+
 // 2-0. 음성 대화 한 턴. 서버는 대화 상태를 기억하지 않고 클라이언트가 session을 되돌려 보낸다.
 route('POST', 'dialog', async ctx => {
   const { session = null, utterance = '', dayOptions = [] } = ctx.body;
@@ -319,41 +357,30 @@ route('POST', 'dialog', async ctx => {
 
   try {
     const facilities = fetchFacilities();
-    const venueId = defaultVenue(facilities)?.id;
+    const center = publicData.DEMO_CENTER;
     const result = await runDialogTurn(
-      { session, utterance: safety.redactedText, dayOptions: Array.isArray(dayOptions) ? dayOptions : [] },
+      { session, utterance: safety.redactedText },
       {
-        defaultVenueId: venueId,
         isWelfareText: t => publicData.matchWelfareServices(t, 1).length > 0,
         classifyTopic: t => classifyTopicWithAI(t),
-        venueName: id => (facilities.find(f => f.id === id) || {}).name,
-        generateReply: async ({ stage, reason, session: s }) => {
-          const queryText = [...(s?.history || []), safety.redactedText].filter(Boolean).join(' ') || safety.redactedText;
-          const pd = buildPublicDataContext(queryText, s?.topic || safety.topic);
-          const promptText = `[단계:${stage || '-'}, 사유:${reason || 'normal'}] ${safety.redactedText}`;
-          const spoken = await explainSimplyWithAI({ ...safety, topic: s?.topic || safety.topic, redactedText: promptText }, { publicDataContext: pd });
-          return spoken.spokenText || '';
+        // 아래 값은 모두 공공데이터에서 찾는다. 병원 목록(kind: 'hospital')이 없으면 null이고, 이름을 지어내지 않는다.
+        findHospital: () => sortByDistance(facilities.filter(f => f.kind === 'hospital' && f.lat != null), center.lat, center.lng)[0] || null,
+        findInstitution: (need, text) => {
+          if (need === 'welfare') {
+            const ids = publicData.matchWelfareServices(text, 1);
+            return publicData.findWelfareServices('welfare', 1, ids)[0] || null;
+          }
+          return publicData.findWelfareServices(need === 'booking' || need === 'auth' ? 'phone' : need, 1)[0] || null;
         },
-        makeCard: async s => {
-          const historyText = (s.history || []).join(' ');
-          const pd = buildPublicDataContext(historyText, s.topic);
-          const aiResult = await analyzeWithAI(
-            { ...safety, topic: s.topic, redactedText: historyText },
-            { dayOptions, publicDataContext: pd }
-          );
-          return { ...aiResult.card, topic: s.topic, suggestedDay: s.day, suggestedHour: s.hour, suggestedVenue: venueId };
-        }
+        getPlace: id => (String(id).startsWith('wf-') ? publicData.getService(id) : facilities.find(f => f.id === id) || null),
+        closureOf: inst => buildClosure('official', inst)
       }
     );
-    if (result.kind === 'done') {
-      const history = session && Array.isArray(session.history) ? session.history : [];
-      result.serviceIds = publicData.matchWelfareServices([...history, safety.redactedText].join(' '));
-    }
-    await writeLog(ctx.store, role, 'dialog_turn', null, `kind=${result.kind}, stage=${result.stage || '-'}`);
-    if (result.kind === 'fallback' && result.unmatched) await writeLog(ctx.store, role, 'dialog_unmatched', null, `stage=${result.stage || '-'}`);
+    await writeLog(ctx.store, role, 'dialog_turn', null, `kind=${result.kind}, stage=${result.stage || '-'}, action=${result.action || '-'}`);
     return json(result);
   } catch (err) {
-    return json({ error: '대화를 처리하지 못했어요.', kind: 'fallback', say: '', grounded: false }, 500);
+    // 서버 오류에서도 앱이 할 말을 잃지 않게, 눌러서 고르는 화면으로 안내한다.
+    return json({ error: '대화를 처리하지 못했어요.', kind: 'choose', session: null, say: '잠시 연결이 불안정해요. 화면에서 눌러서 골라 주세요.' }, 500);
   }
 });
 
@@ -539,6 +566,19 @@ route('POST', 'requests', async ctx => {
 
   const facilities = fetchFacilities();
   const helpers = await store.helpers();
+
+  // 병원동행: 날짜·시간 없이 접수한다. 운영자가 승인(review → open)하면 도움자에게 보이고, 시간은 매칭 뒤 앱이 제안한다.
+  if (topic === ESCORT) {
+    const hospital = venue ? facilities.find(f => f.id === venue && f.kind === 'hospital') : null;
+    if (venue && !hospital) return json({ error: '병원을 확인해 주세요.' }, 400);
+    const created = await store.createRequest({
+      id, topic, priority, day: null, hour: null, venue: venue || null,
+      state: 'review', helper: null, owner_done: 0, helper_done: 0, summary_note: redactedNote, meet_at: null, time_ok: 0
+    });
+    await writeLog(store, role, 'create', id, `topic=${topic}, priority=${priority}, state=review`);
+    return json(created, 201);
+  }
+
   if (!facilities.find(f => f.id === venue) || !VALID_TOPICS.has(topic) || !day || !VALID_TIMES.has(Number(hour))) {
     return json({ error: '선택 항목을 확인해 주세요.' }, 400);
   }
@@ -592,10 +632,32 @@ route('POST', 'requests/:id/accept', async ctx => {
   if (!item || item.state !== 'open') return json({ error: '수락할 수 없는 상태예요.' }, 409);
   if (!isEligible(helper, item)) return json({ error: '해당 시간·장소·유형의 수락 권한이 없어요.' }, 403);
 
-  const updated = await store.patchRequest(id, { state: 'paired', helper: role, updated_at: now() }, { state: 'open' });
+  const patch = { state: 'paired', helper: role, updated_at: now() };
+  // 병원동행은 도움자가 정해지면 앱이 시간을 제안한다(한 시간 뒤). 요청자가 전화 오는 화면에서 확인한다.
+  if (item.topic === ESCORT) Object.assign(patch, meetPatch(ESCORT_OFFSET_MIN), { time_ok: 0 });
+  const updated = await store.patchRequest(id, patch, { state: 'open' });
   if (!updated) return json({ error: '다른 봉사자가 먼저 수락했어요.' }, 409);
 
   await writeLog(store, role, 'accept', id, 'matched');
+  return json(updated);
+});
+
+// 병원동행 시간 확인. 요청자가 앱이 제안한 시간에 응/아니로 답한다. time_ok: 0 첫 제안, 2 두 번째 제안, 1 확정, 3 도움자와 따로 정함
+route('POST', 'requests/:id/time', async ctx => {
+  const deny = requireRole(ctx, ['user']);
+  if (deny) return deny;
+  const store = ctx.store;
+  const item = await store.getRequest(ctx.params.id);
+  if (!item || item.topic !== ESCORT || item.state !== 'paired' || ![0, 2].includes(Number(item.time_ok))) {
+    return json({ error: '시간을 확인할 수 없는 상태예요.' }, 409);
+  }
+  let patch;
+  if (ctx.body.ok === true) patch = { time_ok: 1 };
+  else if (Number(item.time_ok) === 0) patch = { ...meetPatch(ESCORT_OFFSET_MIN * 2), time_ok: 2 };
+  else patch = { time_ok: 3 };
+  const updated = await store.patchRequest(item.id, { ...patch, updated_at: now() }, { state: 'paired' });
+  if (!updated) return json({ error: '시간을 확인할 수 없는 상태예요.' }, 409);
+  await writeLog(store, ctx.role, 'time_check', item.id, `ok=${ctx.body.ok === true}, time_ok=${patch.time_ok}`);
   return json(updated);
 });
 
@@ -687,7 +749,7 @@ route('POST', 'requests/:id/cancel', async ctx => {
   const id = ctx.params.id;
 
   const item = await store.getRequest(id);
-  if (!item || !ACTIVE_STATES.includes(item.state) || item.owner_done || item.helper_done) {
+  if (!item || !['review', ...ACTIVE_STATES].includes(item.state) || item.owner_done || item.helper_done) {
     return json({ error: '취소할 수 없는 상태예요.' }, 409);
   }
   const updated = await store.patchRequest(id, { state: 'cancelled', updated_at: now() });
@@ -718,6 +780,31 @@ route('POST', 'admin/helpers/:id/block', async ctx => {
   if (!updated) return json({ error: '봉사자를 찾을 수 없어요.' }, 404);
 
   await writeLog(ctx.store, 'admin', 'admin_block', helperId, `reason=${reason}`);
+  return json(updated);
+});
+
+// 병원동행 요청은 운영자가 승인해야 도움자에게 보인다.
+route('POST', 'admin/requests/:id/approve', async ctx => {
+  const deny = requireRole(ctx, ['admin']);
+  if (deny) return deny;
+  const item = await ctx.store.getRequest(ctx.params.id);
+  if (!item || item.state !== 'review') return json({ error: '승인할 수 없는 상태예요.' }, 409);
+  const helpers = await ctx.store.helpers();
+  const next = helpers.some(h => isEligible(h, item)) ? 'open' : 'empty';
+  const updated = await ctx.store.patchRequest(item.id, { state: next, updated_at: now() }, { state: 'review' });
+  if (!updated) return json({ error: '승인할 수 없는 상태예요.' }, 409);
+  await writeLog(ctx.store, 'admin', 'admin_approve_request', item.id, `state=${next}`);
+  return json(updated);
+});
+
+route('POST', 'admin/requests/:id/reject', async ctx => {
+  const deny = requireRole(ctx, ['admin']);
+  if (deny) return deny;
+  const item = await ctx.store.getRequest(ctx.params.id);
+  if (!item || item.state !== 'review') return json({ error: '거절할 수 없는 상태예요.' }, 409);
+  const updated = await ctx.store.patchRequest(item.id, { state: 'cancelled', updated_at: now() }, { state: 'review' });
+  if (!updated) return json({ error: '거절할 수 없는 상태예요.' }, 409);
+  await writeLog(ctx.store, 'admin', 'admin_reject_request', item.id, 'rejected');
   return json(updated);
 });
 

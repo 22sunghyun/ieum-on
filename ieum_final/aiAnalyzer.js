@@ -13,23 +13,23 @@ function normalizePublicDataContext(ctx = {}) {
     officialServices: officialServices.map(s => ({
       id: s.id,
       name: s.name || s.title || '',
-      summary: s.summary || s.description || '',
-      tel: s.tel || s.phone || '',
+      summary: s.summary || s.description || s.street || '',
+      tel: s.tel || s.phone || (s.contact_hint && s.contact_hint.phone) || '',
       source: s.source || '',
       updatedAt: s.updatedAt || ''
     })),
     nearbyVenues: nearbyVenues.map(v => ({
       id: v.id,
       name: v.name || '',
-      address: v.address || '',
+      address: v.address || v.street || '',
       distanceKm: v.distanceKm ?? null,
       source: v.source || ''
     })),
     nearbyInstitutions: nearbyInstitutions.map(i => ({
       id: i.id,
       name: i.name || '',
-      address: i.address || '',
-      tel: i.tel || '',
+      address: i.address || i.street || '',
+      tel: i.tel || i.phone || (i.contact_hint && i.contact_hint.phone) || '',
       distanceKm: i.distanceKm ?? null,
       source: i.source || ''
     }))
@@ -143,7 +143,7 @@ async function analyzeWithAI(safetyResult, options = {}) {
   }
 
   const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 6000);
+  const timeout = setTimeout(() => controller.abort(), 10000);
 
   try {
     const response = await fetch('https://openrouter.ai/api/v1/chat/completions', {
@@ -197,6 +197,7 @@ async function analyzeWithAI(safetyResult, options = {}) {
       meta: { engine: 'ai_model', schemaValid: true, grounded: true, warning: null }
     };
   } catch (err) {
+    console.error('[ai] analyzeWithAI 실패:', err.message);
     return {
       card: buildEmptyCard(safetyResult, dayOptions, 'ai_error'),
       meta: { engine: 'none', schemaValid: false, grounded: false, warning: err.message }
@@ -220,7 +221,7 @@ async function explainSimplyWithAI(safetyResult, options = {}) {
   }
 
   const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 5000);
+  const timeout = setTimeout(() => controller.abort(), 8000);
 
   try {
     const response = await fetch('https://openrouter.ai/api/v1/chat/completions', {
@@ -264,7 +265,8 @@ async function explainSimplyWithAI(safetyResult, options = {}) {
       return { spokenText: '', topic, grounded: false, source: 'empty_response', engine: 'ai_model' };
     }
     return { spokenText: text.slice(0, 100), topic, grounded: true, source: 'ai_model_public_data', engine: 'ai_model' };
-  } catch (_) {
+  } catch (err) {
+    console.error('[ai] explainSimplyWithAI 실패:', err.message);
     return { spokenText: '', topic, grounded: false, source: 'ai_error', engine: 'none' };
   } finally {
     clearTimeout(timeout);
@@ -299,12 +301,16 @@ async function classifyTopicWithAI(redactedText) {
         ]
       })
     });
-    if (!response.ok) return null;
+    if (!response.ok) {
+      console.error('[ai] classifyTopicWithAI 응답 상태', response.status);
+      return null;
+    }
     const data = await response.json();
     const content = data?.choices?.[0]?.message?.content;
     const parsed = typeof content === 'string' ? JSON.parse(content) : content;
     return VALID_TOPICS.has(parsed?.topic) ? parsed.topic : null;
-  } catch (_) {
+  } catch (err) {
+    console.error('[ai] classifyTopicWithAI 실패:', err.message);
     return null;
   } finally {
     clearTimeout(timeout);
