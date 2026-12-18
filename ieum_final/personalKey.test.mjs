@@ -20,7 +20,7 @@ function post(
 test('개인 키 확인은 선택한 브랜치에서만 허용하며 키 정보는 응답에 포함하지 않는다', async (t) => {
   const mock = t.mock.method(globalThis, 'fetch', async (url, opts) => {
     assert.equal(url, 'https://openrouter.ai/api/v1/key');
-    assert.equal(opts.redirect, 'error');
+    assert.equal(opts.redirect, 'manual');
     return Response.json({ data: { label: a } });
   });
   assert.equal((await post('personal-key', a, { site: 'https://ieum-on.pages.dev' })).status, 403);
@@ -35,7 +35,7 @@ test('동시 상담 간 개인 키 격리, 공용 환경 보존, 후속 무키 �
   const env = { OPENROUTER_API_KEY: 'shared' };
   t.mock.method(globalThis, 'fetch', async (url, opts) => {
     calls.push(opts.headers.Authorization);
-    assert.equal(opts.redirect, 'error');
+    assert.equal(opts.redirect, 'manual');
     assert.ok(!opts.body.includes('sk-or-'));
     return Response.json({
       choices: [

@@ -198,7 +198,7 @@ async function analyzeWithAI(safetyResult, options = {}) {
 
   try {
     const response = await fetch('https://openrouter.ai/api/v1/chat/completions', {
-      method: 'POST', redirect: 'error',
+      method: 'POST', redirect: 'manual',
       signal: controller.signal,
       headers: {
         'Content-Type': 'application/json',
@@ -304,7 +304,7 @@ async function explainSimplyWithAI(safetyResult, env = globalThis.process?.env |
 
   try {
     const response = await fetch('https://openrouter.ai/api/v1/chat/completions', {
-      method: 'POST', redirect: 'error',
+      method: 'POST', redirect: 'manual',
       signal: controller.signal,
       headers: {
         'Content-Type': 'application/json',

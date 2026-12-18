@@ -280,14 +280,15 @@ route('POST', 'personal-key', async ({ request, url }) => {
   try {
     const result = await fetch('https://openrouter.ai/api/v1/key', {
       headers: { Authorization: 'Bearer ' + key, 'Cache-Control': 'no-store' },
-      redirect: 'error', signal: controller.signal
+      redirect: 'manual', signal: controller.signal
     });
     if (result.status === 401 || result.status === 403)
       return json({ error: '키 인증에 실패했어요. 키가 유효한지 확인해 주세요.' }, 401);
     if (!result.ok) return json({ error: 'OpenRouter에서 키 확인을 거절했어요.', status: result.status }, 502);
     if ((await result.json())?.data) return json({ ok: true });
-  } catch {
-    // Do not echo provider responses, request headers, or exceptions.
+  } catch (error) {
+    const reason = controller.signal.aborted ? 'timeout' : error instanceof SyntaxError ? 'format' : 'network';
+    return json({ error: 'OpenRouter 키 확인 요청이 실패했어요.', reason }, 502);
   } finally {
     clearTimeout(timer);
   }

@@ -179,7 +179,7 @@ async function consult(state, utterance, env, needs) {
       );
       const res = await fetch('https://openrouter.ai/api/v1/chat/completions', {
         method: 'POST',
-        redirect: 'error',
+        redirect: 'manual',
         signal: controller.signal,
         headers: {
           'Content-Type': 'application/json',
