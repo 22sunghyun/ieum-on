@@ -37,15 +37,17 @@ CREATE TABLE IF NOT EXISTS helpers (
 -- 3. 도움 요청 테이블 (활동 상태·중단 알림·체크인 포함)
 CREATE TABLE IF NOT EXISTS requests (
   id TEXT PRIMARY KEY,
-  topic TEXT NOT NULL,                  -- auth | welfare | booking | phone
+  topic TEXT NOT NULL,                  -- auth | welfare | booking | phone | companion | escort(병원동행)
   priority TEXT NOT NULL DEFAULT 'P3',  -- P1(긴급) | P2(주의/차단) | P3(일반)
-  day TEXT NOT NULL,                    -- YYYY-MM-DD
-  hour INTEGER NOT NULL,                -- 10, 11, 14, 16
-  venue TEXT NOT NULL REFERENCES facilities(id),
-  state TEXT NOT NULL DEFAULT 'open',   -- open | paired | in_progress | paused | done | empty | cancelled | blocked
+  day TEXT,                             -- YYYY-MM-DD (병원동행은 도움자가 정해진 뒤 채움)
+  hour INTEGER,                         -- 10, 11, 14, 16 (병원동행은 제안 시각의 시)
+  venue TEXT,                           -- 공공데이터 장소 id (병원동행은 병원 id 또는 비어 있음)
+  state TEXT NOT NULL DEFAULT 'open',   -- review(운영자 승인 대기, 병원동행) | open | paired | in_progress | paused | done | empty | cancelled | blocked
   helper TEXT REFERENCES helpers(id),
   owner_done INTEGER NOT NULL DEFAULT 0,
   helper_done INTEGER NOT NULL DEFAULT 0,
+  meet_at TIMESTAMPTZ,                  -- 병원동행: 앱이 제안한 만남 시각
+  time_ok INTEGER NOT NULL DEFAULT 0,   -- 병원동행 시간 확인: 0 첫 제안 | 2 두 번째 제안 | 1 확정 | 3 도움자와 따로 정함
   checked_in_at TIMESTAMPTZ,
   pause_reason TEXT DEFAULT '',
   summary_note TEXT DEFAULT '',
@@ -70,11 +72,19 @@ CREATE INDEX IF NOT EXISTS idx_facilities_area ON facilities(area);
 -- 기본 시연 데이터
 -- 기관·만남 장소는 DB에 넣지 않는다. 서버가 공공데이터(data/places.json)를 읽는다. (facilities 테이블은 쓰지 않음)
 INSERT INTO helpers (id, name, verified, approval_status, certification, experienced, hours, places, skills, lat, lng) VALUES
-  ('h1', '김지우', TRUE,  'approved', 'partner',  '["digital"]'::jsonb,   '[10,14]'::jsonb, '[]'::jsonb, '["auth","welfare","booking","phone","companion"]'::jsonb, 37.5135, 126.9400),
-  ('h2', '이서준', TRUE,  'approved', 'vms1365',  '["companion"]'::jsonb, '[14,16]'::jsonb, '[]'::jsonb, '["auth","welfare","booking","phone","companion"]'::jsonb, 37.5100, 126.9450),
+  ('h1', '김지우', TRUE,  'approved', 'partner',  '["digital"]'::jsonb,   '[10,14]'::jsonb, '[]'::jsonb, '["auth","welfare","booking","phone","companion","escort"]'::jsonb, 37.5135, 126.9400),
+  ('h2', '이서준', TRUE,  'approved', 'vms1365',  '["companion"]'::jsonb, '[14,16]'::jsonb, '[]'::jsonb, '["auth","welfare","booking","phone","companion","escort"]'::jsonb, 37.5100, 126.9450),
   ('h3', '박하늘', FALSE, 'pending',  'idOnly',   '[]'::jsonb,            '[]'::jsonb,      '[]'::jsonb, '[]'::jsonb,                                              37.5080, 126.9500)
 ON CONFLICT (id) DO NOTHING;
 
 -- 이미 만든 DB에는 아래를 한 번 실행한다.
 -- ALTER TABLE helpers ADD COLUMN IF NOT EXISTS certification TEXT NOT NULL DEFAULT 'idOnly';
 -- ALTER TABLE helpers ADD COLUMN IF NOT EXISTS experienced JSONB NOT NULL DEFAULT '[]'::jsonb;
+-- 병원동행(2026-12-19): 이미 만든 DB에는 아래도 한 번 실행한다. (시연이 메모리 모드면 필요 없다)
+-- ALTER TABLE requests ALTER COLUMN day DROP NOT NULL;
+-- ALTER TABLE requests ALTER COLUMN hour DROP NOT NULL;
+-- ALTER TABLE requests ALTER COLUMN venue DROP NOT NULL;
+-- ALTER TABLE requests DROP CONSTRAINT IF EXISTS requests_venue_fkey;
+-- ALTER TABLE requests ADD COLUMN IF NOT EXISTS meet_at TIMESTAMPTZ;
+-- ALTER TABLE requests ADD COLUMN IF NOT EXISTS time_ok INTEGER NOT NULL DEFAULT 0;
+-- UPDATE helpers SET skills = skills || '["escort"]'::jsonb WHERE id IN ('h1','h2') AND NOT skills ? 'escort';

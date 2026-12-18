@@ -4310,12 +4310,13 @@
    "name": "신대방2동우리동네키움센터",
    "address": "서울특별시 동작구 여의대방로16길 41 (신대방동)",
    "phone": "",
-   "lat": null,
-   "lng": null,
+   "lat": 37.4943616,
+   "lng": 126.9164377,
    "area": "동작구",
    "source": "사회복지시설정보(15160109)",
    "source_date": "2026-12-18",
-   "note": "다함께돌봄센터"
+   "note": "다함께돌봄센터",
+   "geo": "road"
   },
   {
    "id": "welfare_facility-5359ff41",
@@ -4579,12 +4580,13 @@
    "name": "우리모여지역아동센터",
    "address": "서울특별시 동작구 사당로22나길 69, 2층 (사당동)",
    "phone": "",
-   "lat": null,
-   "lng": null,
+   "lat": 37.4806547,
+   "lng": 126.9724233,
    "area": "동작구",
    "source": "사회복지시설정보(15160109)",
    "source_date": "2026-12-18",
-   "note": "지역아동센터"
+   "note": "지역아동센터",
+   "geo": "road"
   },
   {
    "id": "welfare_facility-0f5746b1",
@@ -5184,6 +5186,36 @@
    "source": "사회복지시설정보(15160109)",
    "source_date": "2026-12-18",
    "note": "지역아동센터",
+   "geo": "road"
+  },
+  {
+   "id": "digital-5684c23c",
+   "kind": "digital",
+   "category": "institution",
+   "name": "동작구 노량진청사",
+   "address": "서울특별시 동작구 장승배기로 161",
+   "phone": "",
+   "lat": 37.5125292,
+   "lng": 126.9399439,
+   "area": "동작구",
+   "source": "디지털배움터 교육장(15134509)",
+   "source_date": "2026-12-18",
+   "note": "거점센터 · 동작구 노량진청사 4층 AI디지털배움터",
+   "geo": "road"
+  },
+  {
+   "id": "digital-f3a63e71",
+   "kind": "digital",
+   "category": "institution",
+   "name": "동작구청 신청사[체험존]",
+   "address": "서울특별시 동작구 장승배기로 70",
+   "phone": "",
+   "lat": 37.5042165,
+   "lng": 126.94022,
+   "area": "동작구",
+   "source": "디지털배움터 교육장(15134509)",
+   "source_date": "2026-12-18",
+   "note": "체험존 · 지하1층",
    "geo": "road"
   }
  ]

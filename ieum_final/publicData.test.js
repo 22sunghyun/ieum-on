@@ -40,25 +40,77 @@ test('만남 장소는 좌표가 있는 동작구 경로당이다', () => {
   assert.ok(p.getFacility(venues[0].id));
 });
 
-test('대화: 주제 낱말 없이 복지서비스 이름만 말해도 복지 신청으로 알아듣는다', async () => {
-  const { runDialogTurn } = require('./dialog');
-  const ctx = { isWelfareText: t => p.matchWelfareServices(t, 1).length > 0 };
-  const r = await runDialogTurn({ session: null, utterance: '치매검사 받고 싶어요', dayOptions: [] }, ctx);
-  assert.equal(r.session.topic, 'welfare');
-  const r2 = await runDialogTurn({ session: null, utterance: '치매검사 받고 싶어요', dayOptions: [] }, {});
-  assert.notEqual(r2.session && r2.session.topic, 'welfare');
+// ---- 대화 흐름 (dialog.js): 답 → 제안 → 응/아니 → 실행. 고정 문구라 AI 없이도 같은 순서로 간다 ----
+const { runDialogTurn } = require('./dialog');
+const HOSPITAL = { id: 'hospital-test', kind: 'hospital', name: '시험병원', street: '서울특별시 동작구 시험로 1', phone: '02-000-0000', source: '시험용', source_date: '2026-12-19' };
+const dctx = {
+  isWelfareText: t => p.matchWelfareServices(t, 1).length > 0,
+  findHospital: () => HOSPITAL,
+  findInstitution: need => p.findWelfareServices(need === 'booking' || need === 'auth' ? 'phone' : need, 1)[0] || null,
+  getPlace: id => (id === HOSPITAL.id ? HOSPITAL : id.startsWith('wf-') ? p.getService(id) : null),
+  closureOf: inst => ({ name: inst.name })
+};
+async function say(session, text, ctx = dctx) { return runDialogTurn({ session, utterance: text }, ctx); }
+
+test('대화 예시 1: 스마트폰 → 기관 제안 → 응이면 전화번호를 알려 주고 마침', async () => {
+  const r1 = await say(null, '스마트폰 사용 중인데 친구한테 사진을 어떻게 보내는지 모르겠어');
+  assert.equal(r1.kind, 'say');
+  assert.match(r1.say, /디지털배움터에 물어볼 수 있어요\. 연결해 드릴까요\?$/);
+  assert.doesNotMatch(r1.say, /날짜|시간|언제/);
+  const r2 = await say(r1.session, '응');
+  assert.equal(r2.kind, 'done');
+  assert.equal(r2.action, 'call');
+  assert.match(r2.say, /1800-0096/);
 });
 
-// ---- AI 응답 검사 (dialogAI.js, 현재 dialog.js는 쓰지 않음) ----
-const { runDialogTurn: turn } = require('./dialog');
-const { validateTurn } = require('./dialogAI');
-const welfareCtx = { isWelfareText: t => p.matchWelfareServices(t, 1).length > 0 };
-test('AI 응답 검사: 근거에 없는 전화번호·모른다는 말은 버린다', () => {
-  const g = '{"복지서비스":[{"문의":"1355"}]}';
-  const ok = validateTurn({ topic: 'welfare', specific: true, answer: '문의는 1355번이에요.' }, g, '기초연금');
-  assert.equal(ok.answer, '문의는 1355번이에요.');
-  const fake = validateTurn({ topic: 'welfare', specific: true, answer: '문의는 1588-1234번이에요.' }, g, '기초연금');
-  assert.equal(fake.answer, '');
-  const giveUp = validateTurn({ topic: null, specific: false, answer: '', question: '잘 모르겠어요.' }, g, '음');
-  assert.equal(giveUp, null);
+test('대화 예시 2: 병원 → 주소 제안 → 응+혼자 못 가 → 동행자 제안 → 응 → 접수', async () => {
+  const r1 = await say(null, '병원에 가고 싶어');
+  assert.equal(r1.say, '시험병원이 근처에 있어요. 주소를 알려 드릴까요?');
+  assert.equal(r1.info.name, '시험병원');
+  const r2 = await say(r1.session, '응 근데 혼자서는 못 가겠어');
+  assert.equal(r2.say, '그러면 함께 동행할 동행자를 구해 드릴까요?');
+  const r3 = await say(r2.session, '응');
+  assert.equal(r3.kind, 'done');
+  assert.equal(r3.action, 'escort');
+  assert.equal(r3.say, '동행자를 구하고 있어요. 동행자가 구해지면 연락드릴게요.');
+  assert.equal(r3.form.topic, 'escort');
+});
+
+test('대화: 주소에 응이면 주소를 말하고 동행자를 제안한다 / 아니면 끊지 않고 다른 제안', async () => {
+  const r1 = await say(null, '병원에 가고 싶어');
+  const yes = await say(r1.session, '응');
+  assert.match(yes.say, /서울특별시 동작구 시험로 1예요\. 혼자 가시기 어려우면 함께 갈 동행자를 구해 드릴까요\?/);
+  const no = await say(r1.session, '아니');
+  assert.equal(no.kind, 'say');
+  assert.match(no.say, /동행자/);
+  const bye = await say(no.session, '아니');
+  assert.equal(bye.kind, 'done');
+  assert.equal(bye.action, 'close');
+});
+
+test('대화: 알아듣지 못해도 끊지 않고 쉬운 말로 다시 묻다가 버튼을 보여 준다', async () => {
+  const r1 = await say(null, '병원에 가고 싶어');
+  const a = await say(r1.session, '음 글쎄');
+  assert.equal(a.kind, 'say');
+  assert.ok(!a.buttons);
+  const b = await say(a.session, '음음 글쎄');
+  assert.equal(b.kind, 'say');
+  assert.equal(b.buttons, true);
+  const c = await say(b.session, '응');
+  assert.notEqual(c.kind, 'choose');
+});
+
+test('대화: 병원 목록이 없으면 병원 이름을 지어내지 않는다', async () => {
+  const r1 = await say(null, '병원에 가고 싶어', { ...dctx, findHospital: () => null });
+  assert.match(r1.say, /병원 정보는 아직 준비 중/);
+  assert.equal(r1.info, undefined);
+});
+
+test('대화: 병원 앱 예약은 병원 안내가 아니라 스마트폰 사용 안내', async () => {
+  const r1 = await say(null, '병원 앱으로 진료 예약을 하고 싶어요');
+  assert.match(r1.say, /디지털배움터/);
+});
+
+test('데이터: 병원동행 요청에 디지털배움터가 나오지 않는다', () => {
+  assert.ok(!p.findWelfareServices('escort', 3).some(s => s.name === '디지털배움터'));
 });

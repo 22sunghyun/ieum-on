@@ -11,7 +11,8 @@ const DEMO_CENTER = { lat: 37.5124, lng: 126.9393 };
 const TOPIC_SERVICES = {
   auth: ['디지털배움터'],
   phone: ['디지털배움터'],
-  booking: ['디지털배움터'],
+  booking: ['디지털배움터'], // 병원 앱으로 예약하는 법을 모르는 요청(스마트폰 사용 도움)
+  escort: ['노인맞춤돌봄서비스'], // 병원에 혼자 가기 어려운 요청: 도움자 전에 알리는 공식 돌봄 서비스
   companion: ['독거노인·장애인 응급안전안심서비스', '노인맞춤돌봄서비스', '안부살핌 우편서비스 사업'],
   welfare: ['노인맞춤돌봄서비스', '노인일자리 및 사회활동 지원사업', '노인장기요양보험 복지용구 급여']
 };
@@ -74,6 +75,16 @@ function createPublicData(placesFile, welfareFile) {
     return m ? { name: m[1], phone: m[2], source: 'contact' } : null;
   }
 
+  function toService(s, topic) {
+    return {
+      id: s.id, name: s.name, short: '', area: '', street: s.summary, phone: s.phone,
+      category: 'official', supported_topics: topic ? [topic] : [], contact: s.contact, ministry: s.ministry,
+      source: s.url || s.source, source_name: s.source, source_date: s.source_date, lat: null, lng: null,
+      // 전화번호 칸이 비었으면 원본 문의처 글(예: "국민연금공단1355")의 대표번호를 쓰고, 그것도 없으면 보건복지상담센터 129.
+      contact_hint: s.phone ? null : (shortNumberOf(s.contact) || { name: '보건복지상담센터', phone: '129', source: 'https://www.129.go.kr' })
+    };
+  }
+
   function findWelfareServices(topic, limit = 3, preferIds = []) {
     const names = TOPIC_SERVICES[topic] || [];
     const preferred = (Array.isArray(preferIds) ? preferIds : []).map(id => WELFARE.find(s => s.id === id));
@@ -81,13 +92,12 @@ function createPublicData(placesFile, welfareFile) {
     return [...preferred, ...curated]
       .filter((s, i, arr) => s && arr.findIndex(o => o && o.id === s.id) === i)
       .slice(0, limit)
-      .map(s => ({
-        id: s.id, name: s.name, short: '', area: '', street: s.summary, phone: s.phone,
-        category: 'official', supported_topics: [topic], contact: s.contact, ministry: s.ministry,
-        source: s.url || s.source, source_name: s.source, source_date: s.source_date, lat: null, lng: null,
-        // 전화번호 칸이 비었으면 원본 문의처 글(예: "국민연금공단1355")의 대표번호를 쓰고, 그것도 없으면 보건복지상담센터 129.
-        contact_hint: s.phone ? null : (shortNumberOf(s.contact) || { name: '보건복지상담센터', phone: '129', source: 'https://www.129.go.kr' })
-      }));
+      .map(s => toService(s, topic));
+  }
+
+  function getService(id) {
+    const s = WELFARE.find(x => x.id === id);
+    return s ? toService(s, null) : null;
   }
 
   // 경로당은 전화번호가 거의 없다. 번호를 지어내지 않고, 가까운 복지관(전화번호가 있는 기관)을 문의처로 함께 보여 준다.
@@ -110,6 +120,7 @@ function createPublicData(placesFile, welfareFile) {
     listFacilities: () => FACILITIES,
     getFacility: id => BY_ID.get(id) || null,
     findWelfareServices,
+    getService,
     matchWelfareServices
   };
 }

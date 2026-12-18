@@ -162,12 +162,12 @@ const state = {
   auditLogs: [], listenAttempts: 0, pollTimer: null, busy: false,
   bigText: localStorage.getItem('ieumon-big') === '1',
   rate: Number(localStorage.getItem('ieumon-rate')) || 0.85,
-  say: '', heard: '', talkStatus: 'speaking', typing: false
+  say: '', heard: '', talkStatus: 'speaking', typing: false, yesno: false, info: null, closure: null, speakOnce: ''
 };
 const isUser = () => state.who === 'user';
 const isHelper = () => /^h\d+$/.test(state.who);
 const isAdmin = () => state.who === 'admin';
-const ACTIVE_STATES = new Set(['open','paired','in_progress','paused']);
+const ACTIVE_STATES = new Set(['review','open','paired','in_progress','paused']);
 
 // ---- 백엔드 API 래퍼 (server.js의 /api/* 엔드포인트를 그대로 호출) ----
 async function api(path, { method = 'GET', body } = {}) {
@@ -194,9 +194,9 @@ function dayOptionsList() {
 }
 function weekdayName(d) { return ['일요일','월요일','화요일','수요일','목요일','금요일','토요일'][new Date(d + 'T00:00:00Z').getUTCDay()]; }
 function hourText(h) { h = Number(h); return (h < 12 ? '오전 ' : '오후 ') + (h > 12 ? h - 12 : h) + '시'; }
-function whenText(d, h) { return d ? `${weekdayName(d)} ${hourText(h)}` : hourText(h); }
+function whenText(d, h) { if (h == null) return '시간은 곧 정해요'; return d ? `${weekdayName(d)} ${hourText(h)}` : hourText(h); }
 
-const TOPIC_LABELS = { companion: '말동무', auth: '본인인증', welfare: '복지 신청', booking: '병원 예약', phone: '스마트폰 사용' };
+const TOPIC_LABELS = { companion: '말동무', auth: '본인인증', welfare: '복지 신청', booking: '병원 예약', phone: '스마트폰 사용', escort: '병원 동행' };
 const QUICK_PHRASES = [
   { topic: 'companion', text: '이야기 나눌 말동무가 필요해요.' },
   { topic: 'auth', text: '휴대폰으로 본인인증 하는 법을 모르겠어요.' },
@@ -216,7 +216,10 @@ function go(screen, extra) {
   main.focus({ preventScroll: true });
   window.scrollTo(0, 0);
   if (['mine', 'detail', 'h_home', 'h_mine', 'h_progress', 'h_finish', 'a_home'].includes(screen)) syncLists();
-  if (isUser() && VOICE_SCREENS.has(screen)) voiceFor(screen);
+  if (isUser() && VOICE_SCREENS.has(screen)) {
+    // 대화에서 막 말한 문장이 있으면 화면 글 대신 그 문장을 읽는다
+    if (state.speakOnce) { const t = state.speakOnce; state.speakOnce = ''; speak(t); } else voiceFor(screen);
+  }
 }
 function hangup() { closeMic(); go(isUser() ? 'main' : (isHelper() ? 'h_home' : 'a_home')); }
 
@@ -244,6 +247,8 @@ function startVoice(onDone) {
 
 // ---- 대화형 요청: AI가 말하고(음성+자막) → 자동으로 듣고 → 서버 /api/dialog로 한 턴씩 진행 ----
 let talkSession = null;
+let talkMode = null; // 전화가 와서 받은 대화(시간 확인)일 때 { id }
+let talkUtterances = []; // 이번 통화에서 사용자가 한 말(안전 검사용 원문)
 function speak(text) {
   return new Promise(resolve => {
     if (!('speechSynthesis' in window)) { resolve(); return; }
@@ -260,7 +265,7 @@ function speak(text) {
   });
 }
 // ---- 공공데이터 안내·매칭 화면의 음성 (말하고 → 듣고 → 고르기와 같은 결과로 이어 감) ----
-const VOICE_SCREENS = new Set(['connect', 'venueInfo', 'closed', 'finding', 'paired', 'notFound']);
+const VOICE_SCREENS = new Set(['connect', 'venueInfo', 'closed', 'finding', 'paired', 'notFound', 'noHelper']);
 const DIGIT_WORDS = '공일이삼사오육칠팔구';
 function spokenPhone(p) { return String(p || '').replace(/\d/g, n => DIGIT_WORDS[n]).replace(/-/g, ', '); }
 function walkMin(km) { return Math.max(1, Math.round(km * 12)); }
@@ -440,7 +445,12 @@ function listenOnce() {
     }, 350);
   });
 }
-function setTalk(patch) { Object.assign(state, patch); paintTalk(); }
+function setTalk(patch) {
+  const before = state.yesno + '|' + (state.info && state.info.id);
+  Object.assign(state, patch);
+  if (state.screen === 'talk' && before !== state.yesno + '|' + (state.info && state.info.id)) render();
+  paintTalk();
+}
 function talkStatusHtml() {
   if (state.typing) return '';
   if (state.talkStatus === 'listening') return listening(false);
@@ -472,8 +482,8 @@ function primeAudio() {
 }
 function startTalk() {
   primeAudio();
-  talkSession = null; state.serviceIds = [];
-  go('talk', { say: '', heard: '', typing: false, talkStatus: 'speaking', raw: '', card: null, form: null });
+  talkSession = null; talkMode = null; talkUtterances = []; state.serviceIds = [];
+  go('talk', { say: '', heard: '', typing: false, talkStatus: 'speaking', raw: '', card: null, form: null, yesno: false, info: null, closure: null });
   agentSays('네, 이음ON입니다. 무엇을 도와드릴까요?');
 }
 function voiceSupported() { return !!(window.SpeechRecognition || window.webkitSpeechRecognition); }
@@ -510,13 +520,15 @@ async function listenPhase(tok, tries = 0, tapped = false) {
   talkTurn(text);
 }
 async function talkTurn(utterance) {
+  if (talkMode) return timeTurn(utterance);
   const tok = talkToken;
-  setTalk({ heard: utterance, talkStatus: 'thinking' });
+  talkUtterances.push(utterance.slice(0, 180));
+  setTalk({ heard: utterance, talkStatus: 'thinking', yesno: false });
   let data;
   try {
-    data = await api('/api/dialog', { method: 'POST', body: { session: talkSession, utterance, dayOptions: dayOptionsList() } });
+    data = await api('/api/dialog', { method: 'POST', body: { session: talkSession, utterance } });
   } catch (e) {
-    data = { kind: 'fallback', say: '죄송해요, 연결이 불안정해요. 화면에서 눌러서 골라 주세요.' };
+    data = { kind: 'choose', say: '죄송해요, 연결이 불안정해요. 화면에서 눌러서 골라 주세요.' };
   }
   if (tok !== talkToken) return;
   talkSession = data.session || null;
@@ -526,25 +538,162 @@ async function talkTurn(utterance) {
     speak(data.say || ''); // 화면이 바뀐 뒤 읽어 준다
     return;
   }
-  if (data.kind === 'done') {
-    const f = data.form;
-    state.form = { id: crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.random().toString(16).slice(2), topic: f.topic, priority: 'P3', day: f.day, hour: f.hour, venue: f.venue };
-    state.card = data.card;
-    state.serviceIds = data.serviceIds || []; // 대화에서 말한 복지서비스를 공식서비스 안내에서 먼저 보여 준다
-    setTalk({ say: data.say, talkStatus: 'speaking' });
-    await speak(data.say);
-    if (tok !== talkToken) return;
-    await enterConnect(tok);
-    return;
-  }
-  if (data.kind === 'fallback') {
+  if (data.info) state.info = data.info;
+  if (data.kind === 'done') return talkDone(data, tok);
+  if (data.kind === 'choose') {
     setTalk({ say: data.say, talkStatus: 'speaking' });
     await speak(data.say);
     if (tok !== talkToken) return;
     go('choicePick');
     return;
   }
-  agentSays(data.say || '다시 한 번 말씀해 주세요.');
+  // 한 턴: 답 + 제안. 못 알아들어도 끊지 않고, 두 번째부터 '네 / 아니요' 버튼을 보여 준다.
+  setTalk({ yesno: data.buttons === true });
+  agentSays(data.say || '네 또는 아니요로 말씀해 주세요.');
+}
+// 대화가 실행 단계에 닿았을 때: 전화 걸기 안내 / 동행자 접수 / 마무리
+async function talkDone(data, tok) {
+  if (data.action === 'call') {
+    state.closure = data.closure || null;
+    state.form = null;
+    state.speakOnce = data.speech || data.say;
+    go('closed');
+    return;
+  }
+  if (data.action === 'escort') {
+    setTalk({ say: data.say, talkStatus: 'speaking', yesno: false });
+    const f = data.form || {};
+    state.form = { id: newRequestId(), topic: 'escort', priority: 'P3', venue: f.hospital || null };
+    let created = null;
+    try {
+      created = await api('/api/requests', { method: 'POST', body: { ...state.form, rawText: talkUtterances.join(' ') || '병원 동행', route: 'helper' } });
+    } catch (e) { toast(e.message); }
+    if (created && created.guidance) { go(created.guidance.result === '긴급' ? 'urgent' : 'blocked', { card: created }); return; }
+    if (created) { state.current = created.id; startUserPoll(); }
+    await speak(created ? data.say : '지금은 접수하지 못했어요. 잠시 뒤에 다시 전화 주세요.');
+    if (tok !== talkToken) return;
+    hangup();
+    return;
+  }
+  setTalk({ say: data.say, talkStatus: 'speaking', yesno: false });
+  await speak(data.say);
+  if (tok !== talkToken) return;
+  hangup();
+}
+// ---- 병원동행: 매칭되면 앱이 전화를 건다 (앱을 켜 둔 상태에서 '전화 오는 화면'을 띄우고, 받기를 누르면 말한다) ----
+// 요청자가 첫 화면에 있어도 뜨도록 화면과 상관없이 계속 확인한다.
+const shownCalls = new Set();
+function startUserPoll() {
+  if (state.userPoll || !isUser()) return;
+  state.userPoll = setInterval(checkIncoming, 3000);
+  checkIncoming();
+}
+function stopUserPoll() { clearInterval(state.userPoll); state.userPoll = null; }
+async function checkIncoming() {
+  if (!isUser() || state.busy) return;
+  try {
+    const data = await api('/api/requests');
+    state.mine = data.mine || [];
+  } catch (_e) { return; }
+  if (['incoming', 'talk', 'urgent', 'blocked'].includes(state.screen)) return; // 통화 중에는 끝난 뒤 다시 확인한다
+  for (const r of state.mine) {
+    if (r.topic !== 'escort') continue;
+    const key = r.state === 'paired' && [0, 2].includes(Number(r.time_ok)) ? `${r.id}:t${r.time_ok}` : (r.state === 'empty' ? `${r.id}:empty` : null);
+    if (!key || shownCalls.has(key)) continue;
+    shownCalls.add(key);
+    await loadHelpers();
+    go('incoming', { current: r.id, incomingKey: key });
+    return;
+  }
+}
+function timeWord(timeOk) { return Number(timeOk) === 2 ? '두 시간 뒤' : '한 시간 뒤'; }
+async function answerCall() {
+  primeAudio(); // 받기를 누른 순간에 소리·마이크를 연다
+  const r = curReq();
+  if (!r) { hangup(); return; }
+  if (r.state === 'empty') {
+    await loadServices('escort');
+    go('noHelper');
+    return;
+  }
+  talkMode = { id: r.id };
+  go('talk', { say: '', heard: '', typing: false, talkStatus: 'speaking', yesno: false, info: null });
+  const name = helperNameOf(r.helper);
+  agentSays(Number(r.time_ok) === 2
+    ? `그러면 ${timeWord(2)}는 어떠세요?`
+    : `${name} 도움자가 병원에 함께 갈 거예요. 병원은 ${timeWord(0)}에 가는 거 괜찮으세요?`);
+}
+function parseYn(t) {
+  const c = String(t || '').replace(/\s/g, '');
+  if (/(아니|아뇨|싫|다른|말고|안돼|힘들)/.test(c)) return 'no';
+  if (/^(네|넵|예|응|어|그래|맞|좋|그럼|ㅇㅇ|오케이|괜찮|부탁)/.test(c) || /(좋아|괜찮아|그래요|그렇게)/.test(c)) return 'yes';
+  return null;
+}
+async function timeTurn(utterance) {
+  const tok = talkToken;
+  const r = curReq();
+  setTalk({ heard: utterance, talkStatus: 'thinking', yesno: false });
+  const yn = parseYn(utterance);
+  if (!r || !yn) {
+    setTalk({ yesno: true });
+    agentSays('잘 못 들었어요. 네, 아니요로 말씀해 주세요.');
+    return;
+  }
+  let updated;
+  try { updated = await api(`/api/requests/${r.id}/time`, { method: 'POST', body: { ok: yn === 'yes' } }); }
+  catch (e) { toast(e.message); hangup(); return; }
+  if (tok !== talkToken) return;
+  state.mine = state.mine.map(x => (x.id === updated.id ? updated : x));
+  if (yn === 'no' && Number(updated.time_ok) === 2) {
+    setTalk({ yesno: true });
+    agentSays(`그러면 ${timeWord(2)}는 어떠세요?`);
+    return;
+  }
+  const say = Number(updated.time_ok) === 1
+    ? `${helperNameOf(updated.helper)} 도움자가 곧 전화를 드릴 거예요. 조금만 기다려 주세요.`
+    : `알겠어요. ${helperNameOf(updated.helper)} 도움자가 시간을 다시 정해서 알려 드릴 거예요.`;
+  talkMode = null;
+  setTalk({ say, talkStatus: 'speaking', yesno: false });
+  await speak(say);
+  if (tok !== talkToken) return;
+  go('trackDetail', { current: updated.id });
+}
+function screenIncoming() {
+  const r = curReq();
+  const empty = r && r.state === 'empty';
+  return `<div class="eo-screen eo-screen--center">
+    <div style="display:grid;place-items:center;margin:auto 0 20px">${avatar('ai','lg')}</div>
+    <h3 class="eo-title">이음ON</h3>
+    <p class="eo-body">${empty ? '동행자 소식을 전해 드리려고 전화했어요' : '동행자가 구해져서 전화했어요'}</p>
+    <a class="eo-btn eo-btn--call" data-act="answerCall" href="#">${icon('phone')}전화 받기</a>
+    <a class="eo-btn eo-btn--soft" data-act="laterCall" href="#" style="flex:none">나중에 받을게요</a>
+    <small class="eo-note" style="margin-bottom:auto">AI가 거는 전화예요</small>
+  </div>`;
+}
+function screenNoHelper() {
+  const v = state.officialServices[0];
+  const c = contactOf(v);
+  return `<div class="eo-screen">
+    ${speakerAI()}
+    ${subtitle('아직 동행자를<br>구하지 못했어요.')}
+    ${v ? `<div class="eo-card"><h4>${escapeHtml(v.name)}</h4><p>먼저 문의해 보실 수 있어요.</p>${c ? `<small>${c.hint ? escapeHtml(c.name) + ' ' : ''}전화 ${escapeHtml(c.phone)} · ${sourceNote(v)}</small>` : ''}</div>` : ''}
+    ${c ? `<a class="eo-btn" href="tel:${escapeHtml(c.phone)}">${icon('phone')}${escapeHtml(c.name)}에 전화하기</a>` : ''}
+    ${hangupBtn()}
+  </div>`;
+}
+function screenSeeking() {
+  return `<div class="eo-screen">
+    ${speakerAI()}
+    ${subtitle('동행자를<br>구하고 있어요.')}
+    <p class="eo-body">동행자가 구해지면 전화로 알려 드릴게요. 이 앱을 켜 두세요.</p>
+    ${stepsBar(0)}
+    ${hangupBtn()}
+  </div>`;
+}
+function talkInfoHtml() {
+  const i = state.info;
+  if (!i) return '';
+  return `<div class="eo-card"><h4>${escapeHtml(i.name)}</h4>${i.street ? `<p>${escapeHtml(i.street)}</p>` : ''}<small>${i.source ? escapeHtml(i.source) + ' · ' : ''}${i.source_date ? '기준일 ' + escapeHtml(i.source_date) : ''}</small></div>`;
 }
 function screenTalk() {
   return `<div class="eo-screen">
@@ -552,6 +701,8 @@ function screenTalk() {
     <h3 id="talkSay" class="eo-subtitle" style="font-size:27px" aria-live="polite">${escapeHtml(state.say)}</h3>
     ${speakerMe()}
     <h3 id="talkHeard" class="eo-subtitle eo-subtitle--me" style="font-size:25px;color:var(--ink-muted);min-height:36px">${escapeHtml(state.heard)}</h3>
+    ${talkInfoHtml()}
+    ${state.yesno ? `<div class="eo-btn-row"><button type="button" class="eo-btn eo-btn--soft" data-act="talkNo">아니요</button><button type="button" class="eo-btn" data-act="talkYes">네</button></div>` : ''}
     ${state.typing ? `<textarea id="talkBox" class="eo-field" rows="2" maxlength="180" placeholder="여기에 적어 주세요"></textarea>
       <div class="eo-btn-row">
         <button type="button" class="eo-btn eo-btn--soft" data-act="talkVoice">말로 답하기</button>
@@ -915,7 +1066,7 @@ function screenClosed() {
       ${tel}
       ${c.applyUrl ? `<a class="eo-btn eo-btn--soft" href="${escapeHtml(c.applyUrl)}" target="_blank" rel="noopener">누리집 보기</a>` : ''}
     </div>
-    <button type="button" class="eo-row eo-push" data-act="helperToo"><b>도움자도 함께 갈래요</b><span class="meta">원하시면</span></button>
+    ${state.form ? `<button type="button" class="eo-row eo-push" data-act="helperToo"><b>도움자도 함께 갈래요</b><span class="meta">원하시면</span></button>` : ''}
     ${hangupBtn()}
   </div>`;
 }
@@ -950,6 +1101,16 @@ function helperNameOf(id){ const h = state.helpers.find(x => x.id === id); retur
 function screenPaired() {
   const t = curReq(); if (!t) return screenNotFound();
   const v = venueById(t.venue);
+  if (t.topic === 'escort') {
+    return `<div class="eo-screen">
+    ${speakerAI()}
+    ${subtitle(`<b>${escapeHtml(helperNameOf(t.helper))} 도움자</b>가<br>병원에<br>함께 가요.`)}
+    <p class="eo-verified">${icon('check',24,'2.8')}신분 확인됨</p>
+    <p class="eo-body">${Number(t.time_ok) === 1 ? '시간은 ' + escapeHtml(whenText(t.day, t.hour)) + '로 정했어요.' : '시간은 도움자와 다시 정해요.'}</p>
+    ${stepsBar(1)}
+    <div class="eo-btn-row"><button type="button" class="eo-btn eo-btn--stop" data-act="pauseAsk">멈추기</button></div>
+  </div>`;
+  }
   return `<div class="eo-screen">
     ${speakerAI()}
     ${subtitle(`<b>${escapeHtml(helperNameOf(t.helper))} 도움자</b>와<br><b>${escapeHtml(whenText(t.day,t.hour))}</b>,<br><b>${escapeHtml(v?v.name:'')}</b>에서<br>만나요.`)}
@@ -982,7 +1143,7 @@ function screenHelping() {
   return `<div class="eo-screen">
     ${speakerAI()}
     ${subtitle(`<b>${escapeHtml(TOPIC_LABELS[t.topic]||'')}</b>을<br>함께 하고 있어요.`)}
-    <p class="eo-body">인증번호는 직접 누르세요. 도움자는 옆에서 알려 드리기만 해요.</p>
+    <p class="eo-body">${t.topic === 'escort' ? '접수와 수납은 직접 하세요. 도움자는 옆에서 길을 안내하고 기다려 드려요.' : '인증번호는 직접 누르세요. 도움자는 옆에서 알려 드리기만 해요.'}</p>
     ${stepsBar(2)}
     <div class="eo-btn-row">
       <button type="button" class="eo-btn eo-btn--stop" data-act="pauseAsk">멈추기</button>
@@ -1030,7 +1191,9 @@ function screenAgain() {
 function screenTrackDetail() {
   const t = curReq();
   if (!t) return screenNotFound();
+  if (t.topic === 'escort' && ['review', 'open'].includes(t.state)) return screenSeeking();
   if (t.state === 'open') return screenFinding();
+  if (t.state === 'paired' && t.topic === 'escort' && !t.checked_in_at && !t.owner_done) return screenPaired();
   if (t.state === 'paired') return (t.owner_done ? screenWaitOther() : (t.checked_in_at ? screenHelping() : screenMetAsk()));
   if (t.state === 'in_progress') return (t.owner_done ? screenWaitOther() : screenHelping());
   if (t.state === 'paused') return screenPaused();
@@ -1064,11 +1227,11 @@ function screenHelperHome() {
     <p class="eo-speaker">${avatar('helper')}${escapeHtml(helperProfile())} 도움자</p>
     ${subtitle(offer ? '새 부탁이<br>왔어요.' : '지금은 수락할<br>요청이 없어요.')}
     ${offer ? `<div class="eo-card">
-      <div style="display:flex;gap:8px"><span class="eo-badge">디지털 도움</span><span class="eo-badge">위험도 중간</span></div>
+      <div style="display:flex;gap:8px"><span class="eo-badge">${offer.topic === 'escort' ? '병원 동행' : '디지털 도움'}</span><span class="eo-badge">위험도 중간</span></div>
       <h4>${escapeHtml(TOPIC_LABELS[offer.topic]||'')} 도움</h4>
-      <p>${escapeHtml(whenText(offer.day, offer.hour))} · 한 시간쯤</p>
-      <p>${escapeHtml(v?v.name:'')}</p>
-      <small>추천한 까닭: 활동 시간과 장소가 맞아요${v && v.distanceKm!=null ? ', 만날 곳까지 '+v.distanceKm+'km' : ''}</small>
+      <p>${offer.topic === 'escort' ? '수락하면 앱이 요청자에게 시간을 제안해요' : escapeHtml(whenText(offer.day, offer.hour)) + ' · 한 시간쯤'}</p>
+      <p>${escapeHtml(v?v.name:(offer.topic === 'escort' ? '병원' : ''))}</p>
+      <small>추천한 까닭: ${offer.topic === 'escort' ? '병원 동행이 가능한 분이에요' : '활동 시간과 장소가 맞아요'}${v && v.distanceKm!=null ? ', 만날 곳까지 '+v.distanceKm+'km' : ''}</small>
     </div>
     <small class="eo-note">수락하기 전에는 요청자 이름과 주소가 보이지 않아요</small>
     <div class="eo-btn-row eo-push">
@@ -1089,14 +1252,18 @@ function screenHelperMine() {
   const v = venueById(cur.venue);
   return `<div class="eo-screen">
     <p class="eo-speaker">${avatar('helper')}${escapeHtml(helperProfile())} 도움자</p>
-    ${subtitle(`<b>${escapeHtml(whenText(cur.day,cur.hour))}</b><br>${escapeHtml(v?v.name:'')}`)}
+    ${subtitle(`<b>${escapeHtml(whenText(cur.day,cur.hour))}</b><br>${escapeHtml(v?v.name:(cur.topic === 'escort' ? '병원 동행' : ''))}`)}
     <div class="eo-card">
       <h4>해도 되는 일</h4>
-      <ul><li>앱 설치와 인증 방법 알려 주기</li><li>옆에서 화면 같이 보기</li></ul>
+      ${cur.topic === 'escort'
+        ? '<ul><li>집에서 병원까지 함께 이동하기</li><li>접수·수납할 때 옆에서 안내하기</li></ul>'
+        : '<ul><li>앱 설치와 인증 방법 알려 주기</li><li>옆에서 화면 같이 보기</li></ul>'}
     </div>
     <div class="eo-card">
       <h4>안 되는 일</h4>
-      <ul><li>인증번호 대신 받거나 누르기</li><li>은행 로그인이나 돈 보내기</li></ul>
+      ${cur.topic === 'escort'
+        ? '<ul><li>몸을 들거나 부축해서 옮기기</li><li>진료·복약 판단, 돈이나 인증번호 대신 처리</li></ul>'
+        : '<ul><li>인증번호 대신 받거나 누르기</li><li>은행 로그인이나 돈 보내기</li></ul>'}
     </div>
     <div class="eo-btn-row eo-push">
       <button type="button" class="eo-btn eo-btn--soft" data-act="noop">문제가 있어요</button>
@@ -1120,10 +1287,19 @@ function screenAdminHome() {
   const openIssues = state.auditLogs.filter(l => l.action === 'urgent_alert' || l.action === 'blocked_request').slice(0, 5);
   return `<div class="eo-screen app-shell--wide" style="min-height:auto">
     <span class="eo-sidetitle">이음ON 운영</span>
-    <h3 class="eo-title">확인할 일 ${pendingHelpers.length + openIssues.length}건</h3>
+    <h3 class="eo-title">확인할 일 ${pendingHelpers.length + openIssues.length + state.mine.filter(r => r.state === 'review').length}건</h3>
     <p class="eo-body">긴급·차단 알림과 승인 대기 봉사자를 먼저 보여 드려요.</p>
     ${openIssues.length ? `<div class="eo-list-cards">${openIssues.map(l => `
       <div class="eo-admin-row"><span style="display:flex;align-items:center;gap:10px"><span class="eo-dot"></span>${escapeHtml(l.action === 'urgent_alert' ? '긴급 알림' : '차단된 요청')} · ${escapeHtml(l.detail||'')}</span><small class="eo-note" style="margin:0">${escapeHtml((l.created_at||'').slice(0,16).replace('T',' '))}</small></div>`).join('')}</div>` : `<p class="eo-note">최근 긴급·차단 알림이 없어요.</p>`}
+    <h3 class="eo-title" style="margin-top:10px;font-size:25px">병원동행 요청 승인 대기</h3>
+    ${(() => { const rs = state.mine.filter(r => r.state === 'review'); return rs.length ? rs.map(r => `
+      <div class="eo-admin-row">
+        <span>병원 동행 요청 · ${escapeHtml((r.created_at||'').slice(11,16))}<br><small class="eo-note" style="margin:0">${escapeHtml(r.summary_note||'')}</small></span>
+        <span class="eo-btn-row" style="flex:0 0 auto">
+          <button type="button" class="eo-btn eo-btn--soft" style="height:44px;font-size:16px;padding:0 16px" data-act="adminReqApprove" data-id="${r.id}">승인</button>
+          <button type="button" class="eo-btn eo-btn--danger" style="height:44px;font-size:16px;padding:0 16px" data-act="adminReqReject" data-id="${r.id}">거절</button>
+        </span>
+      </div>`).join('') : '<p class="eo-note">승인 대기 중인 병원동행 요청이 없어요.</p>'; })()}
     <h3 class="eo-title" style="margin-top:10px;font-size:25px">봉사자 승인 대기</h3>
     ${pendingHelpers.length ? pendingHelpers.map(h => `
       <div class="eo-admin-row">
@@ -1145,6 +1321,7 @@ const SCREENS = {
   editField: screenEditField, connect: screenConnect, venueInfo: screenVenueInfo, finding: screenFinding,
   notFound: screenNotFound, paired: screenPaired, metAsk: screenMetAsk, helping: screenHelping,
   finishAsk: screenFinishAsk, pauseAsk: screenPauseAsk, paused: screenPaused, again: screenAgain,
+  incoming: screenIncoming, noHelper: screenNoHelper, seeking: screenSeeking,
   trackDetail: screenTrackDetail, h_home: screenHelperHome, h_mine: screenHelperMine, a_home: screenAdminHome
 };
 function render() {
@@ -1212,6 +1389,7 @@ function switchRole() {
   state.who = order[(idx + 1) % order.length];
   sessionStorage.setItem('ieumon-role', state.who);
   state.mine = []; state.available = []; state.current = null;
+  stopUserPoll(); if (isUser()) startUserPoll();
   toast(`모드를 바꿨어요: ${isUser()?'요청자':(isHelper()?'도움자 ('+state.who+')':'운영자')}`);
   go(isUser() ? 'main' : (isHelper() ? 'h_home' : 'a_home'));
 }
@@ -1339,6 +1517,16 @@ document.addEventListener('click', e => {
     case 'adminApprove':
       api(`/api/admin/helpers/${b.dataset.id}/approve`, { method: 'POST' }).then(() => syncLists()).catch(err => toast(err.message));
       break;
+    case 'answerCall': answerCall(); break;
+    case 'laterCall': { const k = state.incomingKey; setTimeout(() => shownCalls.delete(k), 30000); hangup(); break; }
+    case 'talkYes': stopVoice(); talkTurn('응'); break;
+    case 'talkNo': stopVoice(); talkTurn('아니요'); break;
+    case 'adminReqApprove':
+      api(`/api/admin/requests/${b.dataset.id}/approve`, { method: 'POST' }).then(() => syncLists()).catch(err => toast(err.message));
+      break;
+    case 'adminReqReject':
+      api(`/api/admin/requests/${b.dataset.id}/reject`, { method: 'POST' }).then(() => syncLists()).catch(err => toast(err.message));
+      break;
     case 'adminBlock':
       api(`/api/admin/helpers/${b.dataset.id}/block`, { method: 'POST', body: { reason: '운영자 차단' } }).then(() => syncLists()).catch(err => toast(err.message));
       break;
@@ -1350,6 +1538,7 @@ document.addEventListener('click', e => {
 if (state.bigText) document.documentElement.style.fontSize = '113%';
 Promise.all([loadServices(), loadHelpers()]).finally(() => {
   go(isUser() ? 'main' : (isHelper() ? 'h_home' : 'a_home'));
+  startUserPoll();
 });
 window.addEventListener('focus', () => { if (['mine','h_home','h_mine','a_home','trackDetail'].includes(state.screen)) syncLists(); });
 })();
