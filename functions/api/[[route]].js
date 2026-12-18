@@ -289,12 +289,12 @@ route('POST', 'transcribe', async ctx => {
   const key = globalThis.process.env.OPENROUTER_API_KEY;
   if (!key) return json({ error: '음성 전사를 쓸 수 없어요.' }, 503);
   if (typeof audio !== 'string' || !audio || audio.length > 2_500_000) return json({ error: '음성이 비었거나 너무 길어요.' }, 400);
-  const model = globalThis.process.env.OPENROUTER_STT_MODEL || 'google/gemini-2.5-flash';
+  const model = globalThis.process.env.OPENROUTER_STT_MODEL || 'google/gemini-3.8-flash';
   const res = await fetch('https://openrouter.ai/api/v1/chat/completions', {
     method: 'POST',
     headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json', 'X-Title': 'IeumON transcribe' },
     body: JSON.stringify({
-      model, temperature: 0, max_tokens: 200,
+      model, temperature: 0, max_tokens: 400, reasoning: { effort: 'minimal' },
       messages: [{ role: 'user', content: [
         { type: 'text', text: '이 음성은 한국어 노인이 전화로 말한 한두 문장입니다. 들린 말을 그대로 한국어 글자로만 적으세요. 설명·따옴표 없이 받아쓴 글만 출력하세요. 말소리가 없거나 알아들을 수 없으면 아무것도 출력하지 마세요.' },
         { type: 'input_audio', input_audio: { data: audio, format: format === 'mp3' ? 'mp3' : 'wav' } }
