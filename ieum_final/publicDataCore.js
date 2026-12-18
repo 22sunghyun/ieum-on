@@ -1,7 +1,7 @@
-// publicDataCore.js - 공공데이터(places·welfare)를 찾는 순수 로직. 파일을 읽지 않는다.
+// publicDataCore.js - 공공데이터(places·welfare·hospitals)를 찾는 순수 로직. 파일을 읽지 않는다.
 // Node(publicData.js)와 Cloudflare Pages Functions(functions/api)가 함께 쓴다.
-// 데이터는 호출하는 쪽이 넘긴다: createPublicData(placesFile, welfareFile)
-// 파일은 scripts/build-public-data.js가 공공데이터포털 CSV에서 만든다. AI가 기관 정보를 만들어 내지 않는다.
+// 데이터는 호출하는 쪽이 넘긴다: createPublicData(placesFile, welfareFile, hospitalsFile)
+// places·welfare는 scripts/build-public-data.js가 CSV에서, hospitals는 scripts/fetch-hospitals.js가 API에서 만든다. AI가 기관 정보를 만들어 내지 않는다.
 
 // 거리 기준점(시연 지역 동작구청). 요청에 좌표가 없을 때만 쓴다.
 const DEMO_CENTER = { lat: 37.5124, lng: 126.9393 };
@@ -25,14 +25,37 @@ function toFacility(p) {
   };
 }
 
+// 사용자가 말한 진료과(예: "치과 예약" → 치과). 병·의원 이름과 종류(dutyDivNam)에서 같은 말을 찾는다.
+// 화면이 URL로 넘길 수 있게 정해진 낱말만 쓴다(사용자 말 원문은 주소창에 넣지 않는다).
+const DEPTS = ['치과', '한의원', '안과', '이비인후과', '정형외과', '내과', '피부과', '비뇨', '산부인과', '신경', '재활', '가정의학', '요양병원', '정신'];
+function deptOf(text) {
+  const t = String(text || '').replace(/\s/g, '');
+  if (/한방|한의/.test(t)) return '한의원';
+  if (/이가|잇몸|틀니|임플란트|치아/.test(t)) return '치과';
+  if (/눈이|눈에|백내장|녹내장|시력/.test(t)) return '안과';
+  if (/귀가|귀에|코가|목이|보청/.test(t)) return '이비인후과';
+  if (/허리|무릎|관절|어깨/.test(t)) return '정형외과';
+  return DEPTS.find(d => t.includes(d)) || null;
+}
+
+// 오늘(한국 시간) 진료시간. hours: { 1: ['09:00','18:00'], … 7: 일요일, 8: 공휴일 }
+function todayHours(hours, now = new Date()) {
+  if (!hours || !Object.keys(hours).length) return '';
+  const day = new Date(now.getTime() + 9 * 3600 * 1000).getUTCDay() || 7;
+  const h = hours[day];
+  return h ? `오늘 ${h[0]}~${h[1]} 진료` : '오늘은 진료 안 함';
+}
+
 function km(a, b) {
   const r = d => (d * Math.PI) / 180;
   const h = Math.sin(r(b.lat - a.lat) / 2) ** 2 + Math.cos(r(a.lat)) * Math.cos(r(b.lat)) * Math.sin(r(b.lng - a.lng) / 2) ** 2;
   return 2 * 6371 * Math.asin(Math.sqrt(h));
 }
 
-function createPublicData(placesFile, welfareFile) {
+function createPublicData(placesFile, welfareFile, hospitalsFile) {
   const PLACES = placesFile && Array.isArray(placesFile.places) ? placesFile.places : [];
+  const HOSPITALS = (hospitalsFile && Array.isArray(hospitalsFile.hospitals) ? hospitalsFile.hospitals : [])
+    .filter(h => h && h.id && h.name && h.lat != null && h.lng != null);
   const WELFARE = welfareFile && Array.isArray(welfareFile.services) ? welfareFile.services : [];
 
   // 사용자가 한 말에서 복지서비스 이름을 찾는다(예: "기초연금 신청" → 기초연금). AI가 아니라 공공데이터의 서비스명과 글자를 맞춰 본다.
@@ -101,11 +124,26 @@ function createPublicData(placesFile, welfareFile) {
     return f;
   });
 
-  const BY_ID = new Map(PLACES.map(p => [p.id, p]));
+  // 병·의원은 만남 장소가 아니다(category 'hospital'). 요청자가 직접 전화·방문할 곳으로만 안내한다.
+  const HOSPITAL_FACILITIES = HOSPITALS.map(h => ({ ...toFacility(h), type: h.type || '', hours: h.hours || {} }));
+  FACILITIES.push(...HOSPITAL_FACILITIES);
+
+  // 진료과를 말했으면 그 과만, 아니면 전체. 오늘 진료시간을 붙여 준다. 거리 정렬은 부르는 쪽이 한다.
+  function findHospitals(dept, now = new Date()) {
+    const d = DEPTS.includes(dept) ? dept : null;
+    return HOSPITAL_FACILITIES
+      .filter(h => !d || (h.name + ' ' + h.type).includes(d))
+      .map(h => ({ ...h, dept: d, todayHours: todayHours(h.hours, now) }));
+  }
+
+  const BY_ID = new Map([...PLACES, ...HOSPITALS].map(p => [p.id, p]));
 
   return {
     DEMO_CENTER,
     loaded: PLACES.length > 0,
+    hospitalsLoaded: HOSPITALS.length > 0,
+    findHospitals,
+    deptOf,
     // 만남 장소(경로당)와 기관 전체. 지도에 찍을 수 있는 것(좌표 있음)이 앞에 온다.
     listFacilities: () => FACILITIES,
     getFacility: id => BY_ID.get(id) || null,
@@ -114,4 +152,4 @@ function createPublicData(placesFile, welfareFile) {
   };
 }
 
-module.exports = { createPublicData, DEMO_CENTER };
+module.exports = { createPublicData, DEMO_CENTER, DEPTS, deptOf, todayHours };

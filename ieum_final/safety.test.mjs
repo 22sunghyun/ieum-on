@@ -143,4 +143,15 @@ const okText = '휴대폰으로 본인인증 하는 법을 모르겠어요.';
   assert.equal((await post('requests', { ...form, id: crypto.randomUUID(), rawText: okText, route: 'official', targetId: VENUE_ID }))[0], 400);
   assert.equal((await post('requests', { ...form, id: crypto.randomUUID(), rawText: '은행 앱으로 돈 좀 보내 줘요', route: 'official', targetId: OFFICIAL.id }))[0], 403);
 }
+// 병·의원(data/hospitals.json): 병원 예약이면 가까운 곳을 보여 주고, 다른 주제는 진료과를 말했을 때만.
+{
+  const gotHospitals = async (q) => {
+    const response = await onRequest({ request: new Request('https://example.test/api/services?' + q, { headers: { 'x-role': 'user' } }), env: {}, params: { route: ['services'] } });
+    return (await response.json()).nearbyHospitals;
+  };
+  const withGeo = publicDataSource.hospitals.hospitals.filter((h) => h.lat != null && h.lng != null).length;
+  assert.equal((await gotHospitals('topic=booking')).length, Math.min(3, withGeo));
+  assert.equal((await gotHospitals('topic=welfare')).length, 0);
+  assert.equal((await gotHospitals('topic=welfare&dept=%3Cx%3E')).length, 0);
+}
 console.log('83 routing cases, ' + rawCases.length + ' raw requests, Pages API and U5 checks passed');

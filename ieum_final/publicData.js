@@ -13,4 +13,4 @@ function readJson(name) {
   }
 }
 
-module.exports = createPublicData(readJson('places.json'), readJson('welfare.json'));
+module.exports = createPublicData(readJson('places.json'), readJson('welfare.json'), readJson('hospitals.json'));

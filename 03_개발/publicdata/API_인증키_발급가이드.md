@@ -136,14 +136,24 @@ const r2 = await callDataGoKr("population", { type: "json", admmCd: "1159000000"
 | `privateResource` | 자원정보 (`jrsdSggCd` 필수) | 10,000 |
 | `socialServiceProvider` | 사회서비스 제공기관 | 100 |
 
+### 서비스에 병·의원 넣기 (한 번만)
+
+서비스는 병·의원을 API로 매번 부르지 않고, 미리 받아 둔 `ieum_final/data/hospitals.json`을 씁니다. 키를 받은 사람이 한 번 실행해서 커밋합니다.
+
+```bash
+node ieum_final/scripts/fetch-hospitals.js            # 기본: 서울특별시 동작구
+git add ieum_final/data/hospitals.json
+```
+
+키는 출력되지 않고 파일에도 들어가지 않습니다. 진료시간이 바뀌므로 시연 전에 한 번 더 받습니다.
+
 ### 어디에 키를 두나
 
 | 실행 위치 | 키를 두는 곳 |
 |---|---|
 | 노트북 (확인 스크립트, 적재 도구) | 레포 루트 `.env` |
-| `ieum_final/` Express 서버 | `dotenv`는 실행한 폴더의 `.env`를 읽음. 레포 루트에서 실행하거나 `ieum_final/.env`에도 넣기 |
 | Workers 로컬 개발 (`wrangler dev`) | `.dev.vars` (`.gitignore`에 들어 있음) |
-| Workers 배포 | `npx wrangler secret put DATA_GO_KR_SERVICE_KEY` |
+| Pages 배포 | `npx wrangler pages secret put DATA_GO_KR_SERVICE_KEY` (지금 배포 코드는 키를 쓰지 않음) |
 
 ### 지킬 것
 
