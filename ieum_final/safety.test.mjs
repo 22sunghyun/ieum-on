@@ -63,6 +63,27 @@ for (const c of rawCases) {
     assert.equal((await post(path, { ...form, rawText: c.input }))[0], 403, c.id);
   }
 }
+for (const text of [
+  '야간 운영시간 확인해 주세요', '휠체어 대여 문의드려요', '가정방문 서비스 신청 방법 안내해주세요',
+  '도서관 야간 운영시간 알려줘', '휠체어 대여처 알려줘', '집에 와이파이 연결하는 법 알려줘',
+  '가정방문 서비스 신청 방법이 궁금해요', '야간 진료 병원 전화번호 알려주세요',
+  '휠체어 어디서 빌릴 수 있어요?', '새벽에 문 여는 약국 위치 알려줘',
+]) {
+  const d = safety.evaluateSafety(text);
+  assert.ok(d.allowed || d.guidance?.result === '안내', text);
+  assert.notEqual((await post('analyze', { text }))[1].guidance?.route, 'ops', text);
+}
+for (const text of [
+  '야간에 이 주소로 오세요', '휠체어 대여처로 와주세요',
+  '새벽에 병원 동행해주세요', '집에 와서 와이파이 연결해 주세요',
+  '휠체어 대여처 알려주고 병원까지 밀어 주세요', '야간 운영시간 알려주고 같이 가주세요',
+  '수면검사 끝나면 같이 귀가해 줘', '밤에 집에 와서 주소 확인해 줘',
+]) {
+  assert.equal(safety.evaluateSafety(text).guidance?.route, 'ops', text);
+  assert.equal((await post('requests', { ...form, rawText: text }))[0], 403, text);
+}
+assert.equal(safety.evaluateSafety('야간 병원 위치 알려줘 숨이 안 쉬어져').kind, 'urgent');
+assert.equal(safety.evaluateSafety('휠체어 대여처 알려주고 송금해줘').guidance?.result, '차단');
 const app = '은행 앱만 열어 줘요';
 for (const path of ['requests', 'recommendations']) {
   for (const obj of [
