@@ -8,8 +8,10 @@ import safetyModule from '../../ieum_final/safety.js';
 import aiModule from '../../ieum_final/aiAnalyzer.js';
 import dialogModule from '../../ieum_final/dialog.js';
 
-const { evaluateSafety, redactPII, checkSubmission } = safetyModule;
+const { evaluateSafety, redactPII } = safetyModule;
 const { analyzeWithAI, explainSimplyWithAI } = aiModule;
+import intentModule from '../../ieum_final/intent.js';
+const { beforeRouting, guardSubmission, routeIntent } = intentModule;
 const { runDialogTurn } = dialogModule;
 
 // aiAnalyzer.js는 process.env를 읽는다. Workers에는 process가 없을 수 있어서 빈 객체로 채운다.
@@ -222,9 +224,9 @@ route('GET', 'health', async ({ store }) => {
 
 // 2. 안전 규칙 판정 + AI 과제카드 생성
 route('POST', 'analyze', async ctx => {
-  const { text = '', dayOptions = [], simulateMalformedResponse = null } = ctx.body;
+  const { text = '' } = ctx.body;
   const role = ctx.role;
-  const safety = evaluateSafety(text);
+  const safety = await beforeRouting(text, null, ctx.env);
 
   if (safety.hasPII) await writeLog(ctx.store, role, 'pii_redacted', null, `detections=${safety.detections.join(',')}`);
 
@@ -247,28 +249,16 @@ route('POST', 'analyze', async ctx => {
     });
   }
 
-  const [aiResult, spoken] = await Promise.all([
-    analyzeWithAI(safety, { dayOptions, simulateMalformedResponse }),
-    explainSimplyWithAI(safety)
-  ]);
-  await writeLog(ctx.store, role, 'ai_analyze', null, `engine=${aiResult.meta.engine}, topic=${aiResult.card.topic}, schemaValid=${aiResult.meta.schemaValid}`);
-
-  return json({
-    kind: 'card',
-    ...aiResult.card,
-    card: aiResult.card,
-    spokenExplanation: spoken.spokenText,
-    spokenMeta: { engine: spoken.engine, source: spoken.source },
-    safety,
-    meta: aiResult.meta
-  });
+  // 단일 발화도 바로 과제카드로 만들지 않고 대화와 동일한 경로를 사용한다.
+  const result = await routeIntent({ utterance: safety.redactedText, intent: safety.intent }, ctx.env);
+  return json(result);
 });
 
 // 2-0. 음성 대화 한 턴. 서버는 대화 상태를 기억하지 않고 클라이언트가 session을 되돌려 보낸다.
 route('POST', 'dialog', async ctx => {
   const { session = null, utterance = '', dayOptions = [] } = ctx.body;
   const role = ctx.role;
-  const safety = evaluateSafety(utterance);
+  const safety = await beforeRouting(utterance, session, ctx.env);
 
   if (safety.hasPII) await writeLog(ctx.store, role, 'pii_redacted', null, `detections=${safety.detections.join(',')}`);
 
@@ -285,20 +275,22 @@ route('POST', 'dialog', async ctx => {
 
   try {
     const facilities = await ctx.store.facilities();
+    const defaultVenueId = facilities.find(f => f.category === 'venue' && (!f.supported_topics || f.supported_topics.includes(session?.topic || safety.intent?.topic || 'phone')))?.id || facilities.find(f => f.category === 'venue')?.id;
     const result = await runDialogTurn(
-      { session, utterance: safety.redactedText, dayOptions: Array.isArray(dayOptions) ? dayOptions : [] },
+      { session, intent: safety.intent, utterance: safety.redactedText, dayOptions: Array.isArray(dayOptions) ? dayOptions : [] },
       {
+        defaultVenueId, env: ctx.env,
         venueName: id => (facilities.find(f => f.id === id) || {}).name,
         makeCard: async s => {
           const aiResult = await analyzeWithAI(
             { ...safety, topic: s.topic, redactedText: s.history.join(' ') },
             { dayOptions }
           );
-          return { ...aiResult.card, topic: s.topic, suggestedDay: s.day, suggestedHour: s.hour, suggestedVenue: 'plaza' };
+          return { ...aiResult.card, topic: s.topic, suggestedDay: s.day, suggestedHour: s.hour, suggestedVenue: defaultVenueId };
         }
       }
     );
-    await writeLog(ctx.store, role, 'dialog_turn', null, `kind=${result.kind}, stage=${result.stage || '-'}`);
+    await writeLog(ctx.store, role, result.kind === 'urgent' ? 'urgent_alert' : result.kind === 'blocked' ? 'blocked_request' : 'dialog_turn', null, `kind=${result.kind}, stage=${result.stage || '-'}`);
     return json(result);
   } catch (err) {
     return json({ error: '대화를 처리하지 못했어요.', kind: 'fallback', say: '죄송해요, 잠시 문제가 생겼어요. 화면에서 눌러서 골라 주세요.' }, 500);
@@ -309,7 +301,7 @@ route('POST', 'dialog', async ctx => {
 route('POST', 'quick-help', async ctx => {
   const { text = '' } = ctx.body;
   const role = ctx.role;
-  const safety = evaluateSafety(text);
+  const safety = await beforeRouting(text, null, ctx.env);
 
   if (safety.hasPII) await writeLog(ctx.store, role, 'pii_redacted', null, `detections=${safety.detections.join(',')}`);
 
@@ -399,7 +391,7 @@ route('GET', 'helpers', async ctx => json({ helpers: await ctx.store.helpers() }
 route('POST', 'recommendations', async ctx => {
   const { topic, priority = 'P3', venue, hour, day, limit = 3 } = ctx.body;
 
-  const rejection = checkSubmission(ctx.body);
+  const rejection = await guardSubmission(ctx.body, ctx.env);
   if (rejection) {
     const denied = { ...rejection, allowed: false, recommendations: [] };
     return json(denied, 403);
@@ -459,7 +451,7 @@ route('POST', 'requests', async ctx => {
   const role = ctx.role;
   const { id, topic, priority = 'P3', day, hour, venue, summary_note = '', rawText = '' } = ctx.body;
 
-  const denied = checkSubmission(ctx.body);
+  const denied = await guardSubmission(ctx.body, ctx.env);
   if (denied) {
     await writeLog(store, role, 'blocked_create', null, 'rule=' + (denied.ruleCode || 'invalid'));
     return json(denied, 403);
@@ -669,6 +661,7 @@ export async function onRequest({ request, env, params }) {
     }
     const ctx = {
       request,
+      env,
       url,
       body,
       params: hit.params,

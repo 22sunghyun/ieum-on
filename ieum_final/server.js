@@ -11,8 +11,9 @@ require('dotenv').config();
 const express = require('express');
 const cors = require('cors');
 const { createClient } = require('@supabase/supabase-js');
-const { evaluateSafety, redactPII, checkSubmission } = require('./safety');
+const { evaluateSafety, redactPII } = require('./safety');
 const { analyzeWithAI, explainSimplyWithAI } = require('./aiAnalyzer');
+const { beforeRouting, guardSubmission, routeIntent } = require('./intent');
 const { runDialogTurn } = require('./dialog');
 const publicData = require('./publicData');
 const { rankHelpers, MatchNotAllowedError } = require('../03_개발/matching/rankHelpers.ts');
@@ -165,9 +166,9 @@ app.get('/api/health', async (req, res) => {
 
 // --- 2. 안전 규칙 판정 + AI 과제카드 생성 ---
 app.post('/api/analyze', async (req, res) => {
-  const { text = '', dayOptions = [], simulateMalformedResponse = null } = req.body || {};
+  const { text = '' } = req.body || {};
   const role = getActorRole(req);
-  const safety = evaluateSafety(text);
+  const safety = await beforeRouting(text, null, process.env);
 
   if (safety.hasPII) {
     await writeLog(role, 'pii_redacted', null, `detections=${safety.detections.join(',')}`);
@@ -192,28 +193,16 @@ app.post('/api/analyze', async (req, res) => {
     });
   }
 
-  const [aiResult, spoken] = await Promise.all([
-    analyzeWithAI(safety, { dayOptions, simulateMalformedResponse }),
-    explainSimplyWithAI(safety)
-  ]);
-  await writeLog(role, 'ai_analyze', null, `engine=${aiResult.meta.engine}, topic=${aiResult.card.topic}, schemaValid=${aiResult.meta.schemaValid}`);
-
-  return res.json({
-    kind: 'card',
-    ...aiResult.card,
-    card: aiResult.card,
-    spokenExplanation: spoken.spokenText,
-    spokenMeta: { engine: spoken.engine, source: spoken.source },
-    safety,
-    meta: aiResult.meta
-  });
+  // 단일 발화도 바로 과제카드로 만들지 않고 대화와 동일한 경로를 사용한다.
+  const result = await routeIntent({ utterance: safety.redactedText, intent: safety.intent }, process.env);
+  return res.json(result);
 });
 
 // --- 2-0. 음성 대화 한 턴: 안전 검사 → 질문 하나씩 되묻기 → 카드 확정 ---
 app.post('/api/dialog', async (req, res) => {
   const { session = null, utterance = '', dayOptions = [] } = req.body || {};
   const role = getActorRole(req);
-  const safety = evaluateSafety(utterance);
+  const safety = await beforeRouting(utterance, session, process.env);
 
   if (safety.hasPII) {
     await writeLog(role, 'pii_redacted', null, `detections=${safety.detections.join(',')}`);
@@ -232,9 +221,10 @@ app.post('/api/dialog', async (req, res) => {
   try {
     const facilities = await fetchFacilities();
     const result = await runDialogTurn(
-      { session, utterance: safety.redactedText, dayOptions: Array.isArray(dayOptions) ? dayOptions : [] },
+      { session, intent: safety.intent, utterance: safety.redactedText, dayOptions: Array.isArray(dayOptions) ? dayOptions : [] },
       {
         defaultVenueId: defaultVenue(facilities)?.id,
+        env: process.env,
         venueName: id => (facilities.find(f => f.id === id) || {}).name,
         makeCard: async s => {
           const aiResult = await analyzeWithAI(
@@ -245,7 +235,7 @@ app.post('/api/dialog', async (req, res) => {
         }
       }
     );
-    await writeLog(role, 'dialog_turn', null, `kind=${result.kind}, stage=${result.stage || '-'}`);
+    await writeLog(role, result.kind === 'urgent' ? 'urgent_alert' : result.kind === 'blocked' ? 'blocked_request' : 'dialog_turn', null, `kind=${result.kind}, stage=${result.stage || '-'}`);
     return res.json(result);
   } catch (err) {
     return res.status(500).json({ error: '대화를 처리하지 못했어요.', kind: 'fallback', say: '죄송해요, 잠시 문제가 생겼어요. 화면에서 눌러서 골라 주세요.' });
@@ -256,7 +246,7 @@ app.post('/api/dialog', async (req, res) => {
 app.post('/api/quick-help', async (req, res) => {
   const { text = '' } = req.body || {};
   const role = getActorRole(req);
-  const safety = evaluateSafety(text);
+  const safety = await beforeRouting(text, null, process.env);
 
   if (safety.hasPII) {
     await writeLog(role, 'pii_redacted', null, `detections=${safety.detections.join(',')}`);
@@ -345,7 +335,7 @@ app.post('/api/recommendations', async (req, res) => {
     const { topic, priority = 'P3', venue, hour, day, limit = 3 } = req.body || {};
 
     // P1/P2 위험도는 봉사자 추천을 절대 수행하지 않음
-    const rejection = checkSubmission(req.body || {});
+    const rejection = await guardSubmission(req.body || {}, process.env);
     if (rejection) {
       const denied = { ...rejection, allowed: false, recommendations: [] };
       return res.status(403).json(denied);
@@ -441,7 +431,7 @@ app.post('/api/requests', requireRole(['user']), async (req, res) => {
   const role = req.actorRole;
   const { id, topic, priority = 'P3', day, hour, venue, summary_note = '', rawText = '' } = req.body || {};
 
-  const denied = checkSubmission(req.body || {});
+  const denied = await guardSubmission(req.body || {}, process.env);
   if (denied) {
     await writeLog(role, 'blocked_create', null, 'rule=' + (denied.ruleCode || 'invalid'));
     return res.status(403).json(denied);

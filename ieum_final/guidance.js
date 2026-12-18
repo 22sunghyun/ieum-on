@@ -311,4 +311,4 @@ function guide(signals, ctx = {}) {
   return { ...d, message, questions, choices, agencies: [...new Set(ids)].map(card) };
 }
 
-module.exports = { extract, guide };
+module.exports = { extract, guide, card };

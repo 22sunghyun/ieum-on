@@ -1,18 +1,18 @@
 // dialog.js - 음성 대화형 요청 흐름 (한 번에 질문 하나, 단계별 되묻기)
 //
-// 흐름: topic(무슨 도움?) → confirm_topic(말동무 확인) → when(언제?) → confirm(요약 확인) → done
+// 흐름: 의도 확인 → 사용법·기관 안내 → 명시적 도움자 요청 → when(언제?) → confirm(요약 확인) → done
 // - 긴급·차단 검사는 server.js가 이 모듈을 부르기 전에 먼저 한다.
 // - 서버는 세션을 기억하지 않는다(Cloudflare Workers 호환). 대화 상태(session)를 응답에 실어 보내고,
 //   클라이언트가 다음 턴에 되돌려 보낸다. 받은 값은 매번 검사해서 고친다.
 // - 상태에는 개인정보를 가린 문장만 쌓는다. 원본 음성·원문은 저장하지 않는다.
 // - 되묻기는 단계마다 최대 2번. 그래도 못 알아들으면 'fallback'을 돌려 화면에서 눌러 고르게 한다.
 
-const { detectTopic } = require('./safety');
+const { evaluateSafety, redactPII } = require('./safety');
+const { routeIntent, beforeRouting, canMeet } = require('./intent');
 
-const SESSION_TTL_MS = 30 * 60 * 1000;
 const MAX_TRIES = 2;
 const ALLOWED_HOURS = [10, 11, 14, 16];
-const STAGES = new Set(['topic', 'confirm_topic', 'when', 'confirm']);
+const STAGES = new Set(['topic', 'when', 'confirm']);
 const TOPICS = new Set(['companion', 'auth', 'welfare', 'booking', 'phone']);
 
 // "…에서 목요일 오후 두 시에 {활동} 어떠세요?"
@@ -121,10 +121,9 @@ function loadSession(raw) {
     stage: STAGES.has(r.stage) ? r.stage : 'topic',
     tries: Number.isInteger(r.tries) && r.tries >= 0 && r.tries < MAX_TRIES ? r.tries : 0,
     topic: TOPICS.has(r.topic) ? r.topic : null,
-    needConfirm: r.needConfirm === true,
     day: typeof r.day === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(r.day) ? r.day : null,
     hour: ALLOWED_HOURS.includes(hour) ? hour : null,
-    history: Array.isArray(r.history) ? r.history.slice(-8).map(x => String(x).slice(0, 180)) : [],
+    history: Array.isArray(r.history) ? r.history.slice(0, 1).map(x => redactPII(String(x).slice(0,180)).redactedText) : [],
     summary: typeof r.summary === 'string' ? r.summary.slice(0, 300) : ''
   };
 }
@@ -134,12 +133,6 @@ function setStage(s, stage) { s.stage = stage; s.tries = 0; }
 const reply = (s, say, expect, extra = {}) => ({ kind: 'say', session: s, stage: s.stage, say, expect, ...extra });
 const fallback = (s, say) => ({ kind: 'fallback', session: null, say });
 
-function askTopic(s, prefix = '') {
-  return reply(s, `${prefix}어떤 도움이 필요하세요? 본인인증, 병원 예약, 휴대폰 사용, 아니면 말동무가 필요하다고 말씀해 주세요.`, 'free');
-}
-function askCompanion(s, prefix = '') {
-  return reply(s, `${prefix}말동무가 필요하세요?`, 'yesno');
-}
 function askWhen(s, prefix = '') {
   if (s.day && !s.hour) return reply(s, `${prefix}몇 시가 좋으세요?`, 'time');
   if (!s.day && s.hour) return reply(s, `${prefix}무슨 요일이 좋으세요?`, 'time');
@@ -170,43 +163,29 @@ function misheard(s, retryReply) {
  */
 async function runDialogTurn(input, ctx = {}) {
   const s = loadSession(input.session);
+  if (s.stage !== 'topic' && (!s.topic || !s.history[0] || !evaluateSafety(s.history[0]).allowed)) {
+    return fallback(s, '요청을 다시 확인해 주세요.');
+  }
   const text = String(input.utterance || '').trim();
   const dayOptions = input.dayOptions || [];
-  if (text) s.history.push(text.slice(0, 180)); // 서버가 가린 문장만 받는다
+
 
   // 무응답
   if (!text) {
+    if (['guide','public','clarify'].includes(input.session?.stage)) return {kind:'fallback', say:'답변을 듣지 못했어요. 화면에서 선택해 주세요.'};
     return misheard(s, reply(s, '잘 못 들었어요. 한 번만 더 말씀해 주세요.', s.stage === 'topic' ? 'free' : 'yesno'));
   }
 
   switch (s.stage) {
     case 'topic': {
-      const topic = detectTopic(text);
-      const day = parseDay(text, dayOptions);
-      const hour = parseHour(text);
-      if (!topic) return misheard(s, askTopic(s, '죄송해요. '));
-      s.topic = topic;
-      if (day && day.date) s.day = day.date;
-      if (hour != null) s.hour = hour;
-      // 애매한 표현으로 말동무로 읽었을 때만 한 번 확인한다.
-      if (topic === 'companion' && !/(말동무|말벗)/.test(compactOf(text))) {
-        s.needConfirm = true;
-        setStage(s, 'confirm_topic');
-        return askCompanion(s);
-      }
+      const decision = await routeIntent(input, ctx.env);
+      if (decision.kind !== 'task') return decision;
+      if (!ctx.defaultVenueId) return fallback(s, '만날 수 있는 공공장소를 확인하지 못했어요.');
+      s.topic = decision.topic;
+      s.history = [decision.original];
+      s.day = parseDay(decision.original, dayOptions)?.date || null;
+      s.hour = parseHour(decision.original);
       return afterTopic(s, ctx);
-    }
-
-    case 'confirm_topic': {
-      const other = detectTopic(text);
-      if (other && other !== 'companion') { s.topic = other; s.needConfirm = false; return afterTopic(s, ctx); }
-      const yn = parseYesNo(text);
-      if (yn === 'yes') { s.needConfirm = false; return afterTopic(s, ctx); }
-      if (yn === 'no') {
-        s.topic = null; s.needConfirm = false; setStage(s, 'topic');
-        return askTopic(s, '알겠어요. 그럼 ');
-      }
-      return misheard(s, askCompanion(s, '네, 아니요로 말씀해 주세요. '));
     }
 
     case 'when': {
@@ -226,10 +205,14 @@ async function runDialogTurn(input, ctx = {}) {
     case 'confirm': {
       const yn = parseYesNo(text);
       if (yn === 'yes') {
+        if (!ctx.defaultVenueId || !s.day || !dayOptions.includes(s.day) || !ALLOWED_HOURS.includes(s.hour)) return fallback(s,'약속 시간과 장소를 다시 확인해 주세요.');
+        const prior = await beforeRouting(s.history[0], null, ctx.env);
+        if (!prior.allowed) return {...prior, say: prior.reason};
+        if (!canMeet(prior.intent,s.history[0])) return fallback(s, '요청하신 내용을 다시 확인해 주세요.');
         const card = ctx.makeCard ? await ctx.makeCard(s) : null;
         const form = { topic: s.topic, day: s.day, hour: s.hour, venue: ctx.defaultVenueId };
         return {
-          kind: 'done', session: null,
+          kind: 'done', session: null, rawText: s.history[0],
           say: '좋아요. 이어서 안내해 드릴게요.',
           form, card: { ...(card || {}), spokenExplanation: s.summary }
         };
