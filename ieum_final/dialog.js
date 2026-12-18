@@ -166,7 +166,7 @@ function misheard(s, retryReply) {
 // ---------- 한 턴 처리 ----------
 /**
  * @param {{session?:object, utterance?:string, dayOptions?:string[]}} input
- * @param {{venueName?:(id:string)=>string, makeCard?:(s:object)=>Promise<object>}} ctx
+ * @param {{venueName?:(id:string)=>string, makeCard?:(s:object)=>Promise<object>, isWelfareText?:(text:string)=>boolean}} ctx
  */
 async function runDialogTurn(input, ctx = {}) {
   const s = loadSession(input.session);
@@ -181,7 +181,8 @@ async function runDialogTurn(input, ctx = {}) {
 
   switch (s.stage) {
     case 'topic': {
-      const topic = detectTopic(text);
+      // 주제 낱말이 없어도 공공데이터의 복지서비스 이름(기초연금, 치매검사 등)을 말했으면 복지 신청으로 본다.
+      const topic = detectTopic(text) || (ctx.isWelfareText && ctx.isWelfareText(text) ? 'welfare' : null);
       const day = parseDay(text, dayOptions);
       const hour = parseHour(text);
       if (!topic) return misheard(s, askTopic(s, '죄송해요. '));

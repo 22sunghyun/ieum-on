@@ -204,6 +204,8 @@ app.post('/api/analyze', async (req, res) => {
     card: aiResult.card,
     spokenExplanation: spoken.spokenText,
     spokenMeta: { engine: spoken.engine, source: spoken.source },
+    // 사용자가 말한 복지서비스(예: 기초연금)를 공공데이터에서 찾아 /api/services?ids= 로 먼저 보여 준다.
+    serviceIds: publicData.matchWelfareServices(safety.redactedText),
     safety,
     meta: aiResult.meta
   });
@@ -235,6 +237,7 @@ app.post('/api/dialog', async (req, res) => {
       { session, utterance: safety.redactedText, dayOptions: Array.isArray(dayOptions) ? dayOptions : [] },
       {
         defaultVenueId: defaultVenue(facilities)?.id,
+        isWelfareText: t => publicData.matchWelfareServices(t, 1).length > 0,
         venueName: id => (facilities.find(f => f.id === id) || {}).name,
         makeCard: async s => {
           const aiResult = await analyzeWithAI(
@@ -245,6 +248,11 @@ app.post('/api/dialog', async (req, res) => {
         }
       }
     );
+    if (result.kind === 'done') {
+      // 대화 전체(가린 문장)에서 사용자가 말한 복지서비스를 찾아 둔다.
+      const history = session && Array.isArray(session.history) ? session.history : [];
+      result.serviceIds = publicData.matchWelfareServices([...history, safety.redactedText].join(' '));
+    }
     await writeLog(role, 'dialog_turn', null, `kind=${result.kind}, stage=${result.stage || '-'}`);
     return res.json(result);
   } catch (err) {
@@ -311,7 +319,8 @@ app.get('/api/services', async (req, res) => {
     const lng = req.query.lng != null ? Number(req.query.lng) : publicData.DEMO_CENTER.lng;
     const facilities = await fetchFacilities();
 
-    const officialServices = topic ? publicData.findWelfareServices(topic, 3) : [];
+    const ids = String(req.query.ids || '').split(',').filter(id => /^wf-[A-Za-z0-9]+$/.test(id)).slice(0, 3);
+    const officialServices = topic || ids.length ? publicData.findWelfareServices(topic, 3, ids) : [];
     const nearbyVenues = sortByDistance(meetingVenues(facilities), lat, lng).slice(0, 5);
     const nearbyInstitutions = sortByDistance(
       facilities.filter(f => f.category === 'institution' && f.lat != null), lat, lng

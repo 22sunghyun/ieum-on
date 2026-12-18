@@ -7,6 +7,7 @@
 import safetyModule from '../../ieum_final/safety.js';
 import aiModule from '../../ieum_final/aiAnalyzer.js';
 import dialogModule from '../../ieum_final/dialog.js';
+import publicData from '../../ieum_final/publicData.js';
 
 const { evaluateSafety, redactPII, checkSubmission } = safetyModule;
 const { analyzeWithAI, explainSimplyWithAI } = aiModule;
@@ -15,39 +16,19 @@ const { runDialogTurn } = dialogModule;
 // aiAnalyzer.js는 process.env를 읽는다. Workers에는 process가 없을 수 있어서 빈 객체로 채운다.
 if (typeof globalThis.process === 'undefined') globalThis.process = { env: {} };
 
+const TOPIC_NAMES = { auth: '본인인증', welfare: '복지 신청', booking: '병원 예약', phone: '스마트폰 사용', companion: '말동무' };
 const VALID_TOPICS = new Set(['auth', 'welfare', 'booking', 'phone', 'companion']);
 const VALID_TIMES = new Set([10, 11, 14, 16]);
 const ACTIVE_STATES = new Set(['open', 'paired', 'in_progress', 'paused']);
 
 // --- 메모리 모드 초기 데이터 (ieum_final/server.js와 같음) ---
 const memory = {
-  facilities: [
-    {
-      id: 'plaza', name: '서울디지털동행플라자', short: '은평센터', short_name: '은평센터',
-      area: '구산동', street: '은평구 서오릉로 165, 2층', phone: '1566-2891',
-      source: 'https://didong.kr/about', source_url: 'https://didong.kr/about',
-      category: 'official', supported_topics: ['auth', 'welfare', 'booking', 'phone', 'companion'],
-      lat: 37.6114, lng: 126.9173
-    },
-    {
-      id: 'station', name: '역촌동 주민센터', short: '1층 입구', short_name: '1층 입구',
-      area: '역촌동', street: '은평구 연서로 59', phone: '02-351-5341',
-      source: 'https://mayor.ep.go.kr/dong/contents.do?key=4236', source_url: 'https://mayor.ep.go.kr/dong/contents.do?key=4236',
-      category: 'venue', supported_topics: ['auth', 'welfare', 'phone', 'companion'],
-      lat: 37.6061, lng: 126.9136
-    },
-    {
-      id: 'green', name: '녹번동 주민센터', short: '1층 입구', short_name: '1층 입구',
-      area: '녹번동', street: '은평구 은평로 195', phone: '02-351-5051',
-      source: 'https://woman.ep.go.kr/dong/contents.do?key=4260', source_url: 'https://woman.ep.go.kr/dong/contents.do?key=4260',
-      category: 'venue', supported_topics: ['auth', 'welfare', 'booking', 'phone', 'companion'],
-      lat: 37.6024, lng: 126.9292
-    }
-  ],
+  // 기관·만남 장소는 공공데이터(동작구, ieum_final/data/*.json)에서 읽는다. ieum_final/server.js와 같다.
+  // 도움자는 시연용 가상 인물이며, 동작구청 둘레에 있다.
   helpers: [
-    { id: 'h1', name: '김지우', verified: true, approval_status: 'approved', hours: [10, 14], places: ['plaza', 'station', 'green'], skills: ['auth', 'welfare', 'booking', 'phone', 'companion'], lat: 37.6105, lng: 126.9181 },
-    { id: 'h2', name: '이서준', verified: true, approval_status: 'approved', hours: [14, 16], places: ['plaza', 'station', 'green'], skills: ['auth', 'welfare', 'booking', 'phone', 'companion'], lat: 37.6052, lng: 126.9150 },
-    { id: 'h3', name: '박하늘', verified: false, approval_status: 'pending', hours: [], places: [], skills: [], lat: 37.6030, lng: 126.9280 }
+    { id: 'h1', name: '김지우', verified: true, approval_status: 'approved', certification: 'partner', experienced: ['digital'], hours: [10, 14], skills: ['auth', 'welfare', 'booking', 'phone', 'companion'], lat: 37.5135, lng: 126.9400 },
+    { id: 'h2', name: '이서준', verified: true, approval_status: 'approved', certification: 'vms1365', experienced: ['companion'], hours: [14, 16], skills: ['auth', 'welfare', 'booking', 'phone', 'companion'], lat: 37.5100, lng: 126.9450 },
+    { id: 'h3', name: '박하늘', verified: false, approval_status: 'pending', hours: [], skills: [], lat: 37.5080, lng: 126.9500 }
   ],
   requests: [],
   audit_logs: []
@@ -79,7 +60,7 @@ function createStore(env) {
   if (!cfg) {
     return {
       live: false,
-      facilities: async () => memory.facilities,
+      facilities: async () => publicData.listFacilities(),
       helpers: async () => memory.helpers,
       requests: async () => memory.requests,
       getRequest: async id => memory.requests.find(r => r.id === id) || null,
@@ -110,9 +91,8 @@ function createStore(env) {
   const enc = encodeURIComponent;
   return {
     live: true,
-    facilities: () => sbFetch(cfg, 'GET', 'facilities', {
-      query: 'select=id,name,short:short_name,area,street,phone,source:source_url,category,supported_topics,lat,lng&order=id.asc'
-    }),
+    // 기관은 DB가 아니라 공공데이터 파일에서 읽는다(Express 서버와 같음).
+    facilities: async () => publicData.listFacilities(),
     helpers: () => sbFetch(cfg, 'GET', 'helpers', { query: 'select=*&order=id.asc' }),
     requests: () => sbFetch(cfg, 'GET', 'requests', { query: 'select=*&order=created_at.desc' }),
     getRequest: async id => (await sbFetch(cfg, 'GET', 'requests', { query: `select=*&id=eq.${enc(id)}&limit=1` }))[0] || null,
@@ -166,18 +146,39 @@ function haversineKm(lat1, lng1, lat2, lng2) {
   return Number((R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a))).toFixed(2));
 }
 
+// PRD RT-3: 도움자 활동 위치에서 만남 장소까지 3km 안
+const MAX_HELPER_DISTANCE_KM = 3;
+function withinRange(helper, venue) {
+  if (!venue) return false;
+  const d = haversineKm(helper.lat, helper.lng, venue.lat, venue.lng);
+  return d != null && d <= MAX_HELPER_DISTANCE_KM;
+}
+
+// 만남 장소가 될 수 있는 곳: 좌표가 있는 경로당
+function meetingVenues(facilities) {
+  return facilities.filter(f => f.category === 'venue' && f.lat != null && f.lng != null);
+}
+function sortByDistance(rows, lat, lng) {
+  return rows
+    .map(r => ({ ...r, distanceKm: haversineKm(lat, lng, r.lat, r.lng) }))
+    .sort((a, b) => (a.distanceKm ?? 999) - (b.distanceKm ?? 999));
+}
+function defaultVenue(facilities) {
+  const c = publicData.DEMO_CENTER;
+  return sortByDistance(meetingVenues(facilities), c.lat, c.lng)[0];
+}
+
 function isEligible(helper, reqItem) {
   if (['P1','P2'].includes(reqItem.priority) ||
       (reqItem.summary_note && !evaluateSafety(reqItem.summary_note).allowed)) return false;
   const hours = Array.isArray(helper?.hours) ? helper.hours : [];
-  const places = Array.isArray(helper?.places) ? helper.places : [];
   const skills = Array.isArray(helper?.skills) ? helper.skills : [];
   return Boolean(
     helper &&
     helper.verified &&
     helper.approval_status === 'approved' &&
     hours.includes(Number(reqItem.hour)) &&
-    places.includes(reqItem.venue) &&
+    withinRange(helper, publicData.getFacility(reqItem.venue)) &&
     skills.includes(reqItem.topic)
   );
 }
@@ -259,6 +260,8 @@ route('POST', 'analyze', async ctx => {
     card: aiResult.card,
     spokenExplanation: spoken.spokenText,
     spokenMeta: { engine: spoken.engine, source: spoken.source },
+    // 사용자가 말한 복지서비스(예: 기초연금)를 공공데이터에서 찾아 /api/services?ids= 로 먼저 보여 준다.
+    serviceIds: publicData.matchWelfareServices(safety.redactedText),
     safety,
     meta: aiResult.meta
   });
@@ -288,16 +291,23 @@ route('POST', 'dialog', async ctx => {
     const result = await runDialogTurn(
       { session, utterance: safety.redactedText, dayOptions: Array.isArray(dayOptions) ? dayOptions : [] },
       {
+        defaultVenueId: defaultVenue(facilities)?.id,
+        isWelfareText: t => publicData.matchWelfareServices(t, 1).length > 0,
         venueName: id => (facilities.find(f => f.id === id) || {}).name,
         makeCard: async s => {
           const aiResult = await analyzeWithAI(
             { ...safety, topic: s.topic, redactedText: s.history.join(' ') },
             { dayOptions }
           );
-          return { ...aiResult.card, topic: s.topic, suggestedDay: s.day, suggestedHour: s.hour, suggestedVenue: 'plaza' };
+          return { ...aiResult.card, topic: s.topic, suggestedDay: s.day, suggestedHour: s.hour, suggestedVenue: defaultVenue(facilities)?.id };
         }
       }
     );
+    if (result.kind === 'done') {
+      // 대화 전체(가린 문장)에서 사용자가 말한 복지서비스를 찾아 둔다.
+      const history = session && Array.isArray(session.history) ? session.history : [];
+      result.serviceIds = publicData.matchWelfareServices([...history, safety.redactedText].join(' '));
+    }
     await writeLog(ctx.store, role, 'dialog_turn', null, `kind=${result.kind}, stage=${result.stage || '-'}`);
     return json(result);
   } catch (err) {
@@ -356,39 +366,27 @@ route('GET', 'facilities', async ctx => {
   return json({ facilities: rows });
 });
 
+// 안내 순서(PRD 10.3): 공식서비스 → 가까운 만남 장소(경로당) → 가까운 기관. 모두 출처·기준일 포함.
 route('GET', 'services', async ctx => {
   const { searchParams } = ctx.url;
   const topic = searchParams.get('topic');
-  const area = searchParams.get('area');
-  const lat = searchParams.get('lat');
-  const lng = searchParams.get('lng');
-  let rows = await ctx.store.facilities();
+  const lat = searchParams.get('lat') != null ? Number(searchParams.get('lat')) : publicData.DEMO_CENTER.lat;
+  const lng = searchParams.get('lng') != null ? Number(searchParams.get('lng')) : publicData.DEMO_CENTER.lng;
+  const facilities = await ctx.store.facilities();
 
-  if (area) rows = rows.filter(r => r.area.includes(area) || r.street.includes(area));
-  if (topic) rows = rows.filter(r => !Array.isArray(r.supported_topics) || r.supported_topics.includes(topic));
-
-  rows = rows.map(r => ({
-    id: r.id,
-    name: r.name,
-    short: r.short || r.short_name || '',
-    area: r.area,
-    street: r.street,
-    phone: r.phone || '',
-    category: r.category,
-    supported_topics: r.supported_topics || [],
-    source: r.source || r.source_url || '',
-    distanceKm: (lat != null && lng != null) ? haversineKm(Number(lat), Number(lng), r.lat, r.lng) : null
-  }));
-
-  if (lat != null && lng != null) {
-    rows.sort((a, b) => (a.distanceKm ?? 999) - (b.distanceKm ?? 999));
-  }
+  const ids = (searchParams.get('ids') || '').split(',').filter(id => /^wf-[A-Za-z0-9]+$/.test(id)).slice(0, 3);
+  const officialServices = (topic && VALID_TOPICS.has(topic)) || ids.length ? publicData.findWelfareServices(topic, 3, ids) : [];
+  const nearbyVenues = sortByDistance(meetingVenues(facilities), lat, lng).slice(0, 5);
+  const nearbyInstitutions = sortByDistance(
+    facilities.filter(f => f.category === 'institution' && f.lat != null), lat, lng
+  ).slice(0, 5);
 
   return json({
-    query: { topic: topic || null, area: area || null },
-    officialServices: rows.filter(r => r.category === 'official'),
-    nearbyVenues: rows.filter(r => r.category !== 'official'),
-    total: rows.length
+    query: { topic: topic || null, lat, lng },
+    officialServices,
+    nearbyVenues,
+    nearbyInstitutions,
+    total: officialServices.length + nearbyVenues.length + nearbyInstitutions.length
   });
 });
 
@@ -419,7 +417,7 @@ route('POST', 'recommendations', async ctx => {
         verified: h.verified,
         approval_status: h.approval_status,
         distanceKm: dist,
-        reason: `${targetVenue ? targetVenue.name : venue} · ${hour}시 활동 가능 · ${topic} 지원`
+        reason: `${targetVenue ? targetVenue.name : venue} 가까이 · ${hour}시 활동 가능 · ${TOPIC_NAMES[topic] || '도움'} 경험`
       };
     })
     .sort((a, b) => (a.distanceKm ?? 999) - (b.distanceKm ?? 999))

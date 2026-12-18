@@ -1,18 +1,17 @@
 // publicData.js - 공공데이터(data/places.json, data/welfare.json)를 읽어 기관·복지서비스를 찾는다.
 // 파일은 scripts/build-public-data.js가 공공데이터포털 CSV에서 만든다. AI가 기관 정보를 만들어 내지 않는다.
-const fs = require('fs');
-const path = require('path');
+// require로 읽어서 Node(Express)와 Cloudflare Pages Functions(번들러가 JSON을 묶음) 양쪽에서 같은 파일을 쓴다.
 
 // 거리 기준점(시연 지역 동작구청). 요청에 좌표가 없을 때만 쓴다.
 const DEMO_CENTER = { lat: 37.5124, lng: 126.9393 };
 
 function readJson(name) {
   try {
-    return JSON.parse(fs.readFileSync(path.join(__dirname, 'data', name), 'utf8'));
-  } catch (_e) {
-    console.warn(`[공공데이터] data/${name}이 없어요. node scripts/build-public-data.js 를 먼저 실행하세요.`);
-    return null;
-  }
+    if (name === 'places.json') return require('./data/places.json');
+    if (name === 'welfare.json') return require('./data/welfare.json');
+  } catch (_e) { /* 아래 경고 */ }
+  console.warn(`[공공데이터] data/${name}이 없어요. node scripts/build-public-data.js 를 먼저 실행하세요.`);
+  return null;
 }
 
 const placesFile = readJson('places.json');
@@ -44,16 +43,58 @@ function listFacilities() {
   return FACILITIES;
 }
 
-function findWelfareServices(topic, limit = 3) {
+// 사용자가 한 말에서 복지서비스 이름을 찾는다(예: "기초연금 신청" → 기초연금). AI가 아니라 공공데이터의 서비스명과 글자를 맞춰 본다.
+// 너무 흔한 말(신청·지원·노인 등)만 겹치는 것은 버리고, 어르신과 상관없는 대상(아동·청년 등)은 사용자가 말했을 때만 고른다.
+const GENERIC = /^(신청|지원|센터|서비|비스|사업|도움|주민|에서|노인|어르|르신|운영|급여|하는|해요|싶어|받고|으면|관련|정보|이용|제도)$/;
+const OTHER_TARGET = /아이|아동|영유아|유아|청소년|초등|청년|학생|임산부|산모|출산|여성|한부모|군|장병|농어|농업|어업|근로자|산재|보훈|장애|난청|자살/;
+// 두 글자만 겹칠 때는 뜻이 분명한 말만 인정한다("검사", "병원"처럼 흔한 말로 엉뚱한 서비스가 나오지 않게).
+const KEY2 = /^(틀니|치매|돌봄|연금|보청|난방|월세|주거|요양|일자|임플)$/;
+const ELDER_HINT = /노인|어르신|기초연금|장기요양|치매|경로|독거|틀니|임플란트|보청|돌봄/;
+function longestCommon(a, b) {
+  let best = '';
+  for (let i = 0; i < a.length; i++) {
+    for (let j = i + 2; j <= a.length; j++) {
+      const sub = a.slice(i, j);
+      if (!b.includes(sub)) break;
+      if (sub.length > best.length) best = sub;
+    }
+  }
+  return best;
+}
+function matchWelfareServices(text, limit = 3) {
+  const t = String(text || '').replace(/[^가-힣0-9A-Za-z]/g, '').slice(0, 300);
+  if (t.length < 2) return [];
+  const scored = [];
+  for (const s of WELFARE) {
+    const name = s.name.replace(/[^가-힣0-9A-Za-z]/g, '');
+    const hit = longestCommon(name, t);
+    if (hit.length < 2 || GENERIC.test(hit) || (hit.length === 2 && !KEY2.test(hit))) continue;
+    if (OTHER_TARGET.test(s.name + ' ' + (s.contact || '')) && !OTHER_TARGET.test(t)) continue;
+    const score = hit.length * 10 + (ELDER_HINT.test(s.name) ? 5 : 0) + (t.includes(name) ? 20 : 0) - name.length / 100;
+    scored.push({ s, score });
+  }
+  return scored.sort((a, b) => b.score - a.score).slice(0, limit).map(x => x.s.id);
+}
+
+// "국민연금공단1355 보건복지상담센터129" → { name: '국민연금공단', phone: '1355' } (원본 문의처의 첫 대표번호)
+function shortNumberOf(contact) {
+  const m = String(contact || '').match(/([가-힣A-Za-z]+)\s*(?:콜센터)?\s*(?:국번없이\s*)?(\d{3,4})(?!\d|-)/);
+  return m ? { name: m[1], phone: m[2], source: 'contact' } : null;
+}
+
+function findWelfareServices(topic, limit = 3, preferIds = []) {
   const names = TOPIC_SERVICES[topic] || [];
-  return names
-    .map(n => WELFARE.find(s => s.name === n))
-    .filter(Boolean)
+  const preferred = (Array.isArray(preferIds) ? preferIds : []).map(id => WELFARE.find(s => s.id === id));
+  const curated = names.map(n => WELFARE.find(s => s.name === n));
+  return [...preferred, ...curated]
+    .filter((s, i, arr) => s && arr.findIndex(o => o && o.id === s.id) === i)
     .slice(0, limit)
     .map(s => ({
       id: s.id, name: s.name, short: '', area: '', street: s.summary, phone: s.phone,
       category: 'official', supported_topics: [topic], contact: s.contact, ministry: s.ministry,
-      source: s.url || s.source, source_name: s.source, source_date: s.source_date, lat: null, lng: null
+      source: s.url || s.source, source_name: s.source, source_date: s.source_date, lat: null, lng: null,
+      // 전화번호 칸이 비었으면 원본 문의처 글(예: "국민연금공단1355")의 대표번호를 쓰고, 그것도 없으면 보건복지상담센터 129.
+      contact_hint: s.phone ? null : (shortNumberOf(s.contact) || { name: '보건복지상담센터', phone: '129', source: 'https://www.129.go.kr' })
     }));
 }
 
@@ -76,4 +117,4 @@ const FACILITIES = PLACES.map(p => {
 const BY_ID = new Map(PLACES.map(p => [p.id, p]));
 function getFacility(id) { return BY_ID.get(id) || null; }
 
-module.exports = { getFacility, DEMO_CENTER, listFacilities, findWelfareServices, loaded: PLACES.length > 0 };
+module.exports = { getFacility, DEMO_CENTER, listFacilities, findWelfareServices, matchWelfareServices, loaded: PLACES.length > 0 };
