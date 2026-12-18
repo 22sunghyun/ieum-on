@@ -15,6 +15,7 @@ const { evaluateSafety, redactPII, checkSubmission } = require('./safety');
 const { analyzeWithAI, explainSimplyWithAI } = require('./aiAnalyzer');
 const { runDialogTurn } = require('./dialog');
 const publicData = require('./publicData');
+const { rankHelpers, MatchNotAllowedError } = require('../03_개발/matching/rankHelpers.ts');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -24,8 +25,8 @@ const SUPABASE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABA
 let supabase = null;
 const memoryStore = {
   helpers: [
-    { id: 'h1', name: '김지우', verified: true, approval_status: 'approved', hours: [10, 14], skills: ['auth', 'welfare', 'booking', 'phone', 'companion'], lat: 37.5135, lng: 126.9400 },
-    { id: 'h2', name: '이서준', verified: true, approval_status: 'approved', hours: [14, 16], skills: ['auth', 'welfare', 'booking', 'phone', 'companion'], lat: 37.5100, lng: 126.9450 },
+    { id: 'h1', name: '김지우', verified: true, approval_status: 'approved', certification: 'partner', experienced: ['digital'], hours: [10, 14], skills: ['auth', 'welfare', 'booking', 'phone', 'companion'], lat: 37.5135, lng: 126.9400 },
+    { id: 'h2', name: '이서준', verified: true, approval_status: 'approved', certification: 'vms1365', experienced: ['companion'], hours: [14, 16], skills: ['auth', 'welfare', 'booking', 'phone', 'companion'], lat: 37.5100, lng: 126.9450 },
     { id: 'h3', name: '박하늘', verified: false, approval_status: 'pending', hours: [], skills: [], lat: 37.5080, lng: 126.9500 }
   ],
   requests: [],
@@ -352,28 +353,54 @@ app.post('/api/recommendations', async (req, res) => {
 
     const [helpers, facilities] = await Promise.all([fetchHelpers(), fetchFacilities()]);
     const targetVenue = facilities.find(f => f.id === venue);
+    if (!targetVenue) return res.status(400).json({ error: '만남 장소를 확인해 주세요.', allowed: false, recommendations: [] });
     const reqItem = { topic, venue, hour: Number(hour), day };
 
-    const candidates = helpers
-      .filter(h => isEligible(h, reqItem))
-      .map(h => {
-        const dist = targetVenue ? haversineKm(h.lat, h.lng, targetVenue.lat, targetVenue.lng) : null;
-        return {
-          id: h.id,
-          name: h.name,
-          verified: h.verified,
-          approval_status: h.approval_status,
-          distanceKm: dist,
-          reason: `${targetVenue ? targetVenue.name : venue} · ${hour}시 활동 가능 · ${topic} 지원`
-        };
-      })
-      .sort((a, b) => (a.distanceKm ?? 999) - (b.distanceKm ?? 999))
-      .slice(0, Math.min(Number(limit) || 3, 3));
+    // 1) 서버 필수 조건(인증·승인·시간·3km·안전)으로 거른 뒤 2) PRD 9.2 점수순으로 최대 3명 (RT-4, RT-5)
+    const eligible = helpers.filter(h => isEligible(h, reqItem));
+    const hh = String(Number(hour)).padStart(2, '0');
+    let ranked;
+    try {
+      ranked = rankHelpers(
+        {
+          id: 'preview', type: topic === 'companion' ? 'companion' : 'digital', risk: 'medium',
+          place: { lat: targetVenue.lat, lng: targetVenue.lng },
+          desiredStart: `${day}T${hh}:00:00+09:00`
+        },
+        eligible.map(h => ({
+          id: h.id, certification: h.certification || 'idOnly', certificationValid: true,
+          types: ['digital', 'companion'], experienced: h.experienced || [],
+          base: { lat: h.lat, lng: h.lng },
+          availability: (h.hours || []).map(x => {
+            const t = String(x).padStart(2, '0');
+            return { start: `${day}T${t}:00:00+09:00`, end: `${day}T${t}:59:59+09:00` };
+          }),
+          restricted: false
+        })),
+        { limit: Math.min(Number(limit) || 3, 3) }
+      );
+    } catch (e) {
+      if (e instanceof MatchNotAllowedError) return res.status(403).json({ allowed: false, error: e.message, recommendations: [] });
+      throw e;
+    }
+    const byId = new Map(eligible.map(h => [h.id, h]));
+    const candidates = ranked.map(r => ({
+      id: r.helperId,
+      name: byId.get(r.helperId).name,
+      verified: true,
+      approval_status: 'approved',
+      score: r.total,
+      distanceKm: Number(r.distanceKm.toFixed(2)),
+      reason: r.reason
+    }));
 
     res.json({
       allowed: true,
       totalEligible: candidates.length,
-      recommendations: candidates
+      recommendations: candidates,
+      // RT-6: 후보가 없으면 숨기지 않고 알린다. 화면은 공식서비스·기관 안내(/api/services)로 이어 간다.
+      unmatched: candidates.length === 0,
+      message: candidates.length === 0 ? '지금 맞는 도움자가 없어요. 공식서비스와 가까운 기관을 먼저 안내해 드릴게요.' : undefined
     });
   } catch (err) {
     res.status(500).json({ error: err.message });

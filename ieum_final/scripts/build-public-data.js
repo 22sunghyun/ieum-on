@@ -84,9 +84,41 @@ const welfare = load('복지서비스정보(중앙부처)_15083323.csv').map(r =
   };
 });
 
+// 좌표 없는 장소는 주소로 대략 위치(도로 단위)를 구한다. OpenStreetMap Nominatim, 초당 1건 제한.
+// 결과는 data/geocode-cache.json에 저장해 다시 부르지 않는다. 정확한 건물 위치가 아니므로 geo:'road'로 표시한다.
+const CACHE_FILE = path.join(OUT, 'geocode-cache.json');
 fs.mkdirSync(OUT, { recursive: true });
-const count = places.reduce((a, p) => ((a[p.kind] = (a[p.kind] || 0) + 1), a), {});
+const cache = fs.existsSync(CACHE_FILE) ? JSON.parse(fs.readFileSync(CACHE_FILE, 'utf8')) : {};
+const cleanAddr = a => a.replace(/\(.*?\)/g, '').replace(/,.*$/, '').replace(/([로길])(\d+)(?=\s|$)/, '$1 $2').trim();
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+async function geocode(addr) {
+  const q = cleanAddr(addr);
+  if (q in cache) return cache[q];
+  const url = 'https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=kr&q=' + encodeURIComponent(q);
+  let hit = null;
+  try {
+    const res = await fetch(url, { headers: { 'User-Agent': 'ieumon-prototype-geocoder' } });
+    const j = await res.json();
+    if (j[0] && j[0].display_name.includes(REGION)) hit = { lat: Number(j[0].lat), lng: Number(j[0].lon) };
+  } catch (_e) { return null; } // 실패는 캐시하지 않고 다음 실행에서 다시 시도
+  cache[q] = hit;
+  await sleep(1100);
+  return hit;
+}
+
+async function main() {
+  if (!process.argv.includes('--no-geocode')) {
+    for (const p of places.filter(x => x.lat == null)) {
+      const g = await geocode(p.address);
+      if (g) { p.lat = g.lat; p.lng = g.lng; p.geo = 'road'; }
+    }
+    fs.writeFileSync(CACHE_FILE, JSON.stringify(cache, null, 1));
+  }
+  const count = places.reduce((a, p) => ((a[p.kind] = (a[p.kind] || 0) + 1), a), {});
 fs.writeFileSync(path.join(OUT, 'places.json'), JSON.stringify({ region: REGION, built: TODAY, places }, null, 1));
 fs.writeFileSync(path.join(OUT, 'welfare.json'), JSON.stringify({ built: TODAY, services: welfare }, null, 1));
 console.log(REGION, '장소', places.length, count, '/ 복지서비스', welfare.length);
-console.log('좌표 있는 장소', places.filter(p => p.lat != null).length);
+console.log('좌표 있는 장소', places.filter(p => p.lat != null).length, '(그중 주소로 구한 대략 위치', places.filter(p => p.geo).length + ')');
+}
+main();
