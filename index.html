@@ -216,13 +216,14 @@ function go(screen, extra) {
   if (['mine', 'detail', 'h_home', 'h_mine', 'h_progress', 'h_finish', 'a_home'].includes(screen)) syncLists();
   if (isUser() && VOICE_SCREENS.has(screen)) voiceFor(screen);
 }
-function hangup() { go(isUser() ? 'main' : (isHelper() ? 'h_home' : 'a_home')); }
+function hangup() { closeMic(); go(isUser() ? 'main' : (isHelper() ? 'h_home' : 'a_home')); }
 
 // ---- 음성 인식 (Web Speech API, 실패 시 눌러서 고르기/글로 적기로 단계 전환) ----
 let recognizer = null;
 let talkToken = 0;
 function stopVoice() {
   talkToken++;
+  if (sttCancel) { try { sttCancel(); } catch (_e) {} }
   try { if ('speechSynthesis' in window) window.speechSynthesis.cancel(); } catch (_e) {}
   if (recognizer) { try { recognizer.onresult = recognizer.onend = recognizer.onerror = null; recognizer.abort(); } catch (_e) {} recognizer = null; }
 }
@@ -338,7 +339,84 @@ function voiceFor(screen) {
   return voiceAsk(pageText(), null); // finding, paired, notFound: 말만 한다
 }
 // 반환: { text } | { error: 'unsupported' | 'denied' }
+// ---- 서버 전사 (아이폰 Safari: 브라우저 음성 인식은 누른 직후가 아니면 시작이 막혀 두 번째 말부터 안 됨) ----
+// 마이크를 '전화 걸기'를 누를 때 한 번 열어 두고, 말소리가 시작되고 끝나는 것을 소리 크기로 알아 녹음한 뒤 /api/transcribe로 보낸다.
+const isIOS = () => /iPhone|iPad|iPod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+function useServerStt() { return isIOS() && !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia) && !!(window.AudioContext || window.webkitAudioContext); }
+let mic = null; // { stream, ctx, node, chunks, rate, active }
+async function openMic() {
+  if (mic && mic.stream.getTracks().every(t => t.readyState === 'live')) { try { await mic.ctx.resume(); } catch (_e) {} return mic; }
+  const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } });
+  const AC = window.AudioContext || window.webkitAudioContext;
+  const ctx = new AC();
+  try { await ctx.resume(); } catch (_e) {}
+  const src = ctx.createMediaStreamSource(stream);
+  const node = ctx.createScriptProcessor(4096, 1, 1);
+  const m = mic = { stream, ctx, node, rate: ctx.sampleRate, onFrame: null };
+  node.onaudioprocess = e => { if (m.onFrame) m.onFrame(new Float32Array(e.inputBuffer.getChannelData(0))); };
+  const mute = ctx.createGain(); mute.gain.value = 0;
+  src.connect(node); node.connect(mute); mute.connect(ctx.destination);
+  return m;
+}
+function closeMic() {
+  if (!mic) return;
+  try { mic.node.onaudioprocess = null; mic.stream.getTracks().forEach(t => t.stop()); mic.ctx.close(); } catch (_e) {}
+  mic = null;
+}
+function encodeWav(chunks, rate) {
+  let len = 0; chunks.forEach(c => len += c.length);
+  const all = new Float32Array(len); let o = 0; chunks.forEach(c => { all.set(c, o); o += c.length; });
+  const target = 16000, ratio = rate / target, n = Math.floor(all.length / ratio);
+  const buf = new ArrayBuffer(44 + n * 2), v = new DataView(buf);
+  const w = (i, str) => { for (let k = 0; k < str.length; k++) v.setUint8(i + k, str.charCodeAt(k)); };
+  w(0, 'RIFF'); v.setUint32(4, 36 + n * 2, true); w(8, 'WAVEfmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+  v.setUint32(24, target, true); v.setUint32(28, target * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true); w(36, 'data'); v.setUint32(40, n * 2, true);
+  for (let i = 0; i < n; i++) { const x = Math.max(-1, Math.min(1, all[Math.floor(i * ratio)])); v.setInt16(44 + i * 2, x < 0 ? x * 0x8000 : x * 0x7fff, true); }
+  let bin = ''; const u8 = new Uint8Array(buf); for (let i = 0; i < u8.length; i += 0x8000) bin += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000));
+  return btoa(bin);
+}
+let sttCancel = null;
+async function listenServer() {
+  let m;
+  try { m = await openMic(); } catch (_e) { return { error: 'denied' }; }
+  const tok = talkToken;
+  const chunks = []; // 말소리가 시작되기 직전 조각까지 함께 담는다
+  let pre = [], spoke = false, silentMs = 0, totalMs = 0, noiseFloor = null;
+  const result = await new Promise(resolve => {
+    const done = v => { m.onFrame = null; sttCancel = null; resolve(v); };
+    sttCancel = () => done(null);
+    m.onFrame = f => {
+      if (tok !== talkToken) { done(null); return; }
+      let sum = 0; for (let i = 0; i < f.length; i++) sum += f[i] * f[i];
+      const rms = Math.sqrt(sum / f.length), ms = f.length / m.rate * 1000;
+      totalMs += ms;
+      if (noiseFloor === null) noiseFloor = rms; else if (!spoke) noiseFloor = Math.min(noiseFloor * 0.9 + rms * 0.1, 0.03);
+      const loud = rms > Math.max(0.02, noiseFloor * 3);
+      if (!spoke) {
+        pre.push(f); if (pre.length > 4) pre.shift();
+        if (loud) { spoke = true; chunks.push(...pre); silentMs = 0; paintListeningHint(true); }
+        else if (totalMs > 8000) done(chunks); // 8초 동안 말이 없음
+        return;
+      }
+      chunks.push(f);
+      silentMs = loud ? 0 : silentMs + ms;
+      if (silentMs > 1300 || totalMs > 15000) done(chunks);
+    };
+  });
+  if (result === null) return { text: '', cancelled: true };
+  if (!spoke || !result.length) return { text: '' };
+  try { setTalk({ talkStatus: 'thinking' }); } catch (_e) {}
+  try {
+    const r = await api('/api/transcribe', { method: 'POST', body: { audio: encodeWav(result, m.rate), format: 'wav' } });
+    const text = (r.text || '').trim();
+    state.heard = text; paintTalk();
+    return { text };
+  } catch (_e) { return { error: 'unsupported' }; }
+}
+function paintListeningHint() {}
+
 function listenOnce() {
+  if (useServerStt()) return listenServer();
   return new Promise(resolve => {
     const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
     if (!SR) { resolve({ error: 'unsupported' }); return; }
@@ -384,7 +462,8 @@ function primeAudio() {
     }
   } catch (_e) {}
   try {
-    if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
+    if (useServerStt()) openMic().catch(() => {}); // 누른 순간에 열어 두면 이후 차례는 누르지 않아도 계속 듣는다
+    else if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
       navigator.mediaDevices.getUserMedia({ audio: true }).then(st => st.getTracks().forEach(t => t.stop())).catch(() => {});
     }
   } catch (_e) {}
