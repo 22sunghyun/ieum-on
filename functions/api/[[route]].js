@@ -17,7 +17,7 @@ const { evaluateSafety, redactPII, checkSubmission } = safetyModule;
 const { analyzeWithAI, explainSimplyWithAI, classifyTopicWithAI } = aiModule;
 const { runDialogTurn } = dialogModule;
 const { CLOSED_STATE, normalizeRoute, buildClosure } = closureModule;
-const publicData = publicDataCoreModule.createPublicData(publicDataSource.places, publicDataSource.welfare);
+const publicData = publicDataCoreModule.createPublicData(publicDataSource.places, publicDataSource.welfare, publicDataSource.hospitals);
 
 // aiAnalyzer.js는 process.env를 읽는다. Workers에는 process가 없을 수 있어서 빈 객체로 채운다.
 if (typeof globalThis.process === 'undefined') globalThis.process = { env: {} };
@@ -189,7 +189,15 @@ function buildPublicDataContext(text = '', topic = null, lat = publicData.DEMO_C
     lng
   ).slice(0, 3);
 
-  return { serviceIds, officialServices, nearbyVenues, nearbyInstitutions };
+  const nearbyHospitals = nearbyHospitalsFor(topic, publicData.deptOf(text), lat, lng, 3);
+
+  return { serviceIds, officialServices, nearbyVenues, nearbyInstitutions, nearbyHospitals };
+}
+
+// 병원 예약 요청이거나 진료과를 말했을 때만 가까운 병·의원을 보여 준다 (국립중앙의료원 병·의원 찾기 API에서 미리 받은 목록).
+function nearbyHospitalsFor(topic, dept, lat, lng, limit) {
+  if (topic !== 'booking' && !dept) return [];
+  return sortByDistance(publicData.findHospitals(dept), lat, lng).slice(0, limit);
 }
 
 function withinRange(helper, venue) {
@@ -404,7 +412,7 @@ route('GET', 'facilities', async ctx => {
   return json({ facilities: rows });
 });
 
-// 안내 순서(PRD 10.3): 공식서비스 → 가까운 만남 장소(경로당) → 가까운 기관. 모두 출처·기준일 포함.
+// 안내 순서(PRD 10.3): 공식서비스 → 가까운 만남 장소(경로당) → 가까운 기관. 병원 예약이면 가까운 병·의원도. 모두 출처·기준일 포함.
 route('GET', 'services', async ctx => {
   const { searchParams } = ctx.url;
   const topic = searchParams.get('topic');
@@ -418,13 +426,17 @@ route('GET', 'services', async ctx => {
   const nearbyInstitutions = sortByDistance(
     facilities.filter(f => f.category === 'institution' && f.lat != null), lat, lng
   ).slice(0, 5);
+  // dept: 정해진 진료과 낱말만 받는다 (publicDataCore DEPTS). 사용자 말 원문은 받지 않는다.
+  const dept = publicDataCoreModule.DEPTS.includes(searchParams.get('dept')) ? searchParams.get('dept') : null;
+  const nearbyHospitals = nearbyHospitalsFor(topic, dept, lat, lng, 3);
 
   return json({
-    query: { topic: topic || null, lat, lng },
+    query: { topic: topic || null, dept, lat, lng },
     officialServices,
     nearbyVenues,
     nearbyInstitutions,
-    total: officialServices.length + nearbyVenues.length + nearbyInstitutions.length
+    nearbyHospitals,
+    total: officialServices.length + nearbyVenues.length + nearbyInstitutions.length + nearbyHospitals.length
   });
 });
 

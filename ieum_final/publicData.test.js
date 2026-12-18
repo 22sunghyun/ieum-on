@@ -48,3 +48,45 @@ test('대화: 주제 낱말 없이 복지서비스 이름만 말해도 복지 �
   const r2 = await runDialogTurn({ session: null, utterance: '치매검사 받고 싶어요', dayOptions: [] }, {});
   assert.notEqual(r2.session && r2.session.topic, 'welfare');
 });
+
+// 병·의원: 실제 파일은 scripts/fetch-hospitals.js가 API에서 받는다. 여기서는 같은 모양의 가짜 두 곳으로 확인한다.
+const { createPublicData, deptOf, todayHours } = require('./publicDataCore');
+const { buildClosure } = require('./closure');
+const FAKE_HOSPITALS = {
+  hospitals: [
+    { id: 'hosp-A1', kind: 'hospital', category: 'hospital', name: '상도튼튼치과의원', type: '의원', address: '서울특별시 동작구 상도로 1', phone: '02-000-0001', lat: 37.5125, lng: 126.9395, hours: { 1: ['09:00', '18:00'] }, source: '국립중앙의료원_전국 병·의원 찾기 서비스(15000736)', source_date: '2026-12-19' },
+    { id: 'hosp-B2', kind: 'hospital', category: 'hospital', name: '노량진내과의원', type: '의원', address: '서울특별시 동작구 노량진로 2', phone: '02-000-0002', lat: 37.5130, lng: 126.9400, hours: {}, source: '국립중앙의료원_전국 병·의원 찾기 서비스(15000736)', source_date: '2026-12-19' },
+    { id: 'hosp-C3', name: '좌표없는의원', lat: null, lng: null }
+  ]
+};
+
+test('병·의원: 말한 진료과만 고르고, 오늘 진료시간을 붙인다', () => {
+  const pd = createPublicData(null, null, FAKE_HOSPITALS);
+  assert.equal(pd.hospitalsLoaded, true);
+  assert.equal(deptOf('이가 아파서 병원 가고 싶어요'), '치과');
+  assert.equal(deptOf('내과 예약 도와주세요'), '내과');
+  assert.equal(deptOf('병원 앱으로 예약하고 싶어요'), null);
+  assert.deepEqual(pd.findHospitals('치과').map(h => h.name), ['상도튼튼치과의원']);
+  assert.equal(pd.findHospitals(null).length, 2); // 좌표 없는 곳은 뺀다
+  assert.equal(pd.findHospitals('<script>').length, 2); // 정해진 진료과 낱말만 받는다
+  const monday = new Date('2026-12-21T01:00:00Z'); // 한국 시간 월요일 오전 10시
+  assert.equal(todayHours({ 1: ['09:00', '18:00'] }, monday), '오늘 09:00~18:00 진료');
+  assert.equal(todayHours({ 2: ['09:00', '18:00'] }, monday), '오늘은 진료 안 함');
+  assert.equal(pd.findHospitals('치과', monday)[0].todayHours, '오늘 09:00~18:00 진료');
+});
+
+test('병·의원: 만남 장소가 아니며, 고르면 전화번호와 주소로 요청을 마친다', () => {
+  const pd = createPublicData(null, null, FAKE_HOSPITALS);
+  const h = pd.listFacilities().find(f => f.id === 'hosp-A1');
+  assert.equal(h.category, 'hospital');
+  assert.deepEqual(h.supported_topics, []);
+  const c = buildClosure('venue', h);
+  assert.equal(c.phone, '02-000-0001');
+  assert.equal(c.address, '서울특별시 동작구 상도로 1');
+  assert.match(c.source, /15000736/);
+});
+
+test('병·의원 파일을 아직 안 받았으면 빈 목록으로 동작한다', () => {
+  assert.equal(createPublicData(null, null, { hospitals: [] }).findHospitals(null).length, 0);
+  assert.equal(createPublicData(null, null, undefined).hospitalsLoaded, false);
+});

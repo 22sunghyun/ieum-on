@@ -158,7 +158,7 @@ const state = {
   who: (sessionStorage.getItem('ieumon-role') || 'user'),
   screen: 'home',
   raw: '', safety: null, card: null, form: null, current: null,
-  mine: [], available: [], helpers: [], officialServices: [], nearbyVenues: [], nearbyInstitutions: [], recs: null,
+  mine: [], available: [], helpers: [], officialServices: [], nearbyVenues: [], nearbyInstitutions: [], nearbyHospitals: [], recs: null,
   auditLogs: [], listenAttempts: 0, pollTimer: null, busy: false,
   bigText: localStorage.getItem('ieumon-big') === '1',
   rate: Number(localStorage.getItem('ieumon-rate')) || 0.85,
@@ -204,7 +204,18 @@ const QUICK_PHRASES = [
   { topic: 'booking', text: '병원 앱으로 진료 예약을 하고 싶어요.' }
 ];
 function venueById(id) {
-  return [...state.officialServices, ...state.nearbyVenues].find(v => v.id === id);
+  return [...state.officialServices, ...state.nearbyVenues, ...state.nearbyHospitals].find(v => v.id === id);
+}
+// 사용자가 말한 진료과 (서버 publicDataCore.js deptOf와 같은 규칙). 정해진 낱말만 서버로 보낸다.
+const DEPTS = ['치과', '한의원', '안과', '이비인후과', '정형외과', '내과', '피부과', '비뇨', '산부인과', '신경', '재활', '가정의학', '요양병원', '정신'];
+function deptOf(text) {
+  const t = String(text || '').replace(/\s/g, '');
+  if (/한방|한의/.test(t)) return '한의원';
+  if (/이가|잇몸|틀니|임플란트|치아/.test(t)) return '치과';
+  if (/눈이|눈에|백내장|녹내장|시력/.test(t)) return '안과';
+  if (/귀가|귀에|코가|목이|보청/.test(t)) return '이비인후과';
+  if (/허리|무릎|관절|어깨/.test(t)) return '정형외과';
+  return DEPTS.find(d => t.includes(d)) || null;
 }
 
 // ---- 화면 전환 ----
@@ -264,6 +275,13 @@ const VOICE_SCREENS = new Set(['connect', 'venueInfo', 'closed', 'finding', 'pai
 const DIGIT_WORDS = '공일이삼사오육칠팔구';
 function spokenPhone(p) { return String(p || '').replace(/\d/g, n => DIGIT_WORDS[n]).replace(/-/g, ', '); }
 function walkMin(km) { return Math.max(1, Math.round(km * 12)); }
+// "오늘 09:00~18:00 진료" → "오늘 9시부터 오후 6시까지 진료해요."
+function hoursSpoken(h) {
+  const m = String(h || '').match(/(\d\d):(\d\d)~(\d\d):(\d\d)/);
+  if (!m) return h ? '오늘은 진료를 안 해요.' : '';
+  const at = (hh, mm) => hourText(Number(hh)) + (mm !== '00' ? ' ' + Number(mm) + '분' : '');
+  return `오늘 ${at(m[1], m[2])}부터 ${at(m[3], m[4])}까지 진료해요.`;
+}
 // 전화번호가 없는 곳(경로당 등)은 가까운 복지관 번호를 문의처로 쓴다. 서버가 contact_hint로 준다.
 function contactOf(v) {
   if (!v) return null;
@@ -296,19 +314,21 @@ async function voiceAsk(text, parse, retryText) {
 const YES_RE = /네|예|응|좋아|그래|갈게|여기|맞아|그렇/;
 const NO_RE = /아니|다른|싫|뒤로|돌아/;
 function connectText() {
-  const official = state.officialServices[0], nearby = state.nearbyVenues[0];
+  const official = state.officialServices[0], nearby = state.nearbyVenues[0], hospital = state.nearbyHospitals[0];
   const parts = [];
   if (official) {
     const c = contactOf(official);
     parts.push(`먼저, 무료 공식 서비스가 있어요. ${official.name}.` + (c && !c.hint ? ` 전화번호는 ${spokenPhone(c.phone)}예요.` : ''));
   }
+  if (hospital) parts.push(`가까운 병원으로는 ${hospital.name}. ${hospital.distanceKm != null ? '걸어서 ' + walkMin(hospital.distanceKm) + '분이에요. ' : ''}${hoursSpoken(hospital.todayHours)}`);
   if (nearby) parts.push(`가까운 곳으로는 ${nearby.name}. ${nearby.distanceKm != null ? '걸어서 ' + walkMin(nearby.distanceKm) + '분이에요.' : '가까워요.'}`);
-  if (official || nearby) parts.push('직접 안내를 받기 어려우시면 도움자와 함께 갈 수도 있어요. 공식 서비스, 가까운 곳, 도움자 중에 어디로 연결해 드릴까요?');
+  if (official || nearby || hospital) parts.push(`직접 안내를 받기 어려우시면 도움자와 함께 갈 수도 있어요. 공식 서비스, ${hospital ? '병원, ' : ''}가까운 곳, 도움자 중에 어디로 연결해 드릴까요?`);
   else parts.push('맞는 공식 서비스를 찾지 못했어요. 도움자를 찾아 드릴까요?');
   return parts.join(' ');
 }
 function parseConnect(t) {
   if (/도움자|사람|셋째|세 ?번째|3번|삼번|같이|함께|봉사/.test(t)) return () => chooseHelper();
+  if (/병원|의원|치과|한의원|진료/.test(t) && state.nearbyHospitals[0]) return () => go('venueInfo', { connectVenueId: state.nearbyHospitals[0].id });
   if (/경로당|가까운|둘째|두 ?번째|2번|이번|걸어|센터|복지관/.test(t) && state.nearbyVenues[0]) return () => go('venueInfo', { connectVenueId: state.nearbyVenues[0].id });
   if (/공식|무료|첫째|첫 ?번째|1번|일번|상담|서비스/.test(t) && state.officialServices[0]) return () => closeWith('official', state.officialServices[0]);
   return null;
@@ -317,6 +337,7 @@ function venueText(v) {
   const c = contactOf(v);
   let t = `${v.name}. ${v.distanceKm != null ? '걸어서 ' + walkMin(v.distanceKm) + '분이에요.' : '가까운 곳이에요.'}`;
   if (v.street) t += ` 주소는 ${v.street}예요.`;
+  if (v.todayHours) t += ' ' + hoursSpoken(v.todayHours);
   if (c) t += c.hint ? ` 이곳은 전화번호가 없어서, 가까운 ${c.name} ${spokenPhone(c.phone)}로 물어보실 수 있어요.` : ` 전화번호는 ${spokenPhone(c.phone)}예요.`;
   return t + ' 여기로 갈까요?';
 }
@@ -326,7 +347,7 @@ function pageText() {
   return Array.from(els).map(e => e.innerText.replace(/\s+/g, ' ').trim()).filter(Boolean).join(' ').replace(/\d/g, n => DIGIT_WORDS[n]);
 }
 function voiceFor(screen) {
-  if (screen === 'connect') return voiceAsk(connectText(), parseConnect, '잘 못 들었어요. 공식 서비스, 가까운 곳, 도움자 중에 말씀해 주세요.');
+  if (screen === 'connect') return voiceAsk(connectText(), parseConnect, `잘 못 들었어요. 공식 서비스, ${state.nearbyHospitals[0] ? '병원, ' : ''}가까운 곳, 도움자 중에 말씀해 주세요.`);
   if (screen === 'venueInfo') {
     const v = venueById(state.connectVenueId) || state.nearbyVenues[0];
     if (!v) return;
@@ -806,11 +827,13 @@ function sourceNote(v) {
 function screenConnect() {
   const official = state.officialServices[0];
   const nearby = state.nearbyVenues[0] || venueById(state.form.venue);
+  const hospital = state.nearbyHospitals[0];
   return `<div class="eo-screen">
     ${speakerAI()}
     ${subtitle('어디로<br>연결할까요?')}
     <div class="eo-rows">
       ${official ? `<button type="button" class="eo-row" data-act="pickOfficial"><b>${escapeHtml(official.name)}</b><span class="meta">무료</span></button>` : ''}
+      ${hospital ? `<button type="button" class="eo-row" data-act="pickNearby" data-venue="${hospital.id}"><b>${escapeHtml(hospital.name)}</b><span class="meta">병원 · ${hospital.distanceKm!=null?hospital.distanceKm+'km':'가까워요'}</span></button>` : ''}
       ${nearby ? `<button type="button" class="eo-row" data-act="pickNearby" data-venue="${nearby.id}"><b>${escapeHtml(nearby.name)}</b><span class="meta">${nearby.distanceKm!=null?nearby.distanceKm+'km':'가까워요'}</span></button>` : ''}
       <button type="button" class="eo-row" data-act="pickHelper"><b>도움자</b><span class="meta">함께 가요</span></button>
     </div>
@@ -830,6 +853,7 @@ function screenVenueInfo() {
     <div class="eo-card">
       <h4>${v.distanceKm != null ? '걸어서 ' + Math.max(1, Math.round(v.distanceKm * 12)) + '분' : '가까운 거리'}</h4>
       <p>${escapeHtml(v.street || '')}</p>
+      ${v.category === 'hospital' ? `<p>${escapeHtml([v.type, v.todayHours].filter(Boolean).join(' · '))}</p>` : ''}
       <small>${(() => { const c = contactOf(v); return c ? (c.hint ? `전화 없음 · 가까운 ${escapeHtml(c.name)} ${escapeHtml(c.phone)}` : `전화 ${escapeHtml(c.phone)}`) : '전화 안내 없음'; })()} · ${sourceNote(v)}</small>
     </div>
     <div class="eo-btn-row">
@@ -1175,10 +1199,13 @@ async function loadServices(topic) {
   try {
     const q = new URLSearchParams();
     if (topic) q.set('topic', topic);
+    const dept = deptOf(rawTextOf());
+    if (dept) q.set('dept', dept);
     const data = await api('/api/services?' + q.toString());
     state.officialServices = data.officialServices || [];
     state.nearbyVenues = data.nearbyVenues || [];
     state.nearbyInstitutions = data.nearbyInstitutions || [];
+    state.nearbyHospitals = data.nearbyHospitals || [];
   } catch (_e) {}
 }
 async function loadRecs() {
@@ -1195,7 +1222,7 @@ async function enterConnect(tok) {
   state.recs = null; // 도움자 추천은 요청자가 원하거나 맞는 곳이 없을 때만 (PRD 5장 7단계)
   await loadServices(state.form.topic);
   if (tok !== undefined && tok !== talkToken) return;
-  if (!state.officialServices[0] && !state.nearbyVenues[0]) { chooseHelper(); return; }
+  if (!state.officialServices[0] && !state.nearbyVenues[0] && !state.nearbyHospitals[0]) { chooseHelper(); return; }
   go('connect');
 }
 async function loadHelpers() {

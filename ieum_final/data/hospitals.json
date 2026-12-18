@@ -1,0 +1,6 @@
+{
+ "region": "서울특별시 동작구",
+ "built": null,
+ "note": "아직 받지 않음. 레포 루트 .env에 DATA_GO_KR_SERVICE_KEY를 넣고 node ieum_final/scripts/fetch-hospitals.js 실행",
+ "hospitals": []
+}
