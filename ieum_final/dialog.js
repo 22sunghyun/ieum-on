@@ -30,7 +30,6 @@ const TOPIC_SAY = {
   booking: '병원 예약',
   phone: '스마트폰 사용'
 };
-const DEFAULT_VENUE = 'plaza';
 const WEEKDAYS = ['일요일', '월요일', '화요일', '수요일', '목요일', '금요일', '토요일'];
 
 // ---------- 말 → 값 ----------
@@ -148,11 +147,11 @@ function askWhen(s, prefix = '') {
 }
 
 async function summarize(s, ctx) {
-  const venueName = (ctx.venueName && ctx.venueName(DEFAULT_VENUE)) || '가까운 기관';
+  const venueName = (ctx.venueName && ctx.venueName(ctx.defaultVenueId)) || '가까운 기관';
   const say = `${venueName}에서 ${whenText(s.day, s.hour)}에 ${TOPIC_ACTION[s.topic]} 어떠세요?`;
   s.summary = say;
   setStage(s, 'confirm');
-  return reply(s, say, 'yesno', { form: { topic: s.topic, day: s.day, hour: s.hour, venue: DEFAULT_VENUE } });
+  return reply(s, say, 'yesno', { form: { topic: s.topic, day: s.day, hour: s.hour, venue: ctx.defaultVenueId } });
 }
 
 /** 한 번 이해 못 했을 때: 두 번째까지 되묻고, 그 뒤엔 화면 선택으로 넘긴다. */
@@ -228,7 +227,7 @@ async function runDialogTurn(input, ctx = {}) {
       const yn = parseYesNo(text);
       if (yn === 'yes') {
         const card = ctx.makeCard ? await ctx.makeCard(s) : null;
-        const form = { topic: s.topic, day: s.day, hour: s.hour, venue: DEFAULT_VENUE };
+        const form = { topic: s.topic, day: s.day, hour: s.hour, venue: ctx.defaultVenueId };
         return {
           kind: 'done', session: null,
           say: '좋아요. 이어서 안내해 드릴게요.',
