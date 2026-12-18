@@ -16,7 +16,7 @@ import { rankHelpers, MatchNotAllowedError } from '../../03_개발/matching/rank
 
 const { evaluateSafety, redactPII, checkSubmission } = safetyModule;
 const { analyzeWithAI, explainSimplyWithAI, classifyTopicWithAI } = aiModule;
-const { runDialogTurn } = dialogModule;
+const { runDialogTurn, mentionsHospital, wantsEscort } = dialogModule;
 const { CLOSED_STATE, normalizeRoute, buildClosure } = closureModule;
 const publicData = publicDataCoreModule.createPublicData(publicDataSource.places, publicDataSource.welfare);
 
@@ -358,7 +358,7 @@ route('POST', 'dialog', async ctx => {
 
   try {
     const facilities = [...fetchFacilities()]; // 공용 목록을 건드리지 않게 복사
-    if (!facilities.some(f => f.kind === 'hospital') && (session?.hospitalId || session?.need === 'hospital' || /병원|의원|진료|검진|외래|내과|정형|치과|한의|아파/.test(safety.redactedText || ''))) {
+    if (!facilities.some(f => f.kind === 'hospital') && (session?.hospitalId || session?.need === 'hospital' || (mentionsHospital(safety.redactedText || '') || wantsEscort(safety.redactedText || '')))) {
       facilities.push(...await loadHospitals(ctx.env));
     }
     const center = publicData.DEMO_CENTER;
@@ -368,7 +368,8 @@ route('POST', 'dialog', async ctx => {
         isWelfareText: t => publicData.matchWelfareServices(t, 1).length > 0,
         classifyTopic: t => classifyTopicWithAI(t),
         // 아래 값은 모두 공공데이터에서 찾는다. 병원 목록(kind: 'hospital')이 없으면 null이고, 이름을 지어내지 않는다.
-        findHospital: () => sortByDistance(facilities.filter(f => f.kind === 'hospital' && f.lat != null), center.lat, center.lng)[0] || null,
+        // re: 병·의원 이름에서 찾을 진료과(없으면 전체). 가까운 순으로 첫 곳.
+        findHospital: re => sortByDistance(facilities.filter(f => f.kind === 'hospital' && f.lat != null && (!re || re.test(f.name))), center.lat, center.lng)[0] || null,
         findInstitution: (need, text) => {
           if (need === 'welfare') {
             const ids = publicData.matchWelfareServices(text, 1);
@@ -541,10 +542,20 @@ route('POST', 'recommendations', async ctx => {
 });
 
 // 6. 요청 목록 조회
+// 공공데이터 병원을 만남 장소로 고른 요청에는 병원 이름·주소를 붙여 보낸다(저장소에는 id만 있다).
+async function withVenueNames(rows, env) {
+  if (!rows.some(r => String(r.venue || '').startsWith('hospital-'))) return rows;
+  const hospitals = await loadHospitals(env);
+  return rows.map(r => {
+    const h = String(r.venue || '').startsWith('hospital-') ? hospitals.find(x => x.id === r.venue) : null;
+    return h ? { ...r, venue_name: h.name, venue_street: h.street } : r;
+  });
+}
+
 route('GET', 'requests', async ctx => {
   const role = ctx.role;
   const helpersList = await ctx.store.helpers();
-  const all = await ctx.store.requests();
+  const all = await withVenueNames(await ctx.store.requests(), ctx.env);
 
   if (role === 'admin') return json({ all, mine: [], available: [] });
   if (role === 'user') return json({ mine: all, available: [] });
@@ -589,7 +600,9 @@ route('POST', 'requests', async ctx => {
 
   // 병원동행: 날짜·시간 없이 접수한다. 운영자가 승인(review → open)하면 도움자에게 보이고, 시간은 매칭 뒤 앱이 제안한다.
   if (topic === ESCORT) {
-    const hospital = venue ? facilities.find(f => f.id === venue && f.kind === 'hospital') : null;
+    // 병원 목록은 공공데이터(국립중앙의료원)에서 받으므로 파일 목록에 없을 수 있다.
+    let hospital = venue ? facilities.find(f => f.id === venue && f.kind === 'hospital') : null;
+    if (venue && !hospital) hospital = (await loadHospitals(ctx.env)).find(f => f.id === venue) || null;
     if (venue && !hospital) return json({ error: '병원을 확인해 주세요.' }, 400);
     const created = await store.createRequest({
       id, topic, priority, day: null, hour: null, venue: venue || null,

@@ -23,20 +23,64 @@ function parseYesNo(text) {
   const t = compactOf(text);
   if (!t) return null;
   if (/(아니|아뇨|싫|말고|괜찮아요|괜찮습니다|됐어|됐어요|필요없|안할래|안해)/.test(t)) return 'no';
-  if (/^(네|넵|예|응|어|그래|맞|좋|그렇|그럼|ㅇㅇ|오케이|ok|부탁|해주세요|해줘|알려줘|알려주세요)/.test(t) || /(맞아|좋아|그래요|그렇게)/.test(t)) return 'yes';
+  // '어어', '음' 같은 추임새는 대답이 아니다. '어'는 뒤에 '그래'·'응'이 붙을 때만 센다.
+  if (/^(네|넵|예|응|그래|맞|좋|그렇|그럼|ㅇㅇ|오케이|ok|부탁|해주세요|해줘|알려줘|알려주세요|어그래|어응|어네)/.test(t) || /(맞아|좋아|그래요|그렇게)/.test(t)) return 'yes';
   return null;
+}
+
+// "뭐라고?", "다시 말해 줘", "잘 못 들었어" — 대답이 아니라 다시 들려 달라는 말
+function asksRepeat(text) {
+  return /(뭐라고|뭐라그|다시(한번)?(말|해)|한번더|잘못들|안들려|안들렸|천천히|무슨말)/.test(compactOf(text));
+}
+
+function isGreeting(text) {
+  return /^(여보세요|안녕|저기|있잖아|거기|이음)/.test(compactOf(text));
 }
 
 // "혼자서는 못 가겠어", "같이 가 줄 사람", "동행"처럼 병원에 함께 갈 사람이 필요하다는 말
 function wantsEscort(text) {
   const t = compactOf(text);
-  return /(동행|같이가|함께가|데려다|데리고가|모시고|혼자(서)?(는|도)?(못가|가기(가)?(힘|어려|싫|무서)|가긴))/.test(t)
+  return /(동행|같이가|함께가|같이갈|함께갈|같이가줄|함께가줄|데려다|데리고가|데려가|모시고|혼자(서)?(는|도)?(못가|가기(가)?(힘|어려|싫|무서)|가긴))/.test(t)
     || /(못가겠|가기힘들|가기어려)/.test(t);
 }
 
 function mentionsHospital(text) {
-  return /(병원|의원|진료|검진|외래|내과|정형외과|치과|한의원|아파서|아파요|아파)/.test(compactOf(text));
+  return /(병원|의원|진료|검진|외래|내과|정형외과|치과|안과|이비인후과|피부과|한의원|아파서|아파요|아파|아프|쑤셔|저려|어지러|기침|감기|몸살)/.test(compactOf(text));
 }
+
+// 병원 말에서 진료과를 찾는다. 이름에 진료과가 들어 있는 병·의원만 고르기 위한 값(공공데이터 이름에서 찾는다).
+const DEPTS = [
+  { label: '치과', ask: /(치과|이가|이빨|치아|잇몸|틀니|임플란트)/, re: /치과/ },
+  { label: '안과', ask: /(안과|눈이|눈도|눈에|침침|백내장|안구)/, re: /안과/ },
+  { label: '이비인후과', ask: /(이비인후과|귀가|코가|목이|목도|기침|콧물|감기)/, re: /이비인후과/ },
+  { label: '피부과', ask: /(피부|가려|두드러기|습진)/, re: /피부과/ },
+  { label: '정형외과', ask: /(정형|허리|무릎|관절|어깨|다리가|팔이|삐었|넘어져|뼈)/, re: /(정형외과|재활의학과|통증)/ },
+  { label: '한의원', ask: /(한의원|한방|침맞|침을)/, re: /한의원/ },
+  { label: '산부인과', ask: /(산부인과|부인과)/, re: /산부인과/ },
+  { label: '비뇨기과', ask: /(비뇨|전립선|소변)/, re: /비뇨/ }
+];
+const GENERAL_HOSPITAL = /(병원|내과|가정의학과)/;
+function deptOf(text) {
+  const t = compactOf(text);
+  return DEPTS.find(d => d.ask.test(t)) || null;
+}
+
+// 이름 끝 글자에 맞는 조사. 받침 있으면 '이', 없으면 '가'
+function withGa(name) {
+  const last = String(name || '').trim().slice(-1);
+  const code = last.charCodeAt(0);
+  if (code >= 0xac00 && code <= 0xd7a3) return name + ((code - 0xac00) % 28 === 0 ? '가' : '이');
+  return name + '이';
+}
+
+// 소리 내어 읽을 주소. 괄호 속 동 이름·건물 호수는 빼고 도로명까지만 읽는다.
+function spokenAddress(addr) {
+  return String(addr || '').replace(/\([^)]*\)/g, '').replace(/,.*$/, '').replace(/\s+/g, ' ').trim();
+}
+
+// 어르신이 흔히 쓰는 스마트폰·외로움 표현. safety.js의 주제 분류가 놓치는 말을 여기서 받는다.
+const PHONE_RE = /(카톡|카카오|문자|유튜브|사진|영상통화|화면|핸드폰|휴대폰|스마트폰|폰이|폰을|와이파이|인터넷|앱을|앱이|어플|키오스크|전화(가|를|는)?(안|못)|전화번호(를)?(저장|지우|바꾸)|글자(가)?(작|크)|소리(가)?(안|작))/;
+const COMPANION_RE = /(적적|심심|외롭|쓸쓸|말동무|말상대|이야기(를|좀)?(나눌|할)|얘기(를|좀)?(나눌|할)|말할사람|같이먹을사람|혼자있)/;
 
 // 사용자의 첫 말에서 필요한 것을 찾는다. 반환: { need, escort } | null
 function readNeed(text, ctx) {
@@ -50,6 +94,8 @@ function readNeed(text, ctx) {
   if (topic === 'booking') return { need: 'booking', escort: false };
   if (topic && NEEDS.has(topic)) return { need: topic, escort: false };
   if (ctx.isWelfareText && ctx.isWelfareText(text)) return { need: 'welfare', escort: false };
+  if (PHONE_RE.test(t)) return { need: 'phone', escort: false };
+  if (COMPANION_RE.test(t)) return { need: 'companion', escort: false };
   return null;
 }
 
@@ -73,6 +119,7 @@ function loadSession(raw) {
     stage: STAGES.has(r.stage) ? r.stage : 'start',
     need: NEEDS.has(r.need) ? r.need : null,
     offer: OFFERS.has(r.offer) ? r.offer : null,
+    deptMiss: typeof r.deptMiss === 'string' ? r.deptMiss.slice(0, 20) : null,
     hospitalId: typeof r.hospitalId === 'string' ? r.hospitalId.slice(0, 80) : null,
     instId: typeof r.instId === 'string' ? r.instId.slice(0, 80) : null,
     tries: Number.isInteger(tries) && tries >= 0 && tries < 50 ? tries : 0,
@@ -92,7 +139,7 @@ function offerSay(s, ctx, simple = false) {
   if (s.offer === 'address' && hospital) {
     return simple
       ? `${hospital.name} 주소를 알려 드릴까요? 네, 아니요로 말씀해 주세요.`
-      : `${hospital.name}이 근처에 있어요. 주소를 알려 드릴까요?`;
+      : `${s.deptMiss ? `${s.deptMiss}는 찾지 못했어요. 대신 ` : ''}${withGa(hospital.name)} 근처에 있어요. 주소를 알려 드릴까요?`;
   }
   if (s.offer === 'escort') {
     return simple
@@ -123,7 +170,11 @@ function firstOffer(s, ctx, need, escort) {
   s.need = need;
   s.tries = 0;
   if (need === 'hospital') {
-    const hospital = ctx.findHospital ? ctx.findHospital() : null;
+    const dept = deptOf(s.history.join(' '));
+    let hospital = ctx.findHospital ? ctx.findHospital(dept ? dept.re : GENERAL_HOSPITAL) : null;
+    // 말한 진료과가 목록에 없으면 일반 병원으로 대신하되, 못 찾았다는 것을 먼저 말한다.
+    if (!hospital && dept && ctx.findHospital) { hospital = ctx.findHospital(GENERAL_HOSPITAL) || ctx.findHospital(null); s.deptMiss = dept.label; }
+    if (!hospital && !dept && ctx.findHospital) hospital = ctx.findHospital(null);
     if (hospital) s.hospitalId = hospital.id;
     if (escort || !hospital) {
       s.offer = 'escort';
@@ -150,10 +201,13 @@ function unclear(s, ctx) {
     // 같은 제안을 쉬운 말로 다시 하고, 두 번째부터는 버튼도 보여 준다. 대화를 끊지 않는다.
     return sayResult(s, ctx, offerSay(s, ctx, true), { buttons: s.tries >= 2 });
   }
-  if (s.tries >= 2) {
+  if (s.tries >= 3) {
     return { kind: 'choose', session: null, stage: 'start', say: '말씀을 잘 못 알아들었어요. 화면에서 눌러서 골라 주세요.' };
   }
-  return { kind: 'say', session: s, stage: 'start', expect: 'free', say: '어떤 도움이 필요하세요? 예를 들어 "병원에 가고 싶어요"나 "스마트폰 사용법을 모르겠어요"처럼 말씀해 주세요.' };
+  const say = s.tries === 1
+    ? '어떤 도움이 필요하세요? 예를 들어 "병원에 가고 싶어요"나 "스마트폰 사용법을 모르겠어요"처럼 말씀해 주세요.'
+    : '죄송해요, 제가 도울 수 있는 일은 병원, 스마트폰, 복지, 말동무예요. 이 중에서 짧게 말씀해 주세요.';
+  return { kind: 'say', session: s, stage: 'start', expect: 'free', say };
 }
 
 async function runDialogTurn(input, ctx = {}) {
@@ -164,6 +218,9 @@ async function runDialogTurn(input, ctx = {}) {
 
   if (s.stage === 'start') {
     let found = readNeed(text, ctx);
+    if (!found && isGreeting(text) && !asksRepeat(text)) {
+      return { kind: 'say', session: s, stage: 'start', expect: 'free', say: '네, 이음ON이에요. 어떤 도움이 필요하세요?' };
+    }
     if (!found && ctx.classifyTopic) {
       try {
         const topic = await ctx.classifyTopic(text);
@@ -181,6 +238,17 @@ async function runDialogTurn(input, ctx = {}) {
     s.tries = 0;
     return sayResult(s, ctx, offerSay(s, ctx));
   }
+  // 다른 일을 말하면 앞 제안은 접고 새 필요로 간다. "그건 됐고 스마트폰 사진 보내는 법 알려줘"
+  if (s.offer !== 'escort') {
+    const other = readNeed(text, ctx);
+    if (other && other.need !== s.need && !(other.need === 'hospital' && s.need === 'hospital')) {
+      s.tries = 0; s.hospitalId = null; s.instId = null; s.deptMiss = null;
+      s.history = [text.slice(0, 180)];
+      return firstOffer(s, ctx, other.need, other.escort);
+    }
+  }
+  // 다시 들려 달라는 말은 대답이 아니다. 같은 말을 한 번 더 해 주고 못 알아들은 횟수는 올리지 않는다.
+  if (asksRepeat(text)) return sayResult(s, ctx, offerSay(s, ctx));
   const yn = parseYesNo(text);
   if (yn === null) return unclear(s, ctx);
 
@@ -201,13 +269,14 @@ async function runDialogTurn(input, ctx = {}) {
   if (s.offer === 'address') {
     if (yn === 'no' || !hospital) {
       s.offer = 'escort'; s.tries = 0;
-      return sayResult(s, ctx, '혼자 가시기 어려우면 함께 갈 동행자를 구해 드릴까요?');
+      return sayResult(s, ctx, '알겠어요. 혼자 가시기 어려우면 함께 갈 동행자를 구해 드릴까요?');
     }
     // 답 한 가지(주소) + 제안 한 가지(동행자)
     const addr = hospital.street || hospital.address || '';
     s.offer = 'escort'; s.tries = 0;
     const say = `${hospital.name} 주소는 ${addr}예요. 혼자 가시기 어려우면 함께 갈 동행자를 구해 드릴까요?`;
-    return sayResult(s, ctx, say, { info: infoOf(hospital) });
+    const speech = `${hospital.name} 주소는 ${spokenAddress(addr)}예요. 혼자 가시기 어려우면 함께 갈 동행자를 구해 드릴까요?`;
+    return sayResult(s, ctx, say, { info: infoOf(hospital), speech });
   }
 
   // escort
@@ -218,4 +287,4 @@ async function runDialogTurn(input, ctx = {}) {
   });
 }
 
-module.exports = { runDialogTurn, parseYesNo, wantsEscort, readNeed, digitsToWords };
+module.exports = { runDialogTurn, mentionsHospital, wantsEscort, parseYesNo, deptOf, withGa, spokenAddress, wantsEscort, readNeed, digitsToWords };

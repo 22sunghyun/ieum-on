@@ -527,10 +527,10 @@ function startTalk() {
 }
 function voiceSupported() { return !!(window.SpeechRecognition || window.webkitSpeechRecognition); }
 // AI가 말한 뒤 곧바로 듣는다. 도중에 화면이 바뀌면(토큰 불일치) 조용히 멈춘다.
-async function agentSays(text) {
+async function agentSays(text, spoken) {
   const tok = talkToken;
   setTalk({ say: text, heard: '', talkStatus: 'speaking' });
-  await speak(text);
+  await speak(spoken || text);
   if (tok !== talkToken) return;
   if (!voiceSupported()) {
     toast('이 브라우저에서는 마이크를 쓸 수 없어요. 글로 답해 주세요.');
@@ -587,8 +587,9 @@ async function talkTurn(utterance) {
     return;
   }
   // 한 턴: 답 + 제안. 못 알아들어도 끊지 않고, 두 번째부터 '네 / 아니요' 버튼을 보여 준다.
-  setTalk({ yesno: data.buttons === true });
-  agentSays(data.say || '네 또는 아니요로 말씀해 주세요.');
+  // 네/아니요 질문에는 처음부터 버튼을 함께 보여 준다. 말이 잘 안 잡히거나 말하기 어려울 때 누르면 된다.
+  setTalk({ yesno: data.expect === 'yesno' || data.buttons === true });
+  agentSays(data.say || '네 또는 아니요로 말씀해 주세요.', data.speech);
 }
 // 대화가 실행 단계에 닿았을 때: 전화 걸기 안내 / 동행자 접수 / 마무리
 async function talkDone(data, tok) {
@@ -608,10 +609,11 @@ async function talkDone(data, tok) {
       created = await api('/api/requests', { method: 'POST', body: { ...state.form, rawText: talkUtterances.join(' ') || '병원 동행', route: 'helper' } });
     } catch (e) { toast(e.message); }
     if (created && created.guidance) { go(created.guidance.result === '긴급' ? 'urgent' : 'blocked', { card: created }); return; }
-    if (created) { state.current = created.id; startUserPoll(); }
+    if (created) { state.current = created.id; state.mine = [created, ...state.mine.filter(x => x.id !== created.id)]; startUserPoll(); }
     await speak(created ? data.say : '지금은 접수하지 못했어요. 잠시 뒤에 다시 전화 주세요.');
     if (tok !== talkToken) return;
-    hangup();
+    // 접수됐으면 '구하고 있어요' 화면에 둬서 지금 무슨 일이 일어나는지 보이게 한다.
+    if (created) go('trackDetail', { current: created.id }); else hangup();
     return;
   }
   setTalk({ say: data.say, talkStatus: 'speaking', yesno: false });
@@ -661,12 +663,12 @@ async function answerCall() {
   const name = helperNameOf(r.helper);
   agentSays(Number(r.time_ok) === 2
     ? `그러면 ${timeWord(2)}는 어떠세요?`
-    : `${name} 도움자가 병원에 함께 갈 거예요. 병원은 ${timeWord(0)}에 가는 거 괜찮으세요?`);
+    : `${name} 도움자가 ${r.venue_name || '병원'}에 함께 갈 거예요. 병원은 ${timeWord(0)}에 가는 거 괜찮으세요?`);
 }
 function parseYn(t) {
   const c = String(t || '').replace(/\s/g, '');
   if (/(아니|아뇨|싫|다른|말고|안돼|힘들)/.test(c)) return 'no';
-  if (/^(네|넵|예|응|어|그래|맞|좋|그럼|ㅇㅇ|오케이|괜찮|부탁)/.test(c) || /(좋아|괜찮아|그래요|그렇게)/.test(c)) return 'yes';
+  if (/^(네|넵|예|응|그래|맞|좋|그럼|ㅇㅇ|오케이|괜찮|부탁|어그래|어응)/.test(c) || /(좋아|괜찮아|그래요|그렇게)/.test(c)) return 'yes';
   return null;
 }
 async function timeTurn(utterance) {
@@ -1144,7 +1146,7 @@ function screenPaired() {
   if (t.topic === 'escort') {
     return `<div class="eo-screen">
     ${speakerAI()}
-    ${subtitle(`<b>${escapeHtml(helperNameOf(t.helper))} 도움자</b>가<br>병원에<br>함께 가요.`)}
+    ${subtitle(`<b>${escapeHtml(helperNameOf(t.helper))} 도움자</b>가<br>${t.venue_name ? '<b>' + escapeHtml(t.venue_name) + '</b>에' : '병원에'}<br>함께 가요.`)}
     <p class="eo-verified">${icon('check',24,'2.8')}신분 확인됨</p>
     <p class="eo-body">${Number(t.time_ok) === 1 ? '시간은 ' + escapeHtml(whenText(t.day, t.hour)) + '로 정했어요.' : '시간은 도움자와 다시 정해요.'}</p>
     ${stepsBar(1)}
@@ -1281,7 +1283,7 @@ function crewTime(r) {
   return crewDate(r.meet_at) + (Number(r.time_ok)===1 ? ' · 확정' : ' · 요청자 확인 중');
 }
 function crewPlace(r) {
-  return escapeHtml(venueById(r.venue)?.name || (r.topic==='escort' ? '병원 위치 별도 확인' : '장소 확인 필요'));
+  return escapeHtml(r.venue_name || venueById(r.venue)?.name || (r.topic==='escort' ? '병원 위치 별도 확인' : '장소 확인 필요'));
 }
 function crewTopic(r) { return escapeHtml(TOPIC_LABELS[r.topic] || '생활 도움'); }
 function crewEmpty(title,note) {
