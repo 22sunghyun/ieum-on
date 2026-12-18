@@ -67,6 +67,7 @@ button,textarea,a{font:inherit;color:inherit;letter-spacing:inherit}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 .eo-avatar{display:block;position:relative;flex:0 0 auto;width:var(--size-avatar-sm);height:var(--size-avatar-sm);border-radius:50%;overflow:hidden;background:var(--brand-tint)}
 .eo-avatar img{display:block;position:absolute;max-width:none;width:155%;left:-17.6%;top:4.7%}
+.eo-speaker .eo-avatar{width:44px;height:44px}
 .eo-avatar--lg{width:var(--size-avatar-lg);height:var(--size-avatar-lg);background:var(--brand)}
 .eo-avatar--lg img{width:127.3%;left:-5.5%;top:3.9%}
 .eo-steps{margin:0;padding:0;list-style:none;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--gap-step);font-size:16px;line-height:1.4;color:var(--ink-muted);text-align:center}
@@ -741,18 +742,18 @@ const TALK_EXAMPLES = ['무릎이 아파서 병원에 같이 갈 사람이 필�
 function screenTalk() {
   const talkIntro = !talkMode && talkUtterances.length === 0 && !state.heard;
   return `<div class="eo-screen">
-    ${speakerAI('이음ON AI 도우미')}
+    ${speakerAI('이음ON')}
     <h3 id="talkSay" class="eo-subtitle" style="font-size:27px" aria-live="polite">${escapeHtml(state.say)}</h3>
     ${talkIntro ? `<p class="eo-body-sm" style="margin-top:8px;font-weight:700;color:var(--ink)">이렇게 말씀하셔도 돼요</p>
     <ul class="eo-body" style="margin:0;padding-left:22px;display:grid;gap:8px">${TALK_EXAMPLES.map(t => `<li>${escapeHtml(t)}</li>`).join('')}</ul>` : speakerMe()}
     <h3 id="talkHeard" class="eo-subtitle eo-subtitle--me" style="font-size:25px;color:var(--ink-muted);min-height:36px">${escapeHtml(state.heard)}</h3>
     ${state.yesno ? `<div class="eo-btn-row"><button type="button" class="eo-btn eo-btn--soft" data-act="talkNo">아니요</button><button type="button" class="eo-btn" data-act="talkYes">네</button></div>` : ''}
+    <div class="eo-push" id="talkStatus">${talkStatusHtml()}</div>
     ${state.typing ? `<textarea id="talkBox" class="eo-field" rows="2" maxlength="180" placeholder="여기에 적어 주세요"></textarea>
       <div class="eo-btn-row">
         <button type="button" class="eo-btn eo-btn--soft" data-act="talkVoice">말로 답하기</button>
         <button type="button" class="eo-btn" data-act="talkSend">보내기</button>
       </div>` : ''}
-    <div class="eo-push" id="talkStatus">${talkStatusHtml()}</div>
     ${state.typing ? '' : `<div class="eo-btn-row">
       <button type="button" class="eo-btn eo-btn--soft" data-act="talkType">글로 답하기</button>
     </div>`}
@@ -810,7 +811,7 @@ function screenSettings() {
 // ---- U2: 첫마디 (듣기 시작) ----
 function screenGreet() {
   return `<div class="eo-screen">
-    ${speakerAI('이음ON AI 도우미')}
+    ${speakerAI('이음ON')}
     ${subtitle('네, 이음ON입니다.<br>무엇을<br>도와드릴까요?')}
     <p class="eo-body" style="margin-top:4px;font-weight:600;color:var(--ink-muted)">이렇게 말씀하셔도 돼요</p>
     <div class="eo-rows">
