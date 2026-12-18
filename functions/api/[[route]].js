@@ -9,7 +9,6 @@ import safetyModule from '../../ieum_final/safety.js';
 import aiModule from '../../ieum_final/aiAnalyzer.js';
 import dialogModule from '../../ieum_final/dialog.js';
 import closureModule from '../../ieum_final/closure.js';
-import dialogAIModule from '../../ieum_final/dialogAI.js';
 import publicDataCoreModule from '../../ieum_final/publicDataCore.js';
 import publicDataSource from '../../ieum_final/publicDataSource.js';
 import { rankHelpers, MatchNotAllowedError } from '../../03_개발/matching/rankHelpers.ts';
@@ -17,7 +16,6 @@ import { rankHelpers, MatchNotAllowedError } from '../../03_개발/matching/rank
 const { evaluateSafety, redactPII, checkSubmission } = safetyModule;
 const { analyzeWithAI, explainSimplyWithAI, classifyTopicWithAI } = aiModule;
 const { runDialogTurn } = dialogModule;
-const { converseWithAI } = dialogAIModule;
 const { CLOSED_STATE, normalizeRoute, buildClosure } = closureModule;
 const publicData = publicDataCoreModule.createPublicData(publicDataSource.places, publicDataSource.welfare);
 
@@ -178,6 +176,22 @@ function fetchFacilities() {
   return publicData.listFacilities();
 }
 
+function buildPublicDataContext(text = '', topic = null, lat = publicData.DEMO_CENTER.lat, lng = publicData.DEMO_CENTER.lng) {
+  const facilities = fetchFacilities();
+  const serviceIds = publicData.matchWelfareServices(text, 3);
+  const officialServices = (topic && VALID_TOPICS.has(topic)) || serviceIds.length
+    ? publicData.findWelfareServices(topic, 3, serviceIds)
+    : [];
+  const nearbyVenues = sortByDistance(meetingVenues(facilities), lat, lng).slice(0, 3);
+  const nearbyInstitutions = sortByDistance(
+    facilities.filter(f => f.category === 'institution' && f.lat != null),
+    lat,
+    lng
+  ).slice(0, 3);
+
+  return { serviceIds, officialServices, nearbyVenues, nearbyInstitutions };
+}
+
 function withinRange(helper, venue) {
   if (!venue) return false;
   const d = haversineKm(helper.lat, helper.lng, venue.lat, venue.lng);
@@ -238,7 +252,7 @@ route('GET', 'health', async ({ store }) => {
   }
 });
 
-// 2. 안전 규칙 판정 + AI 과제카드 생성
+// 2. 안전 규칙 판정 + 공공데이터 기반 AI 과제카드 생성
 route('POST', 'analyze', async ctx => {
   const { text = '', dayOptions = [], simulateMalformedResponse = null } = ctx.body;
   const role = ctx.role;
@@ -265,9 +279,10 @@ route('POST', 'analyze', async ctx => {
     });
   }
 
+  const pd = buildPublicDataContext(safety.redactedText, safety.topic);
   const [aiResult, spoken] = await Promise.all([
-    analyzeWithAI(safety, { dayOptions, simulateMalformedResponse }),
-    explainSimplyWithAI(safety)
+    analyzeWithAI(safety, { dayOptions, simulateMalformedResponse, publicDataContext: pd }),
+    explainSimplyWithAI(safety, { publicDataContext: pd })
   ]);
   await writeLog(ctx.store, role, 'ai_analyze', null, `engine=${aiResult.meta.engine}, topic=${aiResult.card.topic}, schemaValid=${aiResult.meta.schemaValid}`);
 
@@ -276,9 +291,8 @@ route('POST', 'analyze', async ctx => {
     ...aiResult.card,
     card: aiResult.card,
     spokenExplanation: spoken.spokenText,
-    spokenMeta: { engine: spoken.engine, source: spoken.source },
-    // 사용자가 말한 복지서비스(예: 기초연금)를 공공데이터에서 찾아 /api/services?ids= 로 먼저 보여 준다.
-    serviceIds: publicData.matchWelfareServices(safety.redactedText),
+    spokenMeta: { engine: spoken.engine, source: spoken.source, grounded: spoken.grounded },
+    serviceIds: pd.serviceIds,
     safety,
     meta: aiResult.meta
   });
@@ -337,43 +351,38 @@ route('POST', 'dialog', async ctx => {
         defaultVenueId: venueId,
         isWelfareText: t => publicData.matchWelfareServices(t, 1).length > 0,
         classifyTopic: t => classifyTopicWithAI(t),
-        // 규칙이 못 정할 때만 AI가 대화를 이끈다. 근거는 공공데이터(복지서비스·가까운 기관)에서 찾아 넘긴다.
-        converse: ({ utterance, history, topic }) => {
-          const said = [...history, utterance].join(' ');
-          const c = publicData.DEMO_CENTER;
-          return converseWithAI({
-            utterance, history, topic,
-            grounding: {
-              services: publicData.findWelfareServices(topic, 3, publicData.matchWelfareServices(said)),
-              institutions: sortByDistance(facilities.filter(f => f.category === 'institution' && f.lat != null), c.lat, c.lng).slice(0, 3)
-            }
-          });
-        },
         venueName: id => (facilities.find(f => f.id === id) || {}).name,
+        generateReply: async ({ stage, reason, session: s }) => {
+          const queryText = [...(s?.history || []), safety.redactedText].filter(Boolean).join(' ') || safety.redactedText;
+          const pd = buildPublicDataContext(queryText, s?.topic || safety.topic);
+          const promptText = `[단계:${stage || '-'}, 사유:${reason || 'normal'}] ${safety.redactedText}`;
+          const spoken = await explainSimplyWithAI({ ...safety, topic: s?.topic || safety.topic, redactedText: promptText }, { publicDataContext: pd });
+          return spoken.spokenText || '';
+        },
         makeCard: async s => {
+          const historyText = (s.history || []).join(' ');
+          const pd = buildPublicDataContext(historyText, s.topic);
           const aiResult = await analyzeWithAI(
-            { ...safety, topic: s.topic, redactedText: s.history.join(' ') },
-            { dayOptions }
+            { ...safety, topic: s.topic, redactedText: historyText },
+            { dayOptions, publicDataContext: pd }
           );
           return { ...aiResult.card, topic: s.topic, suggestedDay: s.day, suggestedHour: s.hour, suggestedVenue: venueId };
         }
       }
     );
     if (result.kind === 'done') {
-      // 대화 전체(가린 문장)에서 사용자가 말한 복지서비스를 찾아 둔다.
       const history = session && Array.isArray(session.history) ? session.history : [];
       result.serviceIds = publicData.matchWelfareServices([...history, safety.redactedText].join(' '));
     }
     await writeLog(ctx.store, role, 'dialog_turn', null, `kind=${result.kind}, stage=${result.stage || '-'}`);
-    // 못 알아듣고 화면 선택으로 넘긴 경우: 문장은 남기지 않고 막힌 단계만 기록한다(운영자 접수 연결 전 임시).
     if (result.kind === 'fallback' && result.unmatched) await writeLog(ctx.store, role, 'dialog_unmatched', null, `stage=${result.stage || '-'}`);
     return json(result);
   } catch (err) {
-    return json({ error: '대화를 처리하지 못했어요.', kind: 'fallback', say: '죄송해요, 잠시 문제가 생겼어요. 화면에서 눌러서 골라 주세요. 직접 물어보고 싶으시면 보건복지상담센터 129번에 전화하셔도 돼요.', help: { name: '보건복지상담센터', tel: '129' } }, 500);
+    return json({ error: '대화를 처리하지 못했어요.', kind: 'fallback', say: '', grounded: false }, 500);
   }
 });
 
-// 2-1. 간단한 말로 설명하기 (AI 구어체 요약 안내)
+// 2-1. 간단한 말로 설명하기 (공공데이터 기반 AI 구어체 요약 안내)
 route('POST', 'quick-help', async ctx => {
   const { text = '' } = ctx.body;
   const role = ctx.role;
@@ -392,13 +401,14 @@ route('POST', 'quick-help', async ctx => {
     });
   }
 
-  const spoken = await explainSimplyWithAI(safety);
+  const pd = buildPublicDataContext(safety.redactedText, safety.topic);
+  const spoken = await explainSimplyWithAI(safety, { publicDataContext: pd });
   await writeLog(ctx.store, role, 'quick_help', null, `engine=${spoken.engine}, topic=${spoken.topic}`);
   return json({
     kind: 'spoken',
     topic: spoken.topic,
     spokenExplanation: spoken.spokenText,
-    meta: { engine: spoken.engine, source: spoken.source }
+    meta: { engine: spoken.engine, source: spoken.source, grounded: spoken.grounded }
   });
 });
 
@@ -749,10 +759,9 @@ export async function onRequest({ request, env, params }) {
   const hit = matchRoute(request.method, segs);
   if (!hit) return json({ error: '없는 API 주소예요.' }, 404);
 
-  // aiAnalyzer.js가 읽는 키를 요청마다 맞춘다. 키가 없으면 룰 기반 안내로 동작한다.
+  // aiAnalyzer.js가 읽는 키를 요청마다 맞춘다.
   if (env.OPENROUTER_API_KEY) globalThis.process.env.OPENROUTER_API_KEY = env.OPENROUTER_API_KEY;
   if (env.OPENROUTER_MODEL) globalThis.process.env.OPENROUTER_MODEL = env.OPENROUTER_MODEL;
-  if (env.OPENROUTER_STT_MODEL) globalThis.process.env.OPENROUTER_STT_MODEL = env.OPENROUTER_STT_MODEL;
 
   try {
     let body = {};
