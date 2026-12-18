@@ -14,7 +14,7 @@ import publicDataSource from '../../ieum_final/publicDataSource.js';
 import { rankHelpers, MatchNotAllowedError } from '../../03_개발/matching/rankHelpers.ts';
 
 const { evaluateSafety, redactPII, checkSubmission } = safetyModule;
-const { analyzeWithAI, explainSimplyWithAI } = aiModule;
+const { analyzeWithAI, explainSimplyWithAI, classifyTopicWithAI } = aiModule;
 const { runDialogTurn } = dialogModule;
 const { CLOSED_STATE, normalizeRoute, buildClosure } = closureModule;
 const publicData = publicDataCoreModule.createPublicData(publicDataSource.places, publicDataSource.welfare);
@@ -282,31 +282,6 @@ route('POST', 'analyze', async ctx => {
   });
 });
 
-// 2-0a. 음성 전사. 아이폰 Safari처럼 브라우저 음성 인식을 자동으로 쓸 수 없는 기기용.
-// 클라이언트가 보낸 짧은 WAV(base64)를 OpenRouter의 음성 입력 모델로 글자로 바꾼다. 음성은 저장하지 않는다.
-route('POST', 'transcribe', async ctx => {
-  const { audio = '', format = 'wav' } = ctx.body;
-  const key = globalThis.process.env.OPENROUTER_API_KEY;
-  if (!key) return json({ error: '음성 전사를 쓸 수 없어요.' }, 503);
-  if (typeof audio !== 'string' || !audio || audio.length > 2_500_000) return json({ error: '음성이 비었거나 너무 길어요.' }, 400);
-  const model = globalThis.process.env.OPENROUTER_STT_MODEL || 'google/gemini-2.5-flash';
-  const res = await fetch('https://openrouter.ai/api/v1/chat/completions', {
-    method: 'POST',
-    headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json', 'X-Title': 'IeumON transcribe' },
-    body: JSON.stringify({
-      model, temperature: 0, max_tokens: 200,
-      messages: [{ role: 'user', content: [
-        { type: 'text', text: '이 음성은 한국어 노인이 전화로 말한 한두 문장입니다. 들린 말을 그대로 한국어 글자로만 적으세요. 설명·따옴표 없이 받아쓴 글만 출력하세요. 말소리가 없거나 알아들을 수 없으면 아무것도 출력하지 마세요.' },
-        { type: 'input_audio', input_audio: { data: audio, format: format === 'mp3' ? 'mp3' : 'wav' } }
-      ] }]
-    })
-  });
-  if (!res.ok) return json({ error: '음성을 글자로 바꾸지 못했어요.' }, 502);
-  const data = await res.json().catch(() => null);
-  const text = String(data?.choices?.[0]?.message?.content || '').replace(/\s+/g, ' ').trim().slice(0, 180);
-  return json({ text });
-});
-
 // 2-0. 음성 대화 한 턴. 서버는 대화 상태를 기억하지 않고 클라이언트가 session을 되돌려 보낸다.
 route('POST', 'dialog', async ctx => {
   const { session = null, utterance = '', dayOptions = [] } = ctx.body;
@@ -334,6 +309,7 @@ route('POST', 'dialog', async ctx => {
       {
         defaultVenueId: venueId,
         isWelfareText: t => publicData.matchWelfareServices(t, 1).length > 0,
+        classifyTopic: t => classifyTopicWithAI(t),
         venueName: id => (facilities.find(f => f.id === id) || {}).name,
         makeCard: async s => {
           const aiResult = await analyzeWithAI(
@@ -350,9 +326,11 @@ route('POST', 'dialog', async ctx => {
       result.serviceIds = publicData.matchWelfareServices([...history, safety.redactedText].join(' '));
     }
     await writeLog(ctx.store, role, 'dialog_turn', null, `kind=${result.kind}, stage=${result.stage || '-'}`);
+    // 못 알아듣고 화면 선택으로 넘긴 경우: 문장은 남기지 않고 막힌 단계만 기록한다(운영자 접수 연결 전 임시).
+    if (result.kind === 'fallback' && result.unmatched) await writeLog(ctx.store, role, 'dialog_unmatched', null, `stage=${result.stage || '-'}`);
     return json(result);
   } catch (err) {
-    return json({ error: '대화를 처리하지 못했어요.', kind: 'fallback', say: '죄송해요, 잠시 문제가 생겼어요. 화면에서 눌러서 골라 주세요.' }, 500);
+    return json({ error: '대화를 처리하지 못했어요.', kind: 'fallback', say: '죄송해요, 잠시 문제가 생겼어요. 화면에서 눌러서 골라 주세요. 직접 물어보고 싶으시면 보건복지상담센터 129번에 전화하셔도 돼요.', help: { name: '보건복지상담센터', tel: '129' } }, 500);
   }
 });
 
@@ -735,7 +713,6 @@ export async function onRequest({ request, env, params }) {
   // aiAnalyzer.js가 읽는 키를 요청마다 맞춘다. 키가 없으면 룰 기반 안내로 동작한다.
   if (env.OPENROUTER_API_KEY) globalThis.process.env.OPENROUTER_API_KEY = env.OPENROUTER_API_KEY;
   if (env.OPENROUTER_MODEL) globalThis.process.env.OPENROUTER_MODEL = env.OPENROUTER_MODEL;
-  if (env.OPENROUTER_STT_MODEL) globalThis.process.env.OPENROUTER_STT_MODEL = env.OPENROUTER_STT_MODEL;
 
   try {
     let body = {};
