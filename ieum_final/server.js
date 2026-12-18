@@ -13,6 +13,7 @@ const cors = require('cors');
 const { createClient } = require('@supabase/supabase-js');
 const { evaluateSafety, redactPII } = require('./safety');
 const { analyzeWithAI, explainSimplyWithAI } = require('./aiAnalyzer');
+const { runDialogTurn } = require('./dialog');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -26,27 +27,27 @@ const memoryStore = {
       id: 'plaza', name: '서울디지털동행플라자', short: '은평센터', short_name: '은평센터',
       area: '구산동', street: '은평구 서오릉로 165, 2층', phone: '1566-2891',
       source: 'https://didong.kr/about', source_url: 'https://didong.kr/about',
-      category: 'official', supported_topics: ['auth', 'welfare', 'booking', 'phone'],
+      category: 'official', supported_topics: ['auth', 'welfare', 'booking', 'phone', 'companion'],
       lat: 37.6114, lng: 126.9173
     },
     {
       id: 'station', name: '역촌동 주민센터', short: '1층 입구', short_name: '1층 입구',
       area: '역촌동', street: '은평구 연서로 59', phone: '02-351-5341',
       source: 'https://mayor.ep.go.kr/dong/contents.do?key=4236', source_url: 'https://mayor.ep.go.kr/dong/contents.do?key=4236',
-      category: 'venue', supported_topics: ['auth', 'welfare', 'phone'],
+      category: 'venue', supported_topics: ['auth', 'welfare', 'phone', 'companion'],
       lat: 37.6061, lng: 126.9136
     },
     {
       id: 'green', name: '녹번동 주민센터', short: '1층 입구', short_name: '1층 입구',
       area: '녹번동', street: '은평구 은평로 195', phone: '02-351-5051',
       source: 'https://woman.ep.go.kr/dong/contents.do?key=4260', source_url: 'https://woman.ep.go.kr/dong/contents.do?key=4260',
-      category: 'venue', supported_topics: ['auth', 'welfare', 'booking', 'phone'],
+      category: 'venue', supported_topics: ['auth', 'welfare', 'booking', 'phone', 'companion'],
       lat: 37.6024, lng: 126.9292
     }
   ],
   helpers: [
-    { id: 'h1', name: '김지우', verified: true, approval_status: 'approved', hours: [10, 14], places: ['plaza', 'station', 'green'], skills: ['auth', 'welfare', 'booking', 'phone'], lat: 37.6105, lng: 126.9181 },
-    { id: 'h2', name: '이서준', verified: true, approval_status: 'approved', hours: [14, 16], places: ['plaza', 'station', 'green'], skills: ['auth', 'welfare', 'booking', 'phone'], lat: 37.6052, lng: 126.9150 },
+    { id: 'h1', name: '김지우', verified: true, approval_status: 'approved', hours: [10, 14], places: ['plaza', 'station', 'green'], skills: ['auth', 'welfare', 'booking', 'phone', 'companion'], lat: 37.6105, lng: 126.9181 },
+    { id: 'h2', name: '이서준', verified: true, approval_status: 'approved', hours: [14, 16], places: ['plaza', 'station', 'green'], skills: ['auth', 'welfare', 'booking', 'phone', 'companion'], lat: 37.6052, lng: 126.9150 },
     { id: 'h3', name: '박하늘', verified: false, approval_status: 'pending', hours: [], places: [], skills: [], lat: 37.6030, lng: 126.9280 }
   ],
   requests: [],
@@ -63,8 +64,10 @@ if (SUPABASE_URL && SUPABASE_KEY) {
 app.use(cors());
 app.use(express.json({ limit: '1mb' }));
 app.use(express.static(__dirname));
+// 루트(/)로 들어오면 메인 화면(IeumON.html)을 보여 준다.
+app.get('/', (req, res) => res.sendFile(require('path').join(__dirname, 'IeumON.html')));
 
-const VALID_TOPICS = new Set(['auth', 'welfare', 'booking', 'phone']);
+const VALID_TOPICS = new Set(['auth', 'welfare', 'booking', 'phone', 'companion']);
 const VALID_TIMES = new Set([10, 11, 14, 16]);
 const ACTIVE_STATES = new Set(['open', 'paired', 'in_progress', 'paused']);
 
@@ -211,6 +214,48 @@ app.post('/api/analyze', async (req, res) => {
     safety,
     meta: aiResult.meta
   });
+});
+
+// --- 2-0. 음성 대화 한 턴: 안전 검사 → 질문 하나씩 되묻기 → 카드 확정 ---
+app.post('/api/dialog', async (req, res) => {
+  const { sessionId = null, utterance = '', dayOptions = [] } = req.body || {};
+  const role = getActorRole(req);
+  const safety = evaluateSafety(utterance);
+
+  if (safety.hasPII) {
+    await writeLog(role, 'pii_redacted', null, `detections=${safety.detections.join(',')}`);
+  }
+
+  // SF-1: 대화 중 어느 턴이든 긴급·차단 표현이 나오면 AI·대화보다 먼저 안내한다.
+  if (safety.kind === 'urgent' || safety.kind === 'blocked') {
+    await writeLog(role, safety.kind === 'urgent' ? 'urgent_alert' : 'blocked_request', null, `rule=${safety.ruleCode}`);
+    return res.json({
+      kind: safety.kind, ruleCode: safety.ruleCode, priority: safety.priority,
+      tel: safety.tel, telLabel: safety.telLabel, reason: safety.reason, advice: safety.advice,
+      say: `${safety.reason} ${safety.advice}`, safety
+    });
+  }
+
+  try {
+    const facilities = await fetchFacilities();
+    const result = await runDialogTurn(
+      { sessionId, utterance: safety.redactedText, dayOptions: Array.isArray(dayOptions) ? dayOptions : [] },
+      {
+        venueName: id => (facilities.find(f => f.id === id) || {}).name,
+        makeCard: async s => {
+          const aiResult = await analyzeWithAI(
+            { ...safety, topic: s.topic, redactedText: s.history.join(' ') },
+            { dayOptions }
+          );
+          return { ...aiResult.card, topic: s.topic, suggestedDay: s.day, suggestedHour: s.hour, suggestedVenue: 'plaza' };
+        }
+      }
+    );
+    await writeLog(role, 'dialog_turn', null, `kind=${result.kind}, stage=${result.stage || '-'}`);
+    return res.json(result);
+  } catch (err) {
+    return res.status(500).json({ error: '대화를 처리하지 못했어요.', kind: 'fallback', say: '죄송해요, 잠시 문제가 생겼어요. 화면에서 눌러서 골라 주세요.' });
+  }
 });
 
 // --- 2-1. 간단한 말로 설명하기(AI 구어체 요약 안내) ---

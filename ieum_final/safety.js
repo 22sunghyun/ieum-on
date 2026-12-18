@@ -55,8 +55,17 @@ const TOPIC_KEYWORDS = [
   { topic: 'auth',    pattern: /(인증|본인확인|패스|pass|공동인증서|금융인증서|휴대폰인증)/ },
   { topic: 'welfare', pattern: /(복지|연금|지원금|보조금|기초생활|주민센터|서류|신청)/ },
   { topic: 'booking', pattern: /(병원|진료|검진|예약|외래|접수|건강검진)/ },
-  { topic: 'phone',   pattern: /(스마트폰|휴대폰|글씨|화면|볼륨|와이파이|wifi|블루투스|카톡|문자|사진|앱)/ }
+  { topic: 'phone',   pattern: /(스마트폰|휴대폰|글씨|화면|볼륨|와이파이|wifi|블루투스|카톡|문자|사진|앱)/ },
+  { topic: 'companion', pattern: /(말동무|말벗|대화|이야기|얘기|수다|외로|심심)/ }
 ];
+
+/** 문장에서 요청 유형을 찾는다. 단서가 없으면 null (되묻기 판단용). */
+function detectTopic(text = '') {
+  const { redactedText } = redactPII(String(text || ''));
+  const compact = redactedText.normalize('NFKC').toLowerCase().replace(/[^a-z가-힣0-9]/g, '');
+  const hit = TOPIC_KEYWORDS.find(item => item.pattern.test(compact) || item.pattern.test(redactedText));
+  return hit ? hit.topic : null;
+}
 
 /**
  * 입력 텍스트에서 개인정보(주민등록번호, 전화번호, 계좌/카드번호, 인증/비밀번호 값)를 가립니다.
@@ -180,6 +189,7 @@ function evaluateSafety(rawText = '') {
 }
 
 module.exports = {
+  detectTopic,
   redactPII,
   evaluateSafety
 };

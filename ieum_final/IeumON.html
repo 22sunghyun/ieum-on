@@ -158,7 +158,9 @@ const state = {
   raw: '', safety: null, card: null, form: null, current: null,
   mine: [], available: [], helpers: [], officialServices: [], nearbyVenues: [],
   auditLogs: [], listenAttempts: 0, pollTimer: null, busy: false,
-  bigText: localStorage.getItem('ieumon-big') === '1'
+  bigText: localStorage.getItem('ieumon-big') === '1',
+  rate: Number(localStorage.getItem('ieumon-rate')) || 0.85,
+  say: '', heard: '', talkStatus: 'speaking', typing: false
 };
 const isUser = () => state.who === 'user';
 const isHelper = () => /^h\d+$/.test(state.who);
@@ -191,8 +193,9 @@ function weekdayName(d) { return ['일요일','월요일','화요일','수요일
 function hourText(h) { h = Number(h); return (h < 12 ? '오전 ' : '오후 ') + (h > 12 ? h - 12 : h) + '시'; }
 function whenText(d, h) { return d ? `${weekdayName(d)} ${hourText(h)}` : hourText(h); }
 
-const TOPIC_LABELS = { auth: '본인인증', welfare: '복지 신청', booking: '병원 예약', phone: '스마트폰 사용' };
+const TOPIC_LABELS = { companion: '말동무', auth: '본인인증', welfare: '복지 신청', booking: '병원 예약', phone: '스마트폰 사용' };
 const QUICK_PHRASES = [
+  { topic: 'companion', text: '이야기 나눌 말동무가 필요해요.' },
   { topic: 'auth', text: '휴대폰으로 본인인증 하는 법을 모르겠어요.' },
   { topic: 'welfare', text: '복지 혜택을 어떻게 신청하는지 모르겠어요.' },
   { topic: 'booking', text: '병원 앱으로 진료 예약을 하고 싶어요.' }
@@ -210,18 +213,15 @@ function go(screen, extra) {
   main.focus({ preventScroll: true });
   window.scrollTo(0, 0);
   if (['mine', 'detail', 'h_home', 'h_mine', 'h_progress', 'h_finish', 'a_home'].includes(screen)) syncLists();
-  if (screen === 'greet') {
-    startVoice(ok => {
-      if (!ok) { go('mishear'); return; }
-      go('processing'); submitAnalyze();
-    });
-  }
 }
 function hangup() { go(isUser() ? 'main' : (isHelper() ? 'h_home' : 'a_home')); }
 
 // ---- 음성 인식 (Web Speech API, 실패 시 눌러서 고르기/글로 적기로 단계 전환) ----
 let recognizer = null;
+let talkToken = 0;
 function stopVoice() {
+  talkToken++;
+  try { if ('speechSynthesis' in window) window.speechSynthesis.cancel(); } catch (_e) {}
   if (recognizer) { try { recognizer.onresult = recognizer.onend = recognizer.onerror = null; recognizer.abort(); } catch (_e) {} recognizer = null; }
 }
 function startVoice(onDone) {
@@ -234,6 +234,139 @@ function startVoice(onDone) {
   recognizer.onerror = () => { onDone(false); };
   recognizer.onend = () => { recognizer = null; };
   try { recognizer.start(); } catch (_e) { onDone(false); }
+}
+
+
+// ---- 대화형 요청: AI가 말하고(음성+자막) → 자동으로 듣고 → 서버 /api/dialog로 한 턴씩 진행 ----
+let talkSession = null;
+function speak(text) {
+  return new Promise(resolve => {
+    if (!('speechSynthesis' in window)) { resolve(); return; }
+    let finished = false, timer = null;
+    const fin = () => { if (!finished) { finished = true; clearTimeout(timer); resolve(); } };
+    try {
+      window.speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(text);
+      u.lang = 'ko-KR'; u.rate = state.rate;
+      u.onend = fin; u.onerror = fin;
+      timer = setTimeout(fin, 2000 + text.length * 320); // onend가 안 오는 브라우저 대비
+      window.speechSynthesis.speak(u);
+    } catch (_e) { fin(); }
+  });
+}
+// 반환: { text } | { error: 'unsupported' | 'denied' }
+function listenOnce() {
+  return new Promise(resolve => {
+    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SR) { resolve({ error: 'unsupported' }); return; }
+    if (recognizer) { try { recognizer.onresult = recognizer.onend = recognizer.onerror = null; recognizer.abort(); } catch (_e) {} }
+    const rec = recognizer = new SR();
+    rec.lang = 'ko-KR'; rec.interimResults = true; rec.continuous = false;
+    let last = '', settled = false;
+    const fin = v => { if (!settled) { settled = true; if (recognizer === rec) recognizer = null; resolve(v); } };
+    rec.onresult = e => {
+      last = Array.from(e.results).map(r => r[0].transcript).join(' ').slice(0, 180);
+      state.heard = last; paintTalk();
+    };
+    rec.onerror = e => fin(e.error === 'not-allowed' || e.error === 'service-not-allowed' ? { error: 'denied' } : { text: last });
+    rec.onend = () => fin({ text: last });
+    try { rec.start(); } catch (_e) { fin({ text: '' }); }
+  });
+}
+function setTalk(patch) { Object.assign(state, patch); paintTalk(); }
+function talkStatusHtml() {
+  if (state.typing) return '';
+  if (state.talkStatus === 'listening') return listening(false);
+  if (state.talkStatus === 'thinking') return listening(true);
+  return `<div class="eo-listening eo-listening--wait"><i></i><i></i><i></i><i></i><i></i>말하고 있어요</div>`;
+}
+function paintTalk() {
+  if (state.screen !== 'talk') return;
+  const set = (id, html) => { const el = document.getElementById(id); if (el) el.innerHTML = html; };
+  set('talkSay', escapeHtml(state.say));
+  set('talkHeard', escapeHtml(state.heard));
+  set('talkStatus', talkStatusHtml());
+}
+function startTalk() {
+  talkSession = null;
+  go('talk', { say: '', heard: '', typing: false, talkStatus: 'speaking', raw: '', card: null, form: null });
+  agentSays('네, 이음ON입니다. 무엇을 도와드릴까요?');
+}
+// AI가 말한 뒤 곧바로 듣는다. 도중에 화면이 바뀌면(토큰 불일치) 조용히 멈춘다.
+async function agentSays(text) {
+  const tok = talkToken;
+  setTalk({ say: text, heard: '', talkStatus: 'speaking' });
+  await speak(text);
+  if (tok !== talkToken) return;
+  listenPhase(tok);
+}
+async function listenPhase(tok) {
+  if (state.typing) { setTalk({ talkStatus: 'listening' }); return; }
+  setTalk({ talkStatus: 'listening', heard: '' });
+  const res = await listenOnce();
+  if (tok !== talkToken) return;
+  if (res.error) {
+    toast(res.error === 'denied' ? '마이크를 쓸 수 없어요. 글로 답해 주세요.' : '이 브라우저에서는 마이크를 쓸 수 없어요. 글로 답해 주세요.');
+    setTalk({ typing: true }); render(); return;
+  }
+  talkTurn((res.text || '').trim());
+}
+async function talkTurn(utterance) {
+  const tok = talkToken;
+  setTalk({ heard: utterance, talkStatus: 'thinking' });
+  let data;
+  try {
+    data = await api('/api/dialog', { method: 'POST', body: { sessionId: talkSession, utterance, dayOptions: dayOptionsList() } });
+  } catch (e) {
+    data = { kind: 'fallback', say: '죄송해요, 연결이 불안정해요. 화면에서 눌러서 골라 주세요.' };
+  }
+  if (tok !== talkToken) return;
+  talkSession = data.sessionId || talkSession;
+  if (data.kind === 'urgent' || data.kind === 'blocked') {
+    state.safety = data.safety || null;
+    go(data.kind, { card: data });
+    speak(data.say || ''); // 화면이 바뀐 뒤 읽어 준다
+    return;
+  }
+  if (data.kind === 'done') {
+    const f = data.form;
+    state.form = { id: crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.random().toString(16).slice(2), topic: f.topic, priority: 'P3', day: f.day, hour: f.hour, venue: f.venue };
+    state.card = data.card;
+    setTalk({ say: data.say, talkStatus: 'speaking' });
+    await speak(data.say);
+    if (tok !== talkToken) return;
+    await loadServices(f.topic);
+    if (tok !== talkToken) return;
+    go('connect');
+    return;
+  }
+  if (data.kind === 'fallback') {
+    setTalk({ say: data.say, talkStatus: 'speaking' });
+    await speak(data.say);
+    if (tok !== talkToken) return;
+    go('choicePick');
+    return;
+  }
+  agentSays(data.say || '다시 한 번 말씀해 주세요.');
+}
+function screenTalk() {
+  return `<div class="eo-screen">
+    ${speakerAI('이음ON AI 도우미')}
+    <h3 id="talkSay" class="eo-subtitle" style="font-size:27px" aria-live="polite">${escapeHtml(state.say)}</h3>
+    ${speakerMe()}
+    <h3 id="talkHeard" class="eo-subtitle eo-subtitle--me" style="font-size:25px;color:var(--ink-muted);min-height:36px">${escapeHtml(state.heard)}</h3>
+    ${state.typing ? `<textarea id="talkBox" class="eo-field" rows="2" maxlength="180" placeholder="여기에 적어 주세요"></textarea>
+      <div class="eo-btn-row">
+        <button type="button" class="eo-btn eo-btn--soft" data-act="talkVoice">말로 답하기</button>
+        <button type="button" class="eo-btn" data-act="talkSend">보내기</button>
+      </div>` : ''}
+    <div class="eo-push" id="talkStatus">${talkStatusHtml()}</div>
+    ${state.typing ? '' : `<div class="eo-btn-row">
+      <button type="button" class="eo-btn eo-btn--soft" data-act="talkType">글로 답하기</button>
+      <button type="button" class="eo-btn eo-btn--soft" data-act="choicePick">눌러서 고르기</button>
+    </div>`}
+    ${hangupBtn()}
+  </div>`;
 }
 
 // ---- 공통 조각 ----
@@ -273,7 +406,7 @@ function screenSettings() {
     <h3 class="eo-title" style="margin-top:4px">설정</h3>
     <div style="margin-top:4px;display:grid;gap:12px">
       <button type="button" class="eo-row" data-act="toggleBig"><b>글자 크기</b><span class="meta">${state.bigText?'크게':'보통'}</span></button>
-      <button type="button" class="eo-row" data-act="noop"><b>말소리 빠르기</b><span class="meta">천천히</span></button>
+      <button type="button" class="eo-row" data-act="toggleRate"><b>말소리 빠르기</b><span class="meta">${state.rate <= 0.85 ? '천천히' : '보통'}</span></button>
       <button type="button" class="eo-row" data-act="noop"><b>보호자 연락처</b><span class="meta">딸 김OO</span></button>
       <button type="button" class="eo-row" data-act="noop"><b>담당자에게 전화</b><span class="meta">평일 9시</span></button>
       <button type="button" class="eo-row" data-act="switchRole"><b>모드 바꾸기</b><span class="meta">${isUser()?'요청자':(isHelper()?'도움자':'운영자')}</span></button>
@@ -762,7 +895,7 @@ function screenAdminHome() {
 
 // ---- 화면 전체 렌더링 ----
 const SCREENS = {
-  main: screenMain, settings: screenSettings, greet: screenGreet, listening: screenListening,
+  main: screenMain, talk: screenTalk, settings: screenSettings, greet: screenGreet, listening: screenListening,
   mishear: screenMishear, choicePick: screenChoicePick, textPick: screenTextPick, processing: screenProcessing,
   ask: screenAsk, urgent: screenUrgent, blocked: screenBlocked, confirm: screenConfirm, editPick: screenEditPick,
   editField: screenEditField, connect: screenConnect, venueInfo: screenVenueInfo, finding: screenFinding,
@@ -847,8 +980,19 @@ document.addEventListener('click', e => {
   switch (act) {
     case 'noop': break;
     case 'hangup': hangup(); break;
-    case 'call': go('greet'); break;
-    case 'greet': go('greet', { raw: '', card: null, form: null }); break;
+    case 'call': startTalk(); break;
+    case 'greet': startTalk(); break;
+    case 'talkType': stopVoice(); state.typing = true; render(); setTimeout(() => { const b = $('#talkBox'); if (b) b.focus(); }, 0); break;
+    case 'talkVoice': stopVoice(); state.typing = false; render(); listenPhase(talkToken); break;
+    case 'talkSend': {
+      const box = $('#talkBox'); const t = (box ? box.value : '').trim();
+      if (!t) { toast('내용을 적어 주세요.'); break; }
+      stopVoice(); talkTurn(t); break;
+    }
+    case 'toggleRate':
+      state.rate = state.rate <= 0.85 ? 1.0 : 0.85;
+      localStorage.setItem('ieumon-rate', String(state.rate));
+      render(); break;
     case 'settings': go('settings'); break;
     case 'toggleBig':
       state.bigText = !state.bigText;
@@ -876,7 +1020,7 @@ document.addEventListener('click', e => {
     }
     case 'speakAgain': {
       if (state.card && state.card.spokenExplanation && 'speechSynthesis' in window) {
-        try { window.speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(state.card.spokenExplanation); u.lang = 'ko-KR'; u.rate = .95; window.speechSynthesis.speak(u); } catch (_e) {}
+        try { window.speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(state.card.spokenExplanation); u.lang = 'ko-KR'; u.rate = state.rate; window.speechSynthesis.speak(u); } catch (_e) {}
       } else { toast('다시 들려 드릴게요.'); }
       break;
     }
