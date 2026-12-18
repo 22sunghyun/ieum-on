@@ -50,7 +50,8 @@ test('상황에 맞게 되묻고 기관 전담 요청은 미팅으로 전환하�
   assert.equal(escort.session.subject, 'escort');
   const meal = await turn('무료로 밥 먹을 수 있는 곳 있어요?');
   for (const x of [escort, meal]) {
-    assert.equal(x.cards[0].phone, '129');
+    if (x === escort) assert.equal(x.cards[0].phone, '129');
+    else assert.ok(x.cards[0].id.startsWith('meal-'));
     assert.equal((await turn('도움자를 원해요', x)).session.stage, 'public');
   }
   const device = await turn('이거 어떻게 누르는 거야?');

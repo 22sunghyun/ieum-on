@@ -1,4 +1,5 @@
 // node ieum_final/safety.test.mjs — no network, credentials or external packages required.
+import publicData from './publicData.js';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
@@ -31,7 +32,7 @@ const form = {
   topic: 'phone',
   day: '내일',
   hour: 10,
-  venue: 'plaza',
+  venue: publicData.defaultVenue.id,
   priority: 'P3',
 };
 const rawCases = cases.filter(

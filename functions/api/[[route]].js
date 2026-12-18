@@ -4,6 +4,7 @@
 // 외부 npm 패키지를 쓰지 않으며, Supabase 환경변수가 없으면 메모리 모드로 동작한다.
 // 메모리 모드에서는 데이터가 인스턴스마다 따로 있고, 일정 시간 뒤 사라질 수 있다.
 
+import publicData from '../../ieum_final/publicData.js';
 import safetyModule from '../../ieum_final/safety.js';
 import aiModule from '../../ieum_final/aiAnalyzer.js';
 import dialogModule from '../../ieum_final/dialog.js';
@@ -23,33 +24,11 @@ const ACTIVE_STATES = new Set(['open', 'paired', 'in_progress', 'paused']);
 
 // --- 메모리 모드 초기 데이터 (ieum_final/server.js와 같음) ---
 const memory = {
-  facilities: [
-    {
-      id: 'plaza', name: '서울디지털동행플라자', short: '은평센터', short_name: '은평센터',
-      area: '구산동', street: '은평구 서오릉로 165, 2층', phone: '1566-2891',
-      source: 'https://didong.kr/about', source_url: 'https://didong.kr/about',
-      category: 'official', supported_topics: ['auth', 'welfare', 'booking', 'phone', 'companion'],
-      lat: 37.6114, lng: 126.9173
-    },
-    {
-      id: 'station', name: '역촌동 주민센터', short: '1층 입구', short_name: '1층 입구',
-      area: '역촌동', street: '은평구 연서로 59', phone: '02-351-5341',
-      source: 'https://mayor.ep.go.kr/dong/contents.do?key=4236', source_url: 'https://mayor.ep.go.kr/dong/contents.do?key=4236',
-      category: 'venue', supported_topics: ['auth', 'welfare', 'phone', 'companion'],
-      lat: 37.6061, lng: 126.9136
-    },
-    {
-      id: 'green', name: '녹번동 주민센터', short: '1층 입구', short_name: '1층 입구',
-      area: '녹번동', street: '은평구 은평로 195', phone: '02-351-5051',
-      source: 'https://woman.ep.go.kr/dong/contents.do?key=4260', source_url: 'https://woman.ep.go.kr/dong/contents.do?key=4260',
-      category: 'venue', supported_topics: ['auth', 'welfare', 'booking', 'phone', 'companion'],
-      lat: 37.6024, lng: 126.9292
-    }
-  ],
+  facilities: publicData.listFacilities(),
   helpers: [
-    { id: 'h1', name: '김지우', verified: true, approval_status: 'approved', hours: [10, 14], places: ['plaza', 'station', 'green'], skills: ['auth', 'welfare', 'booking', 'phone', 'companion'], lat: 37.6105, lng: 126.9181 },
-    { id: 'h2', name: '이서준', verified: true, approval_status: 'approved', hours: [14, 16], places: ['plaza', 'station', 'green'], skills: ['auth', 'welfare', 'booking', 'phone', 'companion'], lat: 37.6052, lng: 126.9150 },
-    { id: 'h3', name: '박하늘', verified: false, approval_status: 'pending', hours: [], places: [], skills: [], lat: 37.6030, lng: 126.9280 }
+    { id: 'h1', name: '김지우', verified: true, approval_status: 'approved', hours: [10, 14], skills: ['auth', 'welfare', 'booking', 'phone', 'companion'], lat: 37.5135, lng: 126.9400 },
+    { id: 'h2', name: '이서준', verified: true, approval_status: 'approved', hours: [14, 16], skills: ['auth', 'welfare', 'booking', 'phone', 'companion'], lat: 37.5100, lng: 126.9450 },
+    { id: 'h3', name: '박하늘', verified: false, approval_status: 'pending', hours: [], places: [], skills: [], lat: 37.5080, lng: 126.9500 }
   ],
   requests: [],
   audit_logs: []
@@ -112,9 +91,8 @@ function createStore(env) {
   const enc = encodeURIComponent;
   return {
     live: true,
-    facilities: () => sbFetch(cfg, 'GET', 'facilities', {
-      query: 'select=id,name,short:short_name,area,street,phone,source:source_url,category,supported_topics,lat,lng&order=id.asc'
-    }),
+    facilities: async () => publicData.listFacilities(),
+    ping: () => sbFetch(cfg, 'GET', 'helpers', { query: 'select=id&limit=1' }),
     helpers: () => sbFetch(cfg, 'GET', 'helpers', { query: 'select=*&order=id.asc' }),
     requests: () => sbFetch(cfg, 'GET', 'requests', { query: 'select=*&order=created_at.desc' }),
     getRequest: async id => (await sbFetch(cfg, 'GET', 'requests', { query: `select=*&id=eq.${enc(id)}&limit=1` }))[0] || null,
@@ -172,14 +150,15 @@ function isEligible(helper, reqItem) {
   if (['P1','P2'].includes(reqItem.priority) ||
       (reqItem.summary_note && !evaluateSafety(reqItem.summary_note).allowed)) return false;
   const hours = Array.isArray(helper?.hours) ? helper.hours : [];
-  const places = Array.isArray(helper?.places) ? helper.places : [];
+  const place = publicData.getFacility(reqItem.venue);
+  if (!publicData.canMeet(place) || !Number.isFinite(helper?.lat) || !Number.isFinite(helper?.lng)) return false;
   const skills = Array.isArray(helper?.skills) ? helper.skills : [];
   return Boolean(
     helper &&
     helper.verified &&
     helper.approval_status === 'approved' &&
     hours.includes(Number(reqItem.hour)) &&
-    places.includes(reqItem.venue) &&
+    publicData.km(helper, place) <= 3 &&
     skills.includes(reqItem.topic)
   );
 }
@@ -212,11 +191,11 @@ function matchRoute(method, segs) {
 // 1. 서버 상태 확인
 route('GET', 'health', async ({ store }) => {
   if (!store.live) {
-    return json({ ok: true, service: 'IeumON Server API (Local Memory Mode)', supabaseConnected: false, time: now() });
+    return json({ ok: true, publicData: publicData.counts, service: 'IeumON Server API (Local Memory Mode)', supabaseConnected: false, time: now() });
   }
   try {
-    await store.facilities();
-    return json({ ok: true, service: 'IeumON Supabase API', supabaseConnected: true, dbError: null, time: now() });
+    await store.ping();
+    return json({ ok: true, publicData: publicData.counts, service: 'IeumON Supabase API', supabaseConnected: true, dbError: null, time: now() });
   } catch (err) {
     return json({ ok: false, service: 'IeumON Supabase API', supabaseConnected: false, dbError: err.message, time: now() });
   }
@@ -275,7 +254,7 @@ route('POST', 'dialog', async ctx => {
 
   try {
     const facilities = await ctx.store.facilities();
-    const defaultVenueId = facilities.find(f => f.category === 'venue' && (!f.supported_topics || f.supported_topics.includes(session?.topic || safety.intent?.topic || 'phone')))?.id || facilities.find(f => f.category === 'venue')?.id;
+    const defaultVenueId = publicData.defaultVenue?.id;
     const result = await runDialogTurn(
       { session, intent: safety.intent, utterance: safety.redactedText, dayOptions: Array.isArray(dayOptions) ? dayOptions : [] },
       {
@@ -328,61 +307,10 @@ route('POST', 'quick-help', async ctx => {
 
 // 3. 공식서비스와 주변 기관 조회
 route('GET', 'facilities', async ctx => {
-  const { searchParams } = ctx.url;
-  const area = searchParams.get('area');
-  const category = searchParams.get('category');
-  const topic = searchParams.get('topic');
-  const lat = searchParams.get('lat');
-  const lng = searchParams.get('lng');
-  let rows = await ctx.store.facilities();
-
-  if (area) rows = rows.filter(r => r.area === area);
-  if (category) rows = rows.filter(r => r.category === category);
-  if (topic) rows = rows.filter(r => Array.isArray(r.supported_topics) && r.supported_topics.includes(topic));
-
-  if (lat != null && lng != null) {
-    rows = rows
-      .map(r => ({ ...r, distanceKm: haversineKm(Number(lat), Number(lng), r.lat, r.lng) }))
-      .sort((a, b) => (a.distanceKm ?? 999) - (b.distanceKm ?? 999));
-  }
-  return json({ facilities: rows });
+  const facilities = publicData.findFacilities(Object.fromEntries(ctx.url.searchParams));
+  return json({ facilities, total: facilities.length });
 });
-
-route('GET', 'services', async ctx => {
-  const { searchParams } = ctx.url;
-  const topic = searchParams.get('topic');
-  const area = searchParams.get('area');
-  const lat = searchParams.get('lat');
-  const lng = searchParams.get('lng');
-  let rows = await ctx.store.facilities();
-
-  if (area) rows = rows.filter(r => r.area.includes(area) || r.street.includes(area));
-  if (topic) rows = rows.filter(r => !Array.isArray(r.supported_topics) || r.supported_topics.includes(topic));
-
-  rows = rows.map(r => ({
-    id: r.id,
-    name: r.name,
-    short: r.short || r.short_name || '',
-    area: r.area,
-    street: r.street,
-    phone: r.phone || '',
-    category: r.category,
-    supported_topics: r.supported_topics || [],
-    source: r.source || r.source_url || '',
-    distanceKm: (lat != null && lng != null) ? haversineKm(Number(lat), Number(lng), r.lat, r.lng) : null
-  }));
-
-  if (lat != null && lng != null) {
-    rows.sort((a, b) => (a.distanceKm ?? 999) - (b.distanceKm ?? 999));
-  }
-
-  return json({
-    query: { topic: topic || null, area: area || null },
-    officialServices: rows.filter(r => r.category === 'official'),
-    nearbyVenues: rows.filter(r => r.category !== 'official'),
-    total: rows.length
-  });
-});
+route('GET', 'services', async ctx => json(publicData.lookup(Object.fromEntries(ctx.url.searchParams))));
 
 // 4. 도움자 목록 조회
 route('GET', 'helpers', async ctx => json({ helpers: await ctx.store.helpers() }));
@@ -399,6 +327,7 @@ route('POST', 'recommendations', async ctx => {
 
   const [helpers, facilities] = await Promise.all([ctx.store.helpers(), ctx.store.facilities()]);
   const targetVenue = facilities.find(f => f.id === venue);
+  if (!publicData.canMeet(targetVenue)) return json({error:'만남 장소를 확인해 주세요.',allowed:false,recommendations:[]},400);
   const reqItem = { topic, venue, hour: Number(hour), day };
 
   const candidates = helpers
@@ -466,7 +395,7 @@ route('POST', 'requests', async ctx => {
 
   const facilities = await store.facilities();
   const helpers = await store.helpers();
-  if (!facilities.find(f => f.id === venue) || !VALID_TOPICS.has(topic) || !day || !VALID_TIMES.has(Number(hour))) {
+  if (!publicData.canMeet(facilities.find(f => f.id === venue)) || !VALID_TOPICS.has(topic) || !day || !VALID_TIMES.has(Number(hour))) {
     return json({ error: '선택 항목을 확인해 주세요.' }, 400);
   }
 

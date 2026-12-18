@@ -461,7 +461,11 @@ function intentPanel() {
   const { cards = [], options = [] } = state.intentPanel || {};
   const rows = cards.map(c => `<div class="eo-card">
     <h4>${escapeHtml(c.name)}</h4>
-    <p>${escapeHtml(c.note || '')}</p>
+    ${c.address ? `<p>${escapeHtml(c.address)}</p>` : ''}
+    ${c.distanceKm != null ? `<small>동작구청 기준 직선거리 약 ${Number(c.distanceKm).toFixed(2)}km${c.approximate ? ' · 추정 위치' : ''}</small>` : ''}
+    ${c.note ? `<p>${escapeHtml(c.note)}</p>` : ''}
+    ${c.source ? `<small>${escapeHtml(c.source)} </small>` : ''}
+    ${c.contactHint?.phone && /^[0-9-]+$/.test(c.contactHint.phone) ? `<a class="eo-btn eo-btn--soft" href="tel:${c.contactHint.phone}">같은 기관 급식 문의 ${escapeHtml(c.contactHint.phone)}</a>` : ''}
     ${c.checked ? `<small>자료 기준 ${escapeHtml(String(c.checked))}</small>` : ''}
     ${/^[0-9-]+$/.test(c.phone) ? `<a class="eo-btn" href="tel:${c.phone}">${escapeHtml(c.phone)} 전화하기</a>` : ''}
     ${String(c.url).startsWith('https://') ? `<a class="eo-btn eo-btn--soft" href="${escapeHtml(c.url)}" target="_blank" rel="noopener noreferrer">공식 안내 보기</a>` : ''}

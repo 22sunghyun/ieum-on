@@ -82,7 +82,7 @@ function haversineKm(lat1, lng1, lat2, lng2) {
 
 const MAX_HELPER_DISTANCE_KM = 3;
 function withinRange(helper, venue) {
-  if (!venue) return false;
+  if (!publicData.canMeet(venue)) return false;
   const d = haversineKm(helper.lat, helper.lng, venue.lat, venue.lng);
   return d != null && d <= MAX_HELPER_DISTANCE_KM;
 }
@@ -124,17 +124,6 @@ async function writeLog(actorRole, action, targetId, detail = '') {
 
 async function fetchFacilities() {
   return publicData.listFacilities();
-}
-
-// 만남 장소가 될 수 있는 곳: 좌표가 있는 경로당 (PRD RT-3)
-function meetingVenues(facilities) {
-  return facilities.filter(f => f.category === 'venue' && f.lat != null && f.lng != null);
-}
-
-function sortByDistance(rows, lat, lng) {
-  return rows
-    .map(r => ({ ...r, distanceKm: haversineKm(lat, lng, r.lat, r.lng) }))
-    .sort((a, b) => (a.distanceKm ?? 999) - (b.distanceKm ?? 999));
 }
 
 async function fetchHelpers() {
@@ -223,7 +212,7 @@ app.post('/api/dialog', async (req, res) => {
     const result = await runDialogTurn(
       { session, intent: safety.intent, utterance: safety.redactedText, dayOptions: Array.isArray(dayOptions) ? dayOptions : [] },
       {
-        defaultVenueId: defaultVenue(facilities)?.id,
+        defaultVenueId: publicData.defaultVenue?.id,
         env: process.env,
         venueName: id => (facilities.find(f => f.id === id) || {}).name,
         makeCard: async s => {
@@ -231,7 +220,7 @@ app.post('/api/dialog', async (req, res) => {
             { ...safety, topic: s.topic, redactedText: s.history.join(' ') },
             { dayOptions }
           );
-          return { ...aiResult.card, topic: s.topic, suggestedDay: s.day, suggestedHour: s.hour, suggestedVenue: defaultVenue(facilities)?.id };
+          return { ...aiResult.card, topic: s.topic, suggestedDay: s.day, suggestedHour: s.hour, suggestedVenue: publicData.defaultVenue?.id };
         }
       }
     );
@@ -274,50 +263,11 @@ app.post('/api/quick-help', async (req, res) => {
 });
 
 // --- 3. 공식서비스와 주변 기관 조회 (공공데이터) ---
-function defaultVenue(facilities) {
-  const c = publicData.DEMO_CENTER;
-  return sortByDistance(meetingVenues(facilities), c.lat, c.lng)[0];
-}
-
-app.get('/api/facilities', async (req, res) => {
-  try {
-    const { area, category, kind, lat, lng } = req.query;
-    let rows = await fetchFacilities();
-    if (area) rows = rows.filter(r => r.area === area);
-    if (category) rows = rows.filter(r => r.category === category);
-    if (kind) rows = rows.filter(r => r.kind === kind);
-    if (lat != null && lng != null) rows = sortByDistance(rows.filter(r => r.lat != null), Number(lat), Number(lng));
-    res.json({ facilities: rows });
-  } catch (err) {
-    res.status(500).json({ error: err.message });
-  }
+app.get('/api/facilities', (req,res) => {
+  const facilities=publicData.findFacilities(req.query);
+  res.json({facilities,total:facilities.length});
 });
-
-// 안내 순서(PRD 10.3): 공식서비스 → 가까운 만남 장소(경로당) → 가까운 기관. 모두 출처·기준일 포함.
-app.get('/api/services', async (req, res) => {
-  try {
-    const { topic } = req.query;
-    const lat = req.query.lat != null ? Number(req.query.lat) : publicData.DEMO_CENTER.lat;
-    const lng = req.query.lng != null ? Number(req.query.lng) : publicData.DEMO_CENTER.lng;
-    const facilities = await fetchFacilities();
-
-    const officialServices = topic ? publicData.findWelfareServices(topic, 3) : [];
-    const nearbyVenues = sortByDistance(meetingVenues(facilities), lat, lng).slice(0, 5);
-    const nearbyInstitutions = sortByDistance(
-      facilities.filter(f => f.category === 'institution' && f.lat != null), lat, lng
-    ).slice(0, 5);
-
-    res.json({
-      query: { topic: topic || null, lat, lng },
-      officialServices,
-      nearbyVenues,
-      nearbyInstitutions,
-      total: officialServices.length + nearbyVenues.length + nearbyInstitutions.length
-    });
-  } catch (err) {
-    res.status(500).json({ error: err.message });
-  }
-});
+app.get('/api/services', (req,res) => res.json(publicData.lookup(req.query)));
 
 // --- 4. 도움자 목록 조회 ---
 app.get('/api/helpers', async (req, res) => {
@@ -343,7 +293,7 @@ app.post('/api/recommendations', async (req, res) => {
 
     const [helpers, facilities] = await Promise.all([fetchHelpers(), fetchFacilities()]);
     const targetVenue = facilities.find(f => f.id === venue);
-    if (!targetVenue) return res.status(400).json({ error: '만남 장소를 확인해 주세요.', allowed: false, recommendations: [] });
+    if (!publicData.canMeet(targetVenue)) return res.status(400).json({ error: '만남 장소를 확인해 주세요.', allowed: false, recommendations: [] });
     const reqItem = { topic, venue, hour: Number(hour), day };
 
     // 1) 서버 필수 조건(인증·승인·시간·3km·안전)으로 거른 뒤 2) PRD 9.2 점수순으로 최대 3명 (RT-4, RT-5)
@@ -444,7 +394,7 @@ app.post('/api/requests', requireRole(['user']), async (req, res) => {
   if (!supabase) {
     const existing = id ? memoryStore.requests.find(r => r.id === id) : null;
     if (existing) return res.json(existing);
-    if (!facilities.find(f => f.id === venue) || !VALID_TOPICS.has(topic) || !day || !VALID_TIMES.has(Number(hour))) {
+    if (!publicData.canMeet(facilities.find(f => f.id === venue)) || !VALID_TOPICS.has(topic) || !day || !VALID_TIMES.has(Number(hour))) {
       return res.status(400).json({ error: '선택 항목을 확인해 주세요.' });
     }
     const dup = memoryStore.requests.find(r => r.day === day && r.hour === Number(hour) && ACTIVE_STATES.has(r.state));
@@ -467,7 +417,7 @@ app.post('/api/requests', requireRole(['user']), async (req, res) => {
     const { data: existing } = await supabase.from('requests').select('*').eq('id', id).maybeSingle();
     if (existing) return res.json(existing);
   }
-  if (!facilities.find(f => f.id === venue) || !VALID_TOPICS.has(topic) || !day || !VALID_TIMES.has(Number(hour))) {
+  if (!publicData.canMeet(facilities.find(f => f.id === venue)) || !VALID_TOPICS.has(topic) || !day || !VALID_TIMES.has(Number(hour))) {
     return res.status(400).json({ error: '선택 항목을 확인해 주세요.' });
   }
   const { data: dup } = await supabase
