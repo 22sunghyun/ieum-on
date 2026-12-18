@@ -353,11 +353,58 @@ async function explainSimplyWithAI(safetyResult) {
   }
 }
 
+/**
+ * 키워드 규칙이 주제를 못 찾았을 때만 부르는 보조 분류.
+ * 안전(긴급·차단) 판정은 이 함수보다 먼저 규칙으로 끝나 있고, 여기서는 주제 하나만 고른다.
+ * 키가 없거나 시간 초과·형식 오류면 null을 돌려주고, 호출한 쪽이 기존 되묻기로 이어 간다.
+ */
+async function classifyTopicWithAI(redactedText) {
+  const text = String(redactedText || '').trim();
+  const apiKey = process.env.OPENROUTER_API_KEY;
+  const model = process.env.OPENROUTER_MODEL || 'openai/gpt-4o-mini';
+  if (!text || !apiKey) return null;
+
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 3000);
+  try {
+    const response = await fetch('https://openrouter.ai/api/v1/chat/completions', {
+      method: 'POST',
+      signal: controller.signal,
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${apiKey}` },
+      body: JSON.stringify({
+        model,
+        temperature: 0,
+        max_tokens: 40,
+        response_format: { type: 'json_object' },
+        messages: [
+          {
+            role: 'system',
+            content:
+              '너는 어르신 말을 듣고 어떤 도움인지 고르는 분류기다. 반드시 JSON 객체 하나만 반환하라. 형식: {"topic":"auth|welfare|booking|phone|companion|unknown"}. auth=본인인증·로그인 인증, welfare=복지·연금·지원금 신청, booking=병원·진료 예약, phone=스마트폰·앱 사용법, companion=말동무·대화. 어느 것인지 확실하지 않으면 unknown. 설명은 쓰지 마라.'
+          },
+          { role: 'user', content: text.slice(0, 180) }
+        ]
+      })
+    });
+    if (!response.ok) return null;
+    const json = await response.json();
+    const content = json?.choices?.[0]?.message?.content;
+    const parsed = typeof content === 'string' ? JSON.parse(content) : content;
+    const topic = parsed && parsed.topic;
+    return VALID_TOPICS.has(topic) ? topic : null;
+  } catch (_) {
+    return null;
+  } finally {
+    clearTimeout(timeout);
+  }
+}
+
 module.exports = {
   TOPIC_CATALOG,
   buildFallbackCard,
   validateTaskCardSchema,
   analyzeWithAI,
   buildFallbackSpokenExplanation,
-  explainSimplyWithAI
+  explainSimplyWithAI,
+  classifyTopicWithAI
 };
