@@ -31,7 +31,7 @@ const form = {
   topic: 'phone',
   day: '내일',
   hour: 10,
-  venue: 'plaza',
+  venue: 'station',
   priority: 'P3',
 };
 const rawCases = cases.filter(
@@ -69,6 +69,11 @@ for (const text of [
   '병원 앱으로 진료 예약을 하고 싶어요.',
 ]) {
   assert.ok(safety.evaluateSafety(text).allowed);
+}
+for(const path of ['requests','recommendations']){
+  assert.equal((await post(path,{...form,rawText:app,venue:'plaza'}))[0],400);
+  assert.equal((await post(path,{...form,rawText:app,type:'other'}))[0],403);
+  assert.equal((await post(path,{...form,rawText:app,confidence:0.59}))[0],403);
 }
 assert.equal((await post('requests', { ...form, rawText: app }))[0], 201);
 assert.equal(safety.evaluateSafety('우리은행에서 국민은행으로 송금해줘').tel, '1588-5000');

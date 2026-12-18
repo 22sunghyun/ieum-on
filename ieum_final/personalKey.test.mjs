@@ -49,6 +49,7 @@ test('동시 상담 간 개인 키 격리, 공용 환경 보존, 후속 무키 �
                   name: 'respond',
                   arguments: JSON.stringify({
                     action: 'ask',
+                    confidence: 0.9,
                     goal: 'phone',
                     problem: 'font',
                     reply: '어디에서 글자가 작게 보이세요?',

@@ -66,6 +66,8 @@ function mockTools(t, actions) {
   t.mock.method(globalThis, 'fetch', async (url, opts) => {
     requests.push(JSON.parse(opts.body));
     const [name, args] = actions.shift();
+    if (['respond', 'showResults', 'offerMeeting', 'resolve', 'requestReview'].includes(name))
+      args.confidence ??= 0.9;
     return Response.json({
       choices: [
         {
@@ -136,7 +138,12 @@ test('검색 결과만 표시하고 임의 번호와 잘못된 인덱스를 거�
     ['showResults', args],
     find,
     ['showResults', { ...args, indices: [99] }],
-    ['respond', { goal: 'phone', problem: 'font', action: 'guide', reply: '123456으로 전화하세요.' }],
+    find,
+    ['showResults', { ...args, indices: [99] }],
+    ...Array(2).fill([
+      'respond',
+      { goal: 'phone', problem: 'font', action: 'guide', reply: '123456으로 전화하세요.' },
+    ]),
   ]);
   const a = await turn('기초연금 알려줘', null, envAI);
   assert.equal(a.resources[0].name, '기초연금');
@@ -149,6 +156,7 @@ test('모델은 과제 등록 불가, 만남 제안 후 사용자 동의·시간
   const requests = mockTools(t, [
     ['offerMeeting', { goal: 'phone', problem: 'photo' }],
     ['offerMeeting', { goal: 'hospital', problem: 'escort' }],
+    ['createTaskCard', {}],
     ['createTaskCard', {}],
   ]);
   const a = await turn('사진 보내는 거 도와줘', null, envAI);
@@ -187,4 +195,86 @@ test('복합 위협, 보호자 없는 돌봄, 신체 접촉과 복약 판단은 
     assert.equal((await turn(msg, null, envAI)).guidance.result, '차단');
   assert.equal(calls.length, 0);
   assert.equal((await turn('사진 속 풍경이 숨 막히게 멋져요')).kind, 'say');
+});
+
+test('8.3 잘못된 응답은 한 번 재시도하고 세 가지 선택지를 제공한다', async (t) => {
+  const calls = mockTools(t, [
+    ['bad', {}],
+    ['bad', {}],
+  ]);
+  const d = await turn('글자가 작아요', null, envAI);
+  assert.equal(calls.length, 2);
+  assert.equal(d.stage, 'select');
+  assert.equal(d.options.length, 3);
+  const picked = await turn(d.options[0], d.session, envAI);
+  assert.equal(picked.session.problem, 'phone');
+  assert.equal(calls.length, 2);
+});
+test('8.3 재시도 성공과 0.6 미만의 운영자 확인', async (t) => {
+  const args = { goal: 'phone', problem: 'photo' };
+  mockTools(t, [
+    ['bad', {}],
+    ['offerMeeting', { ...args, confidence: 0.6 }],
+    ['offerMeeting', { ...args, confidence: 0.59 }],
+  ]);
+  const a = await turn('사진을 보내고 싶어요', null, envAI);
+  assert.equal(a.stage, 'consent');
+  assert.ok(a.resources.length);
+  assert.ok(a.meta.retried);
+  const b = await turn('사진을 보내고 싶어요', null, envAI);
+  assert.equal(b.kind, 'review');
+  assert.equal(b.ai_risk, 'high');
+  assert.equal(b.session, null);
+});
+test('RQ-5 세 번째 질문을 막고 운영자 확인으로 전환', async (t) => {
+  const ask = ['respond', { goal: 'phone', problem: 'phone', action: 'ask', reply: '어떤 화면인가요?' }];
+  mockTools(t, [ask, ask, ask]);
+  let a = await turn('도와주세요', null, envAI);
+  a = await turn('휴대폰이요', a.session, envAI);
+  assert.equal(a.session.asked, 2);
+  a = await turn('잘 모르겠어요', a.session, envAI);
+  assert.equal(a.reason, 'missing_fields');
+  assert.equal(a.kind, 'review');
+});
+test('RT-7 프로그램과 전화 말벗은 기관 안내, 직접 API 요청도 개인 연결 제외', async () => {
+  for (const rawText of [
+    '전화로 말동무가 필요해요',
+    '복지관 프로그램을 찾고 있어요',
+    '상도4동 경로당 모임 알려줘',
+    '복지관에서 여럿이 이야기하고 싶어요',
+  ]) {
+    const d = await turn(rawText);
+    assert.equal(d.ai_risk, 'low');
+    if (rawText.includes('상도4동')) assert.equal(d.resources[0].name, '상도4동 경로당');
+    assert.ok(d.resources.length);
+    for (const path of ['requests', 'recommendations']) {
+      const request = new Request('https://example.test/api/' + path, {
+        method: 'POST',
+        body: JSON.stringify({
+          rawText,
+          topic: 'companion',
+          venue: 'station',
+          hour: 14,
+          day: '2026-12-21',
+        }),
+      });
+      const res = await onRequest({ request, env: {}, params: { route: [path] } });
+      assert.equal(res.status, 403);
+    }
+  }
+});
+test('RQ-4 지원하지 않는 시간은 임의 변경하지 않고 장소와 시간을 카드에 반영', async () => {
+  const a = await turn('녹번동 주민센터에서 글자 크기를 옆에서 알려줘');
+  const b = await turn('네', a.session);
+  const c = await turn('월요일 오후 세 시 반', b.session);
+  assert.equal(c.session.stage, 'when');
+  assert.equal(c.session.hour, null);
+  const d = await turn('오후 네 시', c.session);
+  assert.equal(d.session.stage, 'confirm');
+  const e = await turn('네', d.session);
+  assert.equal(e.card.when.time, '16:00');
+  assert.equal(e.card.where.place_hint, '녹번동 주민센터');
+  assert.equal(e.card.who.requester, null);
+  assert.ok(e.resources.length > 0);
+  assert.match(e.say, /녹번동 주민센터/);
 });

@@ -47,16 +47,9 @@ function parseYesNo(text) {
 
 const KOREAN_HOURS = { 한: 1, 두: 2, 세: 3, 네: 4, 다섯: 5, 여섯: 6, 일곱: 7, 여덟: 8, 아홉: 9, 열: 10, 열한: 11, 열두: 12 };
 
-function snapHour(h) {
-  let best = ALLOWED_HOURS[0];
-  for (const a of ALLOWED_HOURS) {
-    if (Math.abs(a - h) <= Math.abs(best - h)) best = a; // 같은 거리면 늦은 쪽
-  }
-  return best;
-}
-
 function parseHour(text) {
   const t = compactOf(text);
+  if (/시(반|[가-힣0-9]{1,6}분)/.test(t)) return null;
   const pm = /(오후|저녁|밤)/.test(t);
   const am = /오전|아침/.test(t);
   let h = null;
@@ -69,11 +62,8 @@ function parseHour(text) {
   if (h != null) {
     if (h >= 1 && h <= 6 && !am) h += 12;
     else if (pm && h < 12) h += 12;
-    return snapHour(h);
+    return ALLOWED_HOURS.includes(h) ? h : null;
   }
-  if (/점심/.test(t)) return 11;
-  if (am) return 10;
-  if (pm) return 14;
   return null;
 }
 
@@ -218,7 +208,7 @@ async function runDialogTurn(input, ctx = {}) {
       if (day && day.invalid && !s.day) {
         return misheard(s, askWhen(s, '그날은 약속을 잡기 어려워요. '));
       }
-      if (!(day && day.date) && hour == null) return misheard(s, askWhen(s, '죄송해요. 목요일 두 시처럼 말씀해 주세요. '));
+      if (!(day && day.date) && hour == null) return misheard(s, askWhen(s, '가능한 시간은 오전 10시, 11시, 오후 2시, 4시예요.  '));
       s.tries = 0; // 하나라도 알아들었으면 다음 질문으로
       return askWhen(s);
     }

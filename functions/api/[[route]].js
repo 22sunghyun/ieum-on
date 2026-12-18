@@ -230,7 +230,7 @@ route('POST', 'analyze', async ctx => {
   }
 
   if (safety.kind === 'urgent' || safety.kind === 'blocked') {
-    await writeLog(ctx.store, role, safety.kind === 'urgent' ? 'urgent_alert' : 'blocked_request', null, `rule=${safety.ruleCode}`);
+    await writeLog(ctx.store, role, safety.kind === 'urgent' ? 'urgent_alert' : safety.guidance?.result === '검토' ? 'review_request' : 'blocked_request', null, `rule=${safety.ruleCode}`);
     return json({
       kind: safety.kind,
       ruleCode: safety.ruleCode,
@@ -304,7 +304,7 @@ route('POST', 'dialog', async ctx => {
 
   // SF-1: 대화 중 어느 턴이든 긴급·차단 표현이 나오면 AI·대화보다 먼저 안내한다.
   if (safety.kind === 'urgent' || safety.kind === 'blocked') {
-    await writeLog(ctx.store, role, safety.kind === 'urgent' ? 'urgent_alert' : 'blocked_request', null, `rule=${safety.ruleCode}`);
+    await writeLog(ctx.store, role, safety.kind === 'urgent' ? 'urgent_alert' : safety.guidance?.result === '검토' ? 'review_request' : 'blocked_request', null, `rule=${safety.ruleCode}`);
     return json({
       kind: safety.kind, ruleCode: safety.ruleCode, priority: safety.priority,
       tel: safety.tel, telLabel: safety.telLabel, guidance: safety.guidance,
@@ -330,7 +330,7 @@ route('POST', 'dialog', async ctx => {
       }
     );
     const event = {review:'review_request',urgent:'urgent_alert',blocked:'blocked_request'}[result.kind] || 'dialog_turn';
-    await writeLog(ctx.store, role, event, null, `kind=${result.kind}, topic=${result.code || '-'}, stage=${result.stage || '-'}`);
+    await writeLog(ctx.store, role, event, null, `kind=${result.kind}, topic=${result.code || '-'}, reason=${result.kind==='review'?result.reason:'-'}, stage=${result.stage || '-'}`);
     return json(result);
   } catch (err) {
     return json({ error: '대화를 처리하지 못했어요.', kind: 'fallback', say: '죄송해요, 잠시 문제가 생겼어요. 화면에서 눌러서 골라 주세요.' }, 500);
@@ -346,7 +346,7 @@ route('POST', 'quick-help', async ctx => {
   if (safety.hasPII) await writeLog(ctx.store, role, 'pii_redacted', null, `detections=${safety.detections.join(',')}`);
 
   if (safety.kind === 'urgent' || safety.kind === 'blocked') {
-    await writeLog(ctx.store, role, safety.kind === 'urgent' ? 'urgent_alert' : 'blocked_request', null, `rule=${safety.ruleCode}`);
+    await writeLog(ctx.store, role, safety.kind === 'urgent' ? 'urgent_alert' : safety.guidance?.result === '검토' ? 'review_request' : 'blocked_request', null, `rule=${safety.ruleCode}`);
     return json({
       kind: safety.kind,
       tel: safety.tel,
@@ -438,7 +438,8 @@ route('POST', 'recommendations', async ctx => {
   }
 
   const [helpers, facilities] = await Promise.all([ctx.store.helpers(), ctx.store.facilities()]);
-  const targetVenue = facilities.find(f => f.id === venue);
+  const targetVenue = facilities.find(f => f.id === venue && f.category === 'venue' && (!f.supported_topics || f.supported_topics.includes(topic)));
+  if (!targetVenue || !VALID_TOPICS.has(topic)) return json({ error: '공공 만남 장소와 요청 유형을 확인해 주세요.', allowed:false,recommendations:[] },400);
   const reqItem = { topic, venue, hour: Number(hour), day };
 
   const candidates = helpers
@@ -506,7 +507,7 @@ route('POST', 'requests', async ctx => {
 
   const facilities = await store.facilities();
   const helpers = await store.helpers();
-  if (!facilities.find(f => f.id === venue) || !VALID_TOPICS.has(topic) || !day || !VALID_TIMES.has(Number(hour))) {
+  if (!facilities.find(f => f.id === venue && f.category === 'venue' && (!f.supported_topics || f.supported_topics.includes(topic))) || !VALID_TOPICS.has(topic) || !day || !VALID_TIMES.has(Number(hour))) {
     return json({ error: '선택 항목을 확인해 주세요.' }, 400);
   }
 

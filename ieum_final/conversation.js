@@ -1,7 +1,7 @@
 // Each turn starts with the shared safety hook. The model proposes a move;
 // the server owns contact data, meeting consent and calendar transitions.
 const { redactPII } = require('./safety');
-const { guide, card } = require('./guidance');
+const { guide, card, extract } = require('./guidance');
 const { runDialogTurn, parseDay, parseHour } = require('./dialog');
 const { services } = require('./data/welfare.json');
 const { places } = require('./data/places.json');
@@ -60,6 +60,10 @@ const initial = (s = {}) => ({
   question: clean(s.question),
   dinner: s.dinner === true,
   far: s.far === true,
+  asked: Number.isInteger(s.asked) ? Math.max(0, Math.min(2, s.asked)) : 0,
+  confidence:
+    Number.isFinite(s.confidence) && s.confidence >= 0 && s.confidence <= 1 ? s.confidence : null,
+  officialOnly: s.officialOnly === true,
   delivery: s.delivery === true,
   exchanges: Array.isArray(s.exchanges)
     ? s.exchanges
@@ -200,6 +204,13 @@ function search(s) {
       '병원 예약과 동행은 지원 범위가 달라요. 129에 지역 병원동행 서비스가 있는지 문의해 주세요.',
       [contact],
     ];
+  if (p === 'booking') {
+    const clinic = card('clinic');
+    return [
+      '병원 찾기 공식 안내를 확인하세요.',
+      [{ ...clinic, detail: clinic.note, date: clinic.checked }],
+    ];
+  }
   if (p === 'benefit' || p === 'welfare') {
     const match = services
       .filter((v) => v.name.length >= 4 && x.includes(compact(v.name)))
@@ -221,10 +232,27 @@ const yes = (t) => /^(네|예|응|넵|그래요|좋아요|맞아요|해주세요
 async function calendar(input, ctx, s) {
   const { session: r, dayOptions, utterance } = input;
   const topic = meeting[s.problem];
-  const venue = ctx.facilities.find(
+  const candidates = ctx.facilities.filter(
     (f) => f.category === 'venue' && (!f.supported_topics || f.supported_topics.includes(topic)),
   );
-  if (!topic || !venue || s.delivery || s.far) return review(s);
+  const history = compact(s.history.join(' '));
+  const area = s.history
+    .join(' ')
+    .match(/(?:^|\s|구)([가-힣]{2,5}동)(?=에서|근처|주민센터|에살|으로|\s|$)/);
+  const venue =
+    candidates.find((v) => history.includes(compact(v.name))) ||
+    (area
+      ? candidates.find((v) => (v.area || '').includes(area[1]) || v.name.includes(area[1]))
+      : candidates[0]);
+  if (
+    !topic ||
+    !venue ||
+    s.delivery ||
+    s.far ||
+    s.officialOnly ||
+    (s.confidence != null && s.confidence < 0.6)
+  )
+    return review(s);
   const summary =
     (s.goal !== s.problem ? needs[s.goal] + ' 중 ' : '') +
     needs[s.problem] +
@@ -268,13 +296,40 @@ async function calendar(input, ctx, s) {
             }),
           },
         );
-  if (result.kind === 'done')
+  if (result.kind === 'done') {
+    const details = {
+      type: topic === 'companion' ? 'companion' : topic === 'booking' ? 'hospital' : 'digital',
+      summary,
+      who: { requester: null, support_needs: [] },
+      what: needs[s.problem],
+      when: { date: day, time: String(hour).padStart(2, '0') + ':00', flexible: null },
+      where: { area: venue.area || null, place_hint: venue.name },
+      why: s.goal !== s.problem && s.goal !== 'unknown' ? needs[s.goal] : null,
+      how:
+        topic === 'companion'
+          ? '공공장소에서 대화'
+          : topic === 'auth'
+            ? '인증은 본인이 직접 하고 화면만 안내'
+            : '화면 사용 안내',
+      missing: [],
+      risk_signals: topic === 'auth' ? ['personal_info_input'] : [],
+      ai_risk: 'medium',
+      confidence: s.confidence,
+    };
+    const spoken = [details.summary, details.how, session.summary].join('. ');
     return {
       ...result,
+      card: { ...result.card, ...details, spokenExplanation: spoken },
+      resources: search(s)[1].slice(0, 3),
       rawText: summary,
-      say: summary + ' 요청을 준비했어요. 등록하려면 도움자 요청 버튼을 눌러 주세요.',
+      say: spoken + '. 요청 내용이 맞나요?',
     };
-  if (result.kind === 'fallback') return review(s);
+  }
+  if (result.kind === 'say' && result.session.stage === 'when') {
+    if (s.asked >= 2) return review(s, 'missing_fields');
+    s.asked++;
+  }
+  if (result.kind === 'fallback') return review(s, 'missing_fields');
   const confirm = result.session.stage === 'confirm';
   return {
     ...result,
@@ -282,12 +337,17 @@ async function calendar(input, ctx, s) {
     options: confirm ? ['네', '다시 정할게요', '취소'] : ['취소'],
   };
 }
-function review(s) {
+function review(s, reason = 'review') {
   return {
     kind: 'review',
     code: s.problem,
+    reason,
+    ai_risk: 'high',
     session: null,
-    say: '이 요청은 운영자 확인이 필요해요. 도움자에게 전달하지 않았어요.',
+    say:
+      reason === 'missing_fields'
+        ? '운영자가 전화로 확인해야 할 항목이 남았어요. 도움자 연결을 보류했어요.'
+        : '이 요청은 운영자 확인이 필요해요. 도움자에게 전달하지 않았어요.',
   };
 }
 async function runConversation(input, ctx) {
@@ -318,8 +378,45 @@ async function runConversation(input, ctx) {
       (s.delivery && !/직접갈수|방문가능/.test(t)),
     far: /너무멀|멀어요|갈수없/.test(t) || s.far,
   };
-  const m = await consult({ ...s, ...constraints }, spoken, ctx.env, needs);
-  const meta = { engine: m.engine, reason: m.reason, tools: m.trace };
+  const low = extract(spoken).includes('low');
+  if (low || s.officialOnly) {
+    const local = { ...s, goal: 'companion', problem: 'companion', officialOnly: true };
+    const group = compact([...s.history, spoken].join(' '));
+    const venueType = group.includes('경로당') ? '경로당' : group.includes('복지관') ? '복지관' : '';
+    const matched = venueType
+      ? places.filter((v) => v.name.includes(venueType) && group.includes(compact(v.name))).slice(0, 2)
+      : [];
+    const contact = card('welfare');
+    const resources = [
+      ...matched.map((v) => ({ name: v.name, detail: v.address, date: v.source_date, phone: v.phone })),
+      {
+        name: contact.name,
+        detail: contact.note,
+        phone: contact.phone,
+        url: contact.url,
+        date: contact.checked,
+      },
+    ];
+    const say = matched.length
+      ? '해당 기관의 위치를 찾았어요. 모임 운영 여부와 일정은 별도로 문의해 주세요.'
+      : '개인 연결 없이 이용할 수 있는 지역 프로그램을 아래 상담처에 문의해 주세요.';
+    local.history = [...s.history, spoken].slice(-6);
+    return {
+      kind: 'say',
+      say,
+      resources,
+      options: ['해결됐어요', '운영자 확인'],
+      session: { ...local, last: 'search', stage: 'consult' },
+      ai_risk: 'low',
+    };
+  }
+  const picked = r?.stage === 'select' && ['휴대폰사용', '병원이용', '말동무'].includes(t);
+  const m = picked
+    ? { engine: 'rules', reason: 'selected' }
+    : await consult({ ...s, ...constraints }, spoken, ctx.env, needs);
+  const meta = { engine: m.engine, reason: m.reason, tools: m.trace, retried: m.retried };
+  if (m.risk === 'high' || m.reason === 'low_confidence')
+    return { ...review({ ...s, problem: m.problem || s.problem }, m.reason || 'high'), meta };
   if (m.risk && m.risk !== 'none') {
     const guidance = guide(
       m.risk === 'diagnosis' ? ['med', 'diagnosis'] : m.risk === 'secret' ? ['fin', 'secret'] : [m.risk],
@@ -335,15 +432,35 @@ async function runConversation(input, ctx) {
       say: guidance.message + ' ' + (a?.phone || ''),
     };
   }
+  if (m.engine === 'rules' && !['missing_key', 'selected'].includes(m.reason)) {
+    if (s.asked >= 2) return { ...review(s, 'missing_fields'), meta };
+    return {
+      kind: 'say',
+      meta,
+      stage: 'select',
+      say: '어떤 도움이 필요하세요?',
+      options: ['휴대폰 사용', '병원 이용', '말동무'],
+      session: { ...s, history: [...s.history, spoken].slice(-6), asked: s.asked + 1, stage: 'select' },
+    };
+  }
   const ai = m.engine === 'ai';
   const next = ai ? { goal: m.goal || s.goal, problem: m.problem || s.problem } : understand(s, t);
   if (!ai && next.goal === 'meal' && constraints.delivery) next.problem = 'delivery';
   const exchanges = s.exchanges;
+  const asked = s.asked;
   if (s.goal !== next.goal) Object.assign(s, initial());
-  Object.assign(s, next, constraints);
+  Object.assign(s, next, constraints, { asked });
+  if (ai && m.confidence != null) s.confidence = m.confidence;
   s.history = [...s.history, spoken].slice(-6);
   const p = s.problem;
   const reply = (last, say, options, resources = [], stage = 'consult') => {
+    if (
+      last === 'ask' ||
+      (last === 'guide' && /[?？]/.test(say) && meta.engine === 'ai' && s.problem === 'unknown')
+    ) {
+      if (s.asked >= 2) return { ...review(s, 'missing_fields'), meta };
+      s.asked++;
+    }
     const key = last + ':' + p;
     s.tried.push(key);
     s.last = last;
@@ -355,14 +472,20 @@ async function runConversation(input, ctx) {
     return { kind: 'say', stage, session: { ...s, stage }, meta, say, options, resources };
   };
 
-  const offer = () =>
-    reply(
+  const offer = () => {
+    const resources = search(s)[1].slice(0, 3);
+    return reply(
       'meeting',
-      needs[p] + '에 대해 공공장소에서 도움자와 만나 도움을 받으시겠어요?',
+      '먼저 ' +
+        resources[0].name +
+        ' 안내를 확인해 주세요. 그래도 ' +
+        needs[p] +
+        '에 대해 공공장소에서 도움자와 만나시겠어요?',
       ['네', '아니요'],
-      [],
+      resources,
       'consent',
     );
+  };
   const failed = /안돼|안되|어려워|못하|모르겠|안보|없어요|해봤|힘들|싫어|아니|불가능/.test(t);
   const wantsPerson = /사람|도움자|직접만|옆에서|혼자못|같이해/.test(t);
   const canMeet = meeting[p] && !s.far && !s.delivery;

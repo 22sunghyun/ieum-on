@@ -490,6 +490,10 @@ async function talkTurn(utterance) {
     state.form = { id: crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.random().toString(16).slice(2), topic: f.topic, priority: 'P3', day: f.day, hour: f.hour, venue: f.venue };
     state.card = data.card;
     state.raw = data.rawText;
+    state.form.summary_note = data.card.summary;
+    state.form.type = data.card.type;
+    state.form.ai_risk = data.card.ai_risk;
+    state.form.confidence = data.card.confidence;
   }
   state.dialogInfo = data;
   if (['done','resolved','review'].includes(data.kind)) {
@@ -527,11 +531,18 @@ function dialogDetails() {
 }
 function screenTalk() {
   const d = state.dialogInfo;
+  if (d?.kind === 'done' && d.confirmed) {
+    return `<div class="eo-screen">${speakerAI()}
+      <h3 class="eo-subtitle">공식서비스를 먼저 확인해 주세요</h3>
+      ${dialogDetails()}
+      <button class="eo-btn eo-btn--soft" data-act="hangup">공식 안내로 마칠게요</button>
+      <button class="eo-btn" data-act="pickHelper">그래도 도움자를 요청할게요</button></div>`;
+  }
   if (['done','resolved','review'].includes(d?.kind)) {
     return `<div class="eo-screen">${speakerAI()}
       <h3 class="eo-subtitle" aria-live="polite">${escapeHtml(d.say)}</h3>
-      ${d.kind === 'done' ? `<div class="eo-card">${escapeHtml(d.card.spokenExplanation || '')}</div>
-        <button class="eo-btn" data-act="pickHelper">도움자 요청 등록</button>` : ''}
+      ${d.kind === 'done' ? `<button class="eo-btn" data-act="confirmCard">맞아요</button>
+        <button class="eo-btn eo-btn--soft" data-act="call">다시 말하기</button>` : ''}
       <button class="eo-btn eo-btn--soft" data-act="hangup">마치기</button></div>`;
   }
   return `<div class="eo-screen">
@@ -1041,13 +1052,13 @@ function riskBadge(r) {
 }
 function screenAdminHome() {
   const pendingHelpers = state.helpers.filter(h => h.approval_status !== 'approved');
-  const openIssues = state.auditLogs.filter(l => l.action === 'urgent_alert' || l.action === 'blocked_request' || l.action === 'review_request').slice(0, 5);
+  const openIssues = state.auditLogs.filter(l => l.action === 'urgent_alert' || l.action === 'blocked_request' || l.action === 'review_request').sort((a,b) => ['urgent_alert','review_request','blocked_request'].indexOf(a.action) - ['urgent_alert','review_request','blocked_request'].indexOf(b.action)).slice(0, 5);
   return `<div class="eo-screen app-shell--wide" style="min-height:auto">
     <span class="eo-sidetitle">이음ON 운영</span>
     <h3 class="eo-title">확인할 일 ${pendingHelpers.length + openIssues.length}건</h3>
     <p class="eo-body">긴급·차단 알림과 승인 대기 봉사자를 먼저 보여 드려요.</p>
     ${openIssues.length ? `<div class="eo-list-cards">${openIssues.map(l => `
-      <div class="eo-admin-row"><span style="display:flex;align-items:center;gap:10px"><span class="eo-dot"></span>${escapeHtml(l.action === 'urgent_alert' ? '긴급 알림' : l.action === 'review_request' ? '운영자 확인' : '차단된 요청')} · ${escapeHtml(l.detail||'')}</span><small class="eo-note" style="margin:0">${escapeHtml((l.created_at||'').slice(0,16).replace('T',' '))}</small></div>`).join('')}</div>` : `<p class="eo-note">최근 긴급·차단 알림이 없어요.</p>`}
+      <div class="eo-admin-row"><span style="display:flex;align-items:center;gap:10px"><span class="eo-dot"></span>${escapeHtml(l.action === 'urgent_alert' ? '긴급 알림' : l.action === 'review_request' ? (l.detail?.includes('missing_fields') ? '운영자가 전화로 확인' : '운영자 확인') : '차단된 요청')} · ${escapeHtml(l.detail||'')}</span><small class="eo-note" style="margin:0">${escapeHtml((l.created_at||'').slice(0,16).replace('T',' '))}</small></div>`).join('')}</div>` : `<p class="eo-note">최근 긴급·차단 알림이 없어요.</p>`}
     <h3 class="eo-title" style="margin-top:10px;font-size:25px">봉사자 승인 대기</h3>
     ${pendingHelpers.length ? pendingHelpers.map(h => `
       <div class="eo-admin-row">
@@ -1244,7 +1255,17 @@ document.addEventListener('click', e => {
     case 'setHour': state.form.hour = Number(b.dataset.hour); render(); break;
     case 'pickOfficial': go('blocked', { card: { guidance: { message: '공식 상담 기관에 직접 문의해 주세요.', agencies: state.officialServices.map(v => ({ name:v.name, phone:v.phone, note:v.street, url:v.source_url || v.source || '' })) } } }); break;
     case 'pickNearby': go('venueInfo', { connectVenueId: b.dataset.venue }); break;
-    case 'pickHelper': createRequestAndFind(); break;
+    case 'confirmCard': {
+      const d = state.dialogInfo;
+      if (d?.kind !== 'done') break;
+      d.confirmed = true;
+      render();
+      speak('공식서비스를 먼저 확인해 주세요. ' + d.resources.map(c => c.name).join(', '));
+      break;
+    }
+    case 'pickHelper':
+      if (state.dialogInfo?.kind === 'done' && !state.dialogInfo.confirmed) break;
+      createRequestAndFind(); break;
     case 'goHereForTopic': createRequestAndFind(); break;
     case 'track': go('trackDetail', { current: b.dataset.id }); break;
     case 'pauseAsk': go('pauseAsk'); break;

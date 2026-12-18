@@ -178,7 +178,7 @@ app.post('/api/analyze', async (req, res) => {
   }
 
   if (safety.kind === 'urgent' || safety.kind === 'blocked') {
-    await writeLog(role, safety.kind === 'urgent' ? 'urgent_alert' : 'blocked_request', null, `rule=${safety.ruleCode}`);
+    await writeLog(role, safety.kind === 'urgent' ? 'urgent_alert' : safety.guidance?.result === '검토' ? 'review_request' : 'blocked_request', null, `rule=${safety.ruleCode}`);
     return res.json({
       kind: safety.kind,
       ruleCode: safety.ruleCode,
@@ -221,7 +221,7 @@ app.post('/api/dialog', async (req, res) => {
 
   // SF-1: 대화 중 어느 턴이든 긴급·차단 표현이 나오면 AI·대화보다 먼저 안내한다.
   if (safety.kind === 'urgent' || safety.kind === 'blocked') {
-    await writeLog(role, safety.kind === 'urgent' ? 'urgent_alert' : 'blocked_request', null, `rule=${safety.ruleCode}`);
+    await writeLog(role, safety.kind === 'urgent' ? 'urgent_alert' : safety.guidance?.result === '검토' ? 'review_request' : 'blocked_request', null, `rule=${safety.ruleCode}`);
     return res.json({
       kind: safety.kind, ruleCode: safety.ruleCode, priority: safety.priority,
       tel: safety.tel, telLabel: safety.telLabel, guidance: safety.guidance, reason: safety.reason, advice: safety.advice,
@@ -247,7 +247,7 @@ app.post('/api/dialog', async (req, res) => {
       }
     );
     const event = {review:'review_request',urgent:'urgent_alert',blocked:'blocked_request'}[result.kind] || 'dialog_turn';
-    await writeLog(role, event, null, `kind=${result.kind}, topic=${result.code || '-'}, stage=${result.stage || '-'}`);
+    await writeLog(role, event, null, `kind=${result.kind}, topic=${result.code || '-'}, reason=${result.kind==='review'?result.reason:'-'}, stage=${result.stage || '-'}`);
     return res.json(result);
   } catch (err) {
     return res.status(500).json({ error: '대화를 처리하지 못했어요.', kind: 'fallback', say: '죄송해요, 잠시 문제가 생겼어요. 화면에서 눌러서 골라 주세요.' });
@@ -265,7 +265,7 @@ app.post('/api/quick-help', async (req, res) => {
   }
 
   if (safety.kind === 'urgent' || safety.kind === 'blocked') {
-    await writeLog(role, safety.kind === 'urgent' ? 'urgent_alert' : 'blocked_request', null, `rule=${safety.ruleCode}`);
+    await writeLog(role, safety.kind === 'urgent' ? 'urgent_alert' : safety.guidance?.result === '검토' ? 'review_request' : 'blocked_request', null, `rule=${safety.ruleCode}`);
     return res.json({
       kind: safety.kind,
       tel: safety.tel,
@@ -354,7 +354,7 @@ app.post('/api/recommendations', async (req, res) => {
     }
 
     const [helpers, facilities] = await Promise.all([fetchHelpers(), fetchFacilities()]);
-    const targetVenue = facilities.find(f => f.id === venue);
+    const targetVenue = facilities.find(f => f.id === venue && f.category === 'venue' && (!f.supported_topics || f.supported_topics.includes(topic)));
     if (!targetVenue) return res.status(400).json({ error: '만남 장소를 확인해 주세요.', allowed: false, recommendations: [] });
     const reqItem = { topic, venue, hour: Number(hour), day };
 
@@ -451,12 +451,13 @@ app.post('/api/requests', requireRole(['user']), async (req, res) => {
 
   const redactedNote = redactPII(String(summary_note || '')).redactedText.slice(0, 180);
   const facilities = await fetchFacilities();
+  if(!facilities.some(f=>f.id===venue && f.category==='venue' && (!f.supported_topics || f.supported_topics.includes(topic)))) return res.status(400).json({error:'공공 만남 장소를 확인해 주세요.'});
   const helpers = await fetchHelpers();
 
   if (!supabase) {
     const existing = id ? memoryStore.requests.find(r => r.id === id) : null;
     if (existing) return res.json(existing);
-    if (!facilities.find(f => f.id === venue) || !VALID_TOPICS.has(topic) || !day || !VALID_TIMES.has(Number(hour))) {
+    if (!facilities.find(f => f.id === venue && f.category === 'venue' && (!f.supported_topics || f.supported_topics.includes(topic))) || !VALID_TOPICS.has(topic) || !day || !VALID_TIMES.has(Number(hour))) {
       return res.status(400).json({ error: '선택 항목을 확인해 주세요.' });
     }
     const dup = memoryStore.requests.find(r => r.day === day && r.hour === Number(hour) && ACTIVE_STATES.has(r.state));

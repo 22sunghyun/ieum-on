@@ -128,8 +128,12 @@ function checkSubmission(body) {
   if (fields.some(value => typeof value !== 'string') || !rawText.trim() || priority !== 'P3') {
     return { error: '요청 내용을 다시 확인해 주세요.' };
   }
+  if (['low','high','blocked','emergency'].includes(body.ai_risk) || body.type==='other' ||
+      (body.confidence != null && (!Number.isFinite(body.confidence)||body.confidence<0.6||body.confidence>1)))
+    return {error:'개인 연결 대상이 아니에요.',ruleCode:'REVIEW_OR_OFFICIAL'};
   for (const value of fields.filter(v => v.trim())) {
     const safety = evaluateSafety(value);
+    if (safety.allowed && extract(safety.redactedText).includes("low")) return {error:"기관 프로그램을 이용해 주세요.",ruleCode:"OFFICIAL_ONLY"};
     if (!safety.allowed) return { error: safety.reason, ruleCode: safety.ruleCode, guidance: safety.guidance };
   }
   return null;
