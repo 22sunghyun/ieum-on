@@ -411,7 +411,7 @@ async function listenServer() {
     const text = (r.text || '').trim();
     state.heard = text; paintTalk();
     return { text };
-  } catch (_e) { return { error: 'unsupported' }; }
+  } catch (_e) { return { error: 'failed' }; }
 }
 function paintListeningHint() {}
 
@@ -474,7 +474,7 @@ function startTalk() {
   go('talk', { say: '', heard: '', typing: false, talkStatus: 'speaking', raw: '', card: null, form: null });
   agentSays('네, 이음ON입니다. 무엇을 도와드릴까요?');
 }
-function voiceSupported() { return !!(window.SpeechRecognition || window.webkitSpeechRecognition); }
+function voiceSupported() { return !!(window.SpeechRecognition || window.webkitSpeechRecognition) || useServerStt(); }
 // AI가 말한 뒤 곧바로 듣는다. 도중에 화면이 바뀌면(토큰 불일치) 조용히 멈춘다.
 async function agentSays(text) {
   const tok = talkToken;
@@ -497,7 +497,7 @@ async function listenPhase(tok, tries = 0, tapped = false) {
   if (res.error) {
     // 자동 시작이 막힌 차례에는 매번 '눌러서 말하기'를 보여 준다 (눌러서도 안 될 때만 글로 답하기)
     if (res.error === 'denied' && !tapped) { setTalk({ talkStatus: 'ready', heard: '' }); return; }
-    toast(res.error === 'denied' ? '마이크를 쓸 수 없어요. 글로 답해 주세요.' : '이 브라우저에서는 마이크를 쓸 수 없어요. 글로 답해 주세요.');
+    toast(res.error === 'denied' ? '마이크를 쓸 수 없어요. 글로 답해 주세요.' : res.error === 'failed' ? '음성을 글자로 바꾸지 못했어요. 글로 답해 주세요.' : '이 브라우저에서는 마이크를 쓸 수 없어요. 글로 답해 주세요.');
     setTalk({ typing: true }); render(); return;
   }
   const text = (res.text || '').trim();
