@@ -1,15 +1,10 @@
 {
-  "name": "ieumon-supabase",
+  "name": "ieumon-domain",
   "version": "1.0.0",
-  "description": "이음ON API 서버 및 Supabase(PostgreSQL) 통합 패키지",
-  "main": "server.js",
+  "private": true,
+  "description": "이음ON 규칙·데이터 모듈. API는 functions/api/[[route]].js 한 곳에서 제공한다.",
   "scripts": {
-    "start": "node server.js"
-  },
-  "dependencies": {
-    "@supabase/supabase-js": "^2.45.0",
-    "cors": "^2.8.5",
-    "dotenv": "^16.4.5",
-    "express": "^4.19.2"
+    "test": "node --test publicData.test.js && node safety.test.mjs",
+    "build:data": "node scripts/build-public-data.js"
   }
 }

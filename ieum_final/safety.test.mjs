@@ -5,6 +5,17 @@ import vm from 'node:vm';
 import safety from './safety.js';
 import guidance from './guidance.js';
 import { onRequest } from '../functions/api/[[route]].js';
+import publicDataCore from './publicDataCore.js';
+import publicDataSource from './publicDataSource.js';
+
+// 기관·장소 id는 공공데이터(동작구)에서 고른다. 하드코딩된 시연 id에 기대지 않는다.
+const pd = publicDataCore.createPublicData(publicDataSource.places, publicDataSource.welfare);
+const VENUE_ID = pd.listFacilities().find((f) => f.category === 'venue' && f.lat != null).id;
+const VENUE_PHONE = (() => {
+  const v = pd.listFacilities().find((f) => f.id === VENUE_ID);
+  return v.phone || v.contact_hint?.phone;
+})();
+const OFFICIAL = pd.findWelfareServices('phone', 5)[0];
 
 const cases = JSON.parse(fs.readFileSync(new URL('./safety-cases.json', import.meta.url)));
 assert.equal(new Set(cases.map((c) => c.id)).size, 83);
@@ -17,11 +28,6 @@ for (const c of cases) {
     assert.match(a.phone, /^[0-9-]*$/);
   }
 }
-async function get(path) {
-  const request = new Request('https://example.test/api/' + path, { headers: { 'x-role': 'user' } });
-  const response = await onRequest({ request, env: {}, params: { route: path.split('?')[0].split('/') } });
-  return response.json();
-}
 async function post(path, body) {
   const request = new Request('https://example.test/api/' + path, {
     method: 'POST',
@@ -31,13 +37,12 @@ async function post(path, body) {
   const response = await onRequest({ request, env: {}, params: { route: path.split('/') } });
   return [response.status, await response.json()];
 }
-const firstVenue = (await get('services?topic=phone')).nearbyVenues[0].id;
 const form = {
   id: crypto.randomUUID(),
   topic: 'phone',
   day: '내일',
   hour: 10,
-  venue: firstVenue, // 공공데이터(동작구 경로당)의 실제 만남 장소
+  venue: VENUE_ID,
   priority: 'P3',
 };
 const rawCases = cases.filter(
@@ -100,5 +105,21 @@ for (const [text, fragment] of [
   });
   assert.ok(out.includes(fragment), text);
   assert.ok(!out.includes('confirmYes'));
+}
+// 공식서비스·기관으로 해결되면 연락처와 신청방법을 보여 주고 요청을 마친다 (도움자를 찾지 않는다)
+const okText = '휴대폰으로 본인인증 하는 법을 모르겠어요.';
+{
+  const [st, official] = await post('requests', { ...form, id: crypto.randomUUID(), hour: 11, rawText: okText, route: 'official', targetId: OFFICIAL.id });
+  assert.equal(st, 201);
+  assert.equal(official.state, 'closed_official');
+  assert.equal(official.helper, null);
+  assert.equal(official.closure.phone, OFFICIAL.phone);
+  assert.ok(official.closure.howToApply);
+  const [st2, venue] = await post('requests', { ...form, id: crypto.randomUUID(), hour: 14, rawText: okText, route: 'venue', targetId: VENUE_ID });
+  assert.equal(st2, 201);
+  assert.equal(venue.state, 'closed_official');
+  assert.equal(venue.closure.phone, VENUE_PHONE);
+  assert.equal((await post('requests', { ...form, id: crypto.randomUUID(), rawText: okText, route: 'official', targetId: VENUE_ID }))[0], 400);
+  assert.equal((await post('requests', { ...form, id: crypto.randomUUID(), rawText: '은행 앱으로 돈 좀 보내 줘요', route: 'official', targetId: OFFICIAL.id }))[0], 403);
 }
 console.log('83 routing cases, ' + rawCases.length + ' raw requests, Pages API and U5 checks passed');
