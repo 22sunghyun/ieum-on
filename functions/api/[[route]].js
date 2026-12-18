@@ -9,6 +9,7 @@ import safetyModule from '../../ieum_final/safety.js';
 import aiModule from '../../ieum_final/aiAnalyzer.js';
 import dialogModule from '../../ieum_final/dialog.js';
 import closureModule from '../../ieum_final/closure.js';
+import dialogAIModule from '../../ieum_final/dialogAI.js';
 import publicDataCoreModule from '../../ieum_final/publicDataCore.js';
 import publicDataSource from '../../ieum_final/publicDataSource.js';
 import { rankHelpers, MatchNotAllowedError } from '../../03_개발/matching/rankHelpers.ts';
@@ -16,6 +17,7 @@ import { rankHelpers, MatchNotAllowedError } from '../../03_개발/matching/rank
 const { evaluateSafety, redactPII, checkSubmission } = safetyModule;
 const { analyzeWithAI, explainSimplyWithAI, classifyTopicWithAI } = aiModule;
 const { runDialogTurn } = dialogModule;
+const { converseWithAI } = dialogAIModule;
 const { CLOSED_STATE, normalizeRoute, buildClosure } = closureModule;
 const publicData = publicDataCoreModule.createPublicData(publicDataSource.places, publicDataSource.welfare);
 
@@ -335,6 +337,18 @@ route('POST', 'dialog', async ctx => {
         defaultVenueId: venueId,
         isWelfareText: t => publicData.matchWelfareServices(t, 1).length > 0,
         classifyTopic: t => classifyTopicWithAI(t),
+        // 규칙이 못 정할 때만 AI가 대화를 이끈다. 근거는 공공데이터(복지서비스·가까운 기관)에서 찾아 넘긴다.
+        converse: ({ utterance, history, topic }) => {
+          const said = [...history, utterance].join(' ');
+          const c = publicData.DEMO_CENTER;
+          return converseWithAI({
+            utterance, history, topic,
+            grounding: {
+              services: publicData.findWelfareServices(topic, 3, publicData.matchWelfareServices(said)),
+              institutions: sortByDistance(facilities.filter(f => f.category === 'institution' && f.lat != null), c.lat, c.lng).slice(0, 3)
+            }
+          });
+        },
         venueName: id => (facilities.find(f => f.id === id) || {}).name,
         makeCard: async s => {
           const aiResult = await analyzeWithAI(

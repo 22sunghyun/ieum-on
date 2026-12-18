@@ -158,7 +158,7 @@ const state = {
   who: (sessionStorage.getItem('ieumon-role') || 'user'),
   screen: 'home',
   raw: '', safety: null, card: null, form: null, current: null,
-  mine: [], available: [], helpers: [], officialServices: [], nearbyVenues: [], nearbyInstitutions: [], recs: null,
+  mine: [], available: [], helpers: [], officialServices: [], serviceIds: [], nearbyVenues: [], nearbyInstitutions: [], recs: null,
   auditLogs: [], listenAttempts: 0, pollTimer: null, busy: false,
   bigText: localStorage.getItem('ieumon-big') === '1',
   rate: Number(localStorage.getItem('ieumon-rate')) || 0.85,
@@ -472,7 +472,7 @@ function primeAudio() {
 }
 function startTalk() {
   primeAudio();
-  talkSession = null;
+  talkSession = null; state.serviceIds = [];
   go('talk', { say: '', heard: '', typing: false, talkStatus: 'speaking', raw: '', card: null, form: null });
   agentSays('네, 이음ON입니다. 무엇을 도와드릴까요?');
 }
@@ -530,6 +530,7 @@ async function talkTurn(utterance) {
     const f = data.form;
     state.form = { id: crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.random().toString(16).slice(2), topic: f.topic, priority: 'P3', day: f.day, hour: f.hour, venue: f.venue };
     state.card = data.card;
+    state.serviceIds = data.serviceIds || []; // 대화에서 말한 복지서비스를 공식서비스 안내에서 먼저 보여 준다
     setTalk({ say: data.say, talkStatus: 'speaking' });
     await speak(data.say);
     if (tok !== talkToken) return;
@@ -698,6 +699,7 @@ async function submitAnalyze() {
     state.safety = data.safety || null;
     if (data.kind === 'ask') { go('ask', { card: null }); return; }
     if (data.kind === 'urgent' || data.kind === 'blocked') { go(data.kind, { card: data, raw: '', form: null }); return; }
+    state.serviceIds = data.serviceIds || [];
     const card = data.card || data;
     const days = dayOptionsList();
     state.form = {
@@ -1175,6 +1177,7 @@ async function loadServices(topic) {
   try {
     const q = new URLSearchParams();
     if (topic) q.set('topic', topic);
+    if (topic && state.serviceIds && state.serviceIds.length) q.set('ids', state.serviceIds.join(','));
     const data = await api('/api/services?' + q.toString());
     state.officialServices = data.officialServices || [];
     state.nearbyVenues = data.nearbyVenues || [];

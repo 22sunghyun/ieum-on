@@ -1,6 +1,6 @@
 // dialog.js - 음성 대화형 요청 흐름 (한 번에 질문 하나, 단계별 되묻기)
 //
-// 흐름: topic(무슨 도움?) → confirm_topic(말동무 확인) → when(언제?) → confirm(요약 확인) → done
+// 흐름: topic(무슨 도움?) → confirm_topic(짐작 확인) → detail(구체화 되묻기) → when(언제?) → confirm(요약 확인) → done
 // - 긴급·차단 검사는 functions/api/[[route]].js가 이 모듈을 부르기 전에 먼저 한다.
 // - 서버는 세션을 기억하지 않는다(Cloudflare Workers 호환). 대화 상태(session)를 응답에 실어 보내고,
 //   클라이언트가 다음 턴에 되돌려 보낸다. 받은 값은 매번 검사해서 고친다.
@@ -8,13 +8,18 @@
 // - 되묻기는 단계마다 최대 2번. 그래도 못 알아들으면 'fallback'을 돌려 화면에서 눌러 고르게 한다.
 // - 주제를 규칙으로 못 찾으면 ctx.classifyTopic(AI)이 가장 가까운 주제를 고르고, 맞는지 네·아니요로 확인한다.
 //   AI가 못 고르거나 꺼져 있으면 기존 되묻기로 간다. AI 추측은 사용자가 '네'라고 해야만 쓴다.
+// - 구체화: 주제는 알아도 무엇을 도울지 모르면(예: 그냥 "복지", "병원") detail 단계에서 한 번에 하나씩 되묻는다(최대 2번).
+//   먼저 규칙(서비스 이름·진료과 낱말)으로 판단하고, 규칙이 못 정하면 ctx.converse(AI, 공공데이터 근거 포함)가 판단·질문·답변을 만든다.
+//   "모르겠다"로 끝내지 않고 늘 쉬운 질문으로 이어 간다. 충분히 구체화되면 기존대로 when → confirm → done(기관·도움자 연결)으로 간다.
 
 const { detectTopic } = require('./safety');
 
 const SESSION_TTL_MS = 30 * 60 * 1000;
 const MAX_TRIES = 2;
+const MAX_ASKS = 3; // AI가 질문을 만들어 주는 주제 되묻기는 세 번까지
+const MAX_DETAIL = 2; // 구체화 되묻기(RQ-5)는 최대 2번
 const ALLOWED_HOURS = [10, 11, 14, 16];
-const STAGES = new Set(['topic', 'confirm_topic', 'when', 'confirm']);
+const STAGES = new Set(['topic', 'confirm_topic', 'detail', 'when', 'confirm']);
 const TOPICS = new Set(['companion', 'auth', 'welfare', 'booking', 'phone']);
 
 // "…에서 목요일 오후 두 시에 {활동} 어떠세요?"
@@ -31,6 +36,18 @@ const TOPIC_SAY = {
   welfare: '복지 신청',
   booking: '병원 예약',
   phone: '스마트폰 사용'
+};
+// 요청이 구체적인지 규칙으로 먼저 본다. 주제 낱말(병원·복지·인증…)만 있고 무엇을 할지 모르면 구체적이지 않다.
+const DETAIL_WORDS = {
+  auth: /(패스|pass|정부24|은행|카카오|네이버|공동|금융|보험|건강보험|국민연금|복지|홈택스|토스|민원|주민센터)/i,
+  booking: /(내과|외과|정형|안과|치과|피부|이비인후|신경|비뇨|산부인|소아|정신건강|한의|검진|예방접종|백신|독감|[가-힣]{2,}(병원|의원|보건소))/,
+  phone: /(글씨|글자|볼륨|소리|와이파이|wifi|블루투스|카톡|카카오|문자|사진|유튜브|전화|배터리|화면|밝기|앱|어플|설치|삭제|캡처|알람|지도|택시|송금)/i
+};
+const DETAIL_QUESTION = {
+  welfare: '어떤 복지를 알아보고 싶으세요? 기초연금이나 노인맞춤돌봄처럼 말씀해 주세요.',
+  booking: '어느 병원이나 어떤 진료과를 예약하실 거예요? 내과, 정형외과처럼 말씀해 주세요.',
+  auth: '어디에 인증하시려는 거예요? 은행, 정부24, 패스 앱처럼 말씀해 주세요.',
+  phone: '스마트폰으로 어떤 걸 하고 싶으세요? 글자 크기, 카카오톡, 사진 보내기처럼 말씀해 주세요.'
 };
 const WEEKDAYS = ['일요일', '월요일', '화요일', '수요일', '목요일', '금요일', '토요일'];
 
@@ -121,7 +138,8 @@ function loadSession(raw) {
   const hour = Number(r.hour);
   return {
     stage: STAGES.has(r.stage) ? r.stage : 'topic',
-    tries: Number.isInteger(r.tries) && r.tries >= 0 && r.tries < MAX_TRIES ? r.tries : 0,
+    tries: Number.isInteger(r.tries) && r.tries >= 0 && r.tries < MAX_ASKS ? r.tries : 0,
+    asks: Number.isInteger(r.asks) && r.asks >= 0 && r.asks <= MAX_DETAIL ? r.asks : 0,
     topic: TOPICS.has(r.topic) ? r.topic : null,
     needConfirm: r.needConfirm === true,
     rejects: Number.isInteger(r.rejects) && r.rejects >= 0 && r.rejects < MAX_TRIES ? r.rejects : 0,
@@ -192,7 +210,7 @@ async function runDialogTurn(input, ctx = {}) {
 
   // 무응답
   if (!text) {
-    return misheard(s, reply(s, '잘 못 들었어요. 한 번만 더 말씀해 주세요.', s.stage === 'topic' ? 'free' : 'yesno'));
+    return misheard(s, reply(s, '잘 못 들었어요. 한 번만 더 말씀해 주세요.', s.stage === 'topic' || s.stage === 'detail' ? 'free' : 'yesno'));
   }
 
   switch (s.stage) {
@@ -202,10 +220,21 @@ async function runDialogTurn(input, ctx = {}) {
       const day = parseDay(text, dayOptions);
       const hour = parseHour(text);
       let guessed = false;
-      // 규칙이 못 찾았을 때만 AI에게 가장 가까운 주제를 묻는다. 실패하면 null이라 기존 되묻기로 간다.
-      if (!topic && ctx.classifyTopic) {
+      // 규칙이 못 찾았을 때만 AI를 부른다. AI는 주제를 짐작하거나, 못 찾으면 요청을 구체화할 질문(공공데이터 근거)을 만든다.
+      let ai = null;
+      if (!topic && ctx.converse) {
+        ai = await askAI(ctx, s, text, null);
+        if (ai && ai.topic) { topic = ai.topic; guessed = true; }
+      }
+      if (!topic && !ai && ctx.classifyTopic) {
         try { topic = (await ctx.classifyTopic(text)) || null; } catch (_) { topic = null; }
         guessed = !!topic;
+      }
+      if (!topic && ai && ai.question) {
+        // "못 알아들었다"로 끝내지 않고 AI가 만든 구체적인 질문으로 다시 묻는다.
+        s.tries += 1;
+        if (s.tries >= MAX_ASKS) return fallback(s);
+        return reply(s, `${ai.answer ? ai.answer + ' ' : ''}${ai.question}`, 'free');
       }
       if (!topic) return misheard(s, s.tries === 0 ? askTopicRetry(s) : askTopic(s, '죄송해요. '));
       s.topic = topic;
@@ -217,14 +246,14 @@ async function runDialogTurn(input, ctx = {}) {
         setStage(s, 'confirm_topic');
         return askConfirmTopic(s);
       }
-      return afterTopic(s, ctx);
+      return await afterTopic(s, ctx);
     }
 
     case 'confirm_topic': {
       const other = detectTopic(text);
-      if (other && other !== s.topic) { s.topic = other; s.needConfirm = false; return afterTopic(s, ctx); }
+      if (other && other !== s.topic) { s.topic = other; s.needConfirm = false; return await afterTopic(s, ctx); }
       const yn = parseYesNo(text);
-      if (yn === 'yes') { s.needConfirm = false; return afterTopic(s, ctx); }
+      if (yn === 'yes') { s.needConfirm = false; return await afterTopic(s, ctx); }
       if (yn === 'no') {
         // 짐작이 두 번 틀리면 계속 짐작하지 않고 화면 선택으로 넘긴다.
         s.rejects += 1;
@@ -232,7 +261,25 @@ async function runDialogTurn(input, ctx = {}) {
         s.topic = null; s.needConfirm = false; setStage(s, 'topic');
         return askTopic(s, '알겠어요. 그럼 ');
       }
+      // 네·아니요가 아니라 새로 길게 말하면(예: "무릎이 아파요") 짐작을 버리고 그 말을 새 요청으로 다시 처음부터 듣는다.
+      if (compactOf(text).length > 6) {
+        s.history.pop(); s.topic = null; s.needConfirm = false; setStage(s, 'topic');
+        return runDialogTurn({ session: s, utterance: text, dayOptions }, ctx);
+      }
       return misheard(s, askConfirmTopic(s, '네, 아니요로 말씀해 주세요. '));
+    }
+
+    case 'detail': {
+      const other = detectTopic(text);
+      if (other && other !== s.topic) s.topic = other; // 말하다가 다른 도움으로 바뀐 경우
+      const day = parseDay(text, dayOptions);
+      const hour = parseHour(text);
+      if (day && day.date) s.day = day.date;
+      if (hour != null) s.hour = hour;
+      const d = await assessDetail(s, ctx, text);
+      if (d.specific || s.asks >= MAX_DETAIL) return proceed(s, ctx, d.answer ? d.answer + ' ' : '');
+      s.asks += 1;
+      return reply(s, `${d.answer ? d.answer + ' ' : ''}${d.question}`, 'free');
     }
 
     case 'when': {
@@ -272,10 +319,48 @@ async function runDialogTurn(input, ctx = {}) {
   }
 }
 
-function afterTopic(s, ctx) {
+// AI를 부르되 실패·꺼짐이면 null (규칙 질문으로 이어 간다)
+async function askAI(ctx, s, utterance, topic) {
+  if (!ctx.converse) return null;
+  // "네"처럼 짧은 대답이면 앞서 한 말 전체를 요청으로 본다
+  const short = parseYesNo(utterance) != null && compactOf(utterance).length <= 6;
+  const history = s.history.slice(0, -1);
+  const said = short ? s.history.slice(0, -1).join(' ') || utterance : utterance;
+  try { return (await ctx.converse({ utterance: said, history, topic })) || null; } catch (_) { return null; }
+}
+
+/** 요청이 충분히 구체적인지 본다. 규칙이 먼저, 규칙이 못 정하면 AI. AI는 공공데이터로 답할 말도 함께 준다. */
+async function assessDetail(s, ctx, utterance) {
+  if (s.topic === 'companion') return { specific: true, answer: '', question: '' };
+  const all = s.history.join(' ');
+  const rule = s.topic === 'welfare'
+    ? !!(ctx.isWelfareText && ctx.isWelfareText(all))
+    : !!(DETAIL_WORDS[s.topic] && DETAIL_WORDS[s.topic].test(all));
+  const ai = await askAI(ctx, s, utterance || s.history[s.history.length - 1] || '', s.topic);
+  return {
+    specific: rule || !!(ai && ai.specific),
+    answer: ai ? ai.answer : '',
+    question: (ai && ai.question) || DETAIL_QUESTION[s.topic] || ''
+  };
+}
+
+function proceed(s, ctx, prefix = '') {
   if (s.day && s.hour != null) return summarize(s, ctx);
   setStage(s, 'when');
-  return askWhen(s, s.topic === 'companion' ? '' : `${TOPIC_SAY[s.topic]}이군요. `);
+  return askWhen(s, prefix + (s.topic === 'companion' ? '' : `${TOPIC_SAY[s.topic]}이군요. `));
+}
+
+async function afterTopic(s, ctx) {
+  if (s.asks < MAX_DETAIL) {
+    const d = await assessDetail(s, ctx, s.history[s.history.length - 1]);
+    if (!d.specific && d.question) {
+      s.asks += 1;
+      setStage(s, 'detail');
+      return reply(s, `${d.answer ? d.answer + ' ' : ''}${d.question}`, 'free');
+    }
+    return proceed(s, ctx, d.answer ? d.answer + ' ' : '');
+  }
+  return proceed(s, ctx);
 }
 
 module.exports = { runDialogTurn, parseYesNo, parseHour, parseDay };
