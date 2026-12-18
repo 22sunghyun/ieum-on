@@ -165,8 +165,9 @@ function validateTaskCardSchema(rawObj, fallbackCard) {
  */
 async function analyzeWithAI(safetyResult, options = {}) {
   const fallbackCard = buildFallbackCard(safetyResult, options.dayOptions || []);
-  const apiKey = process.env.OPENROUTER_API_KEY;
-  const model = process.env.OPENROUTER_MODEL || 'openai/gpt-4o-mini';
+  const env = options.env ?? globalThis.process?.env ?? {};
+  const apiKey = env.OPENROUTER_API_KEY;
+  const model = env.OPENROUTER_MODEL || 'openai/gpt-4o-mini';
 
   // 테스트용으로 강제 형식 오류 시뮬레이션이 넘어온 경우 검증
   if (options.simulateMalformedResponse) {
@@ -197,7 +198,7 @@ async function analyzeWithAI(safetyResult, options = {}) {
 
   try {
     const response = await fetch('https://openrouter.ai/api/v1/chat/completions', {
-      method: 'POST',
+      method: 'POST', redirect: 'error',
       signal: controller.signal,
       headers: {
         'Content-Type': 'application/json',
@@ -255,7 +256,7 @@ async function analyzeWithAI(safetyResult, options = {}) {
       meta: {
         engine: 'rule_fallback',
         schemaValid: false,
-        warning: `AI 분석 호출 중 문제가 발생해 기본 과제카드로 전환했어요. (${err.message})`
+        warning: `AI 분석 호출 중 문제가 발생해 기본 과제카드로 전환했어요.`
       }
     };
   } finally {
@@ -286,10 +287,10 @@ function buildFallbackSpokenExplanation(safetyResult) {
  * 간단한 질문이나 도움 요청에 대해 AI API로 짧고 구어체(말로 설명하듯)로 안내합니다.
  * API 키가 없거나 오류가 나면 기본 구어체 안내로 폴백합니다.
  */
-async function explainSimplyWithAI(safetyResult) {
+async function explainSimplyWithAI(safetyResult, env = globalThis.process?.env || {}) {
   const fallback = buildFallbackSpokenExplanation(safetyResult);
-  const apiKey = process.env.OPENROUTER_API_KEY;
-  const model = process.env.OPENROUTER_MODEL || 'openai/gpt-4o-mini';
+  const apiKey = env.OPENROUTER_API_KEY;
+  const model = env.OPENROUTER_MODEL || 'openai/gpt-4o-mini';
 
   if (!apiKey) {
     return {
@@ -303,7 +304,7 @@ async function explainSimplyWithAI(safetyResult) {
 
   try {
     const response = await fetch('https://openrouter.ai/api/v1/chat/completions', {
-      method: 'POST',
+      method: 'POST', redirect: 'error',
       signal: controller.signal,
       headers: {
         'Content-Type': 'application/json',

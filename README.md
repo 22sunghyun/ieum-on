@@ -95,7 +95,9 @@
 >
 > `ieum_final/counselor.js`의 지침에 따라 OpenRouter 모델이 다음 질문, 직접 설명, 자료 검색, 만남 제안, 해결 또는 운영자 확인을 고릅니다. 한 턴에 최대 두 번 검색하며 서버는 검색된 항목만 카드로 표시합니다. 만남 동의와 일정 확인을 거쳐야 과제카드가 생성됩니다. 등록은 별도 버튼으로 진행합니다.
 >
-> Cloudflare Pages의 Preview 환경에 `OPENROUTER_API_KEY`를 비밀값으로 등록한 후 재배포합니다. `OPENROUTER_MODEL`은 도구 호출을 지원해야 하며 기본값은 `openai/gpt-4o-mini`입니다. 로컬 Express는 같은 이름의 환경 변수를 읽습니다.
+> [상담 브랜치 미리보기](https://feature-context-dialog.ieum-on.pages.dev/)에서 **내 API 키로 AI 연결**을 누르면 개인 OpenRouter 키를 사용할 수 있습니다. 키 확인과 상담 요청 시 브랜치 서버가 키를 OpenRouter로 전달합니다. 서버 공용 설정은 바뀌지 않습니다. 개인 키는 탭 메모리에만 두고 새로고침, 역할 전환, 연결 해제 시 지웁니다. 개인 계정으로 비용이 발생할 수 있습니다. 개인 키 인증과 실제 모델 응답 성공 여부는 별개입니다.
+>
+> 공용 키를 쓰려면 Cloudflare Pages의 Preview 환경에 `OPENROUTER_API_KEY`를 비밀값으로 등록한 후 재배포합니다. `OPENROUTER_MODEL`은 도구 호출을 지원해야 하며 기본값은 `openai/gpt-4o-mini`입니다. 로컬 Express는 같은 이름의 환경 변수를 읽습니다.
 >
 > Pages 미리보기의 OPENROUTER_API_KEY가 없거나 모델 응답을 사용할 수 없으면 기본 규칙으로 안내합니다. 무료급식소는 저장된 동작구 자료를 사용합니다. 만남 장소는 별도 시설 목록을 따릅니다.
 >

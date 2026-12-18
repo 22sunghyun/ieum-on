@@ -12,9 +12,6 @@ const { evaluateSafety, redactPII, checkSubmission } = safetyModule;
 const { analyzeWithAI, explainSimplyWithAI } = aiModule;
 const { runConversation } = dialogModule;
 
-// aiAnalyzer.js는 process.env를 읽는다. Workers에는 process가 없을 수 있어서 빈 객체로 채운다.
-if (typeof globalThis.process === 'undefined') globalThis.process = { env: {} };
-
 const VALID_TOPICS = new Set(['auth', 'welfare', 'booking', 'phone', 'companion']);
 const VALID_TIMES = new Set([10, 11, 14, 16]);
 const ACTIVE_STATES = new Set(['open', 'paired', 'in_progress', 'paused']);
@@ -248,8 +245,8 @@ route('POST', 'analyze', async ctx => {
   }
 
   const [aiResult, spoken] = await Promise.all([
-    analyzeWithAI(safety, { dayOptions, simulateMalformedResponse }),
-    explainSimplyWithAI(safety)
+    analyzeWithAI(safety, { dayOptions, simulateMalformedResponse, env: ctx.env }),
+    explainSimplyWithAI(safety, ctx.env)
   ]);
   await writeLog(ctx.store, role, 'ai_analyze', null, `engine=${aiResult.meta.engine}, topic=${aiResult.card.topic}, schemaValid=${aiResult.meta.schemaValid}`);
 
@@ -265,6 +262,33 @@ route('POST', 'analyze', async ctx => {
 });
 
 // 2-0. 음성 대화 한 턴. 서버는 대화 상태를 기억하지 않고 클라이언트가 session을 되돌려 보낸다.
+// This single preview accepts a caller-owned key. Never mutate Worker globals.
+const personalOrigin = 'https://feature-context-dialog.ieum-on.pages.dev';
+function personalAccess(request, url) {
+  return url.origin === personalOrigin && request.headers.get('origin') === personalOrigin;
+}
+function personalKey(request) {
+  return /^Bearer (sk-or-[a-zA-Z0-9_-]{20,250})$/.exec(request.headers.get('authorization') || '')?.[1];
+}
+
+route('POST', 'personal-key', async ({ request, url }) => {
+  if (!personalAccess(request, url)) return json({ error: '브랜치 미리보기에서만 연결할 수 있어요.' }, 403);
+  const key = personalKey(request);
+  if (!key) return json({ error: 'OpenRouter 키 형식을 확인해 주세요.' }, 400);
+  try {
+    const result = await fetch('https://openrouter.ai/api/v1/key', {
+      headers: { Authorization: 'Bearer ' + key },
+      redirect: 'error', signal: AbortSignal.timeout(8000), cache: 'no-store'
+    });
+    if (result.status === 401 || result.status === 403)
+      return json({ error: '키 인증에 실패했어요. 키가 유효한지 확인해 주세요.' }, 401);
+    if (result.ok && (await result.json())?.data) return json({ ok: true });
+  } catch {
+    // Do not echo provider responses, request headers, or exceptions.
+  }
+  return json({ error: '지금은 OpenRouter에 연결할 수 없어요. 잠시 후 다시 시도해 주세요.' }, 502);
+});
+
 route('POST', 'dialog', async ctx => {
   const { session = null, utterance = '', dayOptions = [] } = ctx.body;
   const role = ctx.role;
@@ -293,7 +317,7 @@ route('POST', 'dialog', async ctx => {
         makeCard: async s => {
           const aiResult = await analyzeWithAI(
             { ...safety, topic: s.topic, redactedText: s.history.join(' ') },
-            { dayOptions }
+            { dayOptions, env: ctx.env }
           );
           return { ...aiResult.card, topic: s.topic, suggestedDay: s.day, suggestedHour: s.hour, suggestedVenue: 'plaza' };
         }
@@ -326,7 +350,7 @@ route('POST', 'quick-help', async ctx => {
     });
   }
 
-  const spoken = await explainSimplyWithAI(safety);
+  const spoken = await explainSimplyWithAI(safety, ctx.env);
   await writeLog(ctx.store, role, 'quick_help', null, `engine=${spoken.engine}, topic=${spoken.topic}`);
   return json({
     kind: 'spoken',
@@ -655,9 +679,13 @@ export async function onRequest({ request, env, params }) {
   const hit = matchRoute(request.method, segs);
   if (!hit) return json({ error: '없는 API 주소예요.' }, 404);
 
-  // aiAnalyzer.js가 읽는 키를 요청마다 맞춘다. 키가 없으면 룰 기반 안내로 동작한다.
-  if (env.OPENROUTER_API_KEY) globalThis.process.env.OPENROUTER_API_KEY = env.OPENROUTER_API_KEY;
-  if (env.OPENROUTER_MODEL) globalThis.process.env.OPENROUTER_MODEL = env.OPENROUTER_MODEL;
+  let aiEnv = env;
+  if (url.pathname === '/api/dialog' && request.headers.has('authorization') && url.origin === personalOrigin) {
+    if (!personalAccess(request, url)) return json({ error: '잘못된 요청 출처입니다.' }, 403);
+    const key = personalKey(request);
+    if (!key) return json({ error: '개인 키를 확인해 주세요.' }, 400);
+    aiEnv = { OPENROUTER_API_KEY: key, OPENROUTER_MODEL: env.OPENROUTER_MODEL };
+  }
 
   try {
     let body = {};
@@ -670,7 +698,7 @@ export async function onRequest({ request, env, params }) {
       }
     }
     const ctx = {
-      env, request,
+      env: aiEnv, request,
       url,
       body,
       params: hit.params,
@@ -679,6 +707,6 @@ export async function onRequest({ request, env, params }) {
     };
     return await hit.handler(ctx);
   } catch (err) {
-    return json({ error: err.message || '서버 오류' }, 500);
+    return json({ error: '서버 오류' }, 500);
   }
 }
