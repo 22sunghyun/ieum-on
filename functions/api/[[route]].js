@@ -1,59 +1,44 @@
 // functions/api/[[route]].js
-// 이음ON API. ieum_final/server.js의 라우트를 Cloudflare Pages Functions로 옮긴 것이다.
-// 안전 규칙(safety.js)과 AI 과제카드(aiAnalyzer.js)는 ieum_final의 파일을 그대로 가져다 쓴다.
+// 이음ON API의 유일한 구현(정본). 예전 ieum_final/server.js의 API는 이 파일로 옮기고 제거했다.
+// 도메인 로직은 ieum_final의 모듈(safety, aiAnalyzer, dialog, closure, publicDataCore)과
+// 공공데이터 JSON, 03_개발/matching의 rankHelpers를 가져다 쓴다.
 // 외부 npm 패키지를 쓰지 않으며, Supabase 환경변수가 없으면 메모리 모드로 동작한다.
 // 메모리 모드에서는 데이터가 인스턴스마다 따로 있고, 일정 시간 뒤 사라질 수 있다.
 
 import safetyModule from '../../ieum_final/safety.js';
 import aiModule from '../../ieum_final/aiAnalyzer.js';
 import dialogModule from '../../ieum_final/dialog.js';
+import closureModule from '../../ieum_final/closure.js';
+import publicDataCoreModule from '../../ieum_final/publicDataCore.js';
+import publicDataSource from '../../ieum_final/publicDataSource.js';
+import { rankHelpers, MatchNotAllowedError } from '../../03_개발/matching/rankHelpers.ts';
 
 const { evaluateSafety, redactPII, checkSubmission } = safetyModule;
 const { analyzeWithAI, explainSimplyWithAI } = aiModule;
 const { runDialogTurn } = dialogModule;
+const { CLOSED_STATE, normalizeRoute, buildClosure } = closureModule;
+const publicData = publicDataCoreModule.createPublicData(publicDataSource.places, publicDataSource.welfare);
 
 // aiAnalyzer.js는 process.env를 읽는다. Workers에는 process가 없을 수 있어서 빈 객체로 채운다.
 if (typeof globalThis.process === 'undefined') globalThis.process = { env: {} };
 
 const VALID_TOPICS = new Set(['auth', 'welfare', 'booking', 'phone', 'companion']);
 const VALID_TIMES = new Set([10, 11, 14, 16]);
-const ACTIVE_STATES = new Set(['open', 'paired', 'in_progress', 'paused']);
+const ACTIVE_STATES = ['open', 'paired', 'in_progress', 'paused'];
+const MAX_HELPER_DISTANCE_KM = 3;
 
-// --- 메모리 모드 초기 데이터 (ieum_final/server.js와 같음) ---
+// --- 메모리 모드 초기 데이터 (예전 server.js의 memoryStore와 같음). 기관·장소는 공공데이터(publicData)에서 읽는다. ---
 const memory = {
-  facilities: [
-    {
-      id: 'plaza', name: '서울디지털동행플라자', short: '은평센터', short_name: '은평센터',
-      area: '구산동', street: '은평구 서오릉로 165, 2층', phone: '1566-2891',
-      source: 'https://didong.kr/about', source_url: 'https://didong.kr/about',
-      category: 'official', supported_topics: ['auth', 'welfare', 'booking', 'phone', 'companion'],
-      lat: 37.6114, lng: 126.9173
-    },
-    {
-      id: 'station', name: '역촌동 주민센터', short: '1층 입구', short_name: '1층 입구',
-      area: '역촌동', street: '은평구 연서로 59', phone: '02-351-5341',
-      source: 'https://mayor.ep.go.kr/dong/contents.do?key=4236', source_url: 'https://mayor.ep.go.kr/dong/contents.do?key=4236',
-      category: 'venue', supported_topics: ['auth', 'welfare', 'phone', 'companion'],
-      lat: 37.6061, lng: 126.9136
-    },
-    {
-      id: 'green', name: '녹번동 주민센터', short: '1층 입구', short_name: '1층 입구',
-      area: '녹번동', street: '은평구 은평로 195', phone: '02-351-5051',
-      source: 'https://woman.ep.go.kr/dong/contents.do?key=4260', source_url: 'https://woman.ep.go.kr/dong/contents.do?key=4260',
-      category: 'venue', supported_topics: ['auth', 'welfare', 'booking', 'phone', 'companion'],
-      lat: 37.6024, lng: 126.9292
-    }
-  ],
   helpers: [
-    { id: 'h1', name: '김지우', verified: true, approval_status: 'approved', hours: [10, 14], places: ['plaza', 'station', 'green'], skills: ['auth', 'welfare', 'booking', 'phone', 'companion'], lat: 37.6105, lng: 126.9181 },
-    { id: 'h2', name: '이서준', verified: true, approval_status: 'approved', hours: [14, 16], places: ['plaza', 'station', 'green'], skills: ['auth', 'welfare', 'booking', 'phone', 'companion'], lat: 37.6052, lng: 126.9150 },
-    { id: 'h3', name: '박하늘', verified: false, approval_status: 'pending', hours: [], places: [], skills: [], lat: 37.6030, lng: 126.9280 }
+    { id: 'h1', name: '김지우', verified: true, approval_status: 'approved', certification: 'partner', experienced: ['digital'], hours: [10, 14], skills: ['auth', 'welfare', 'booking', 'phone', 'companion'], lat: 37.5135, lng: 126.9400 },
+    { id: 'h2', name: '이서준', verified: true, approval_status: 'approved', certification: 'vms1365', experienced: ['companion'], hours: [14, 16], skills: ['auth', 'welfare', 'booking', 'phone', 'companion'], lat: 37.5100, lng: 126.9450 },
+    { id: 'h3', name: '박하늘', verified: false, approval_status: 'pending', hours: [], skills: [], lat: 37.5080, lng: 126.9500 }
   ],
   requests: [],
   audit_logs: []
 };
 
-// --- 저장소: Supabase(REST) 또는 메모리 ---
+// --- 저장소: Supabase(REST) 또는 메모리. 기관·장소 목록은 공공데이터에서 읽으므로 저장소에 없다. ---
 function supabaseConfig(env) {
   const key = env.SUPABASE_SERVICE_ROLE_KEY || env.SUPABASE_ANON_KEY;
   if (!env.SUPABASE_URL || !key) return null;
@@ -79,12 +64,12 @@ function createStore(env) {
   if (!cfg) {
     return {
       live: false,
-      facilities: async () => memory.facilities,
       helpers: async () => memory.helpers,
       requests: async () => memory.requests,
+      activeAt: async (day, hour) => memory.requests.find(r => r.day === day && r.hour === hour && ACTIVE_STATES.includes(r.state)) || null,
       getRequest: async id => memory.requests.find(r => r.id === id) || null,
       createRequest: async row => {
-        const created = { ...row, created_at: new Date().toISOString() };
+        const created = { checked_in_at: null, pause_reason: '', ...row, created_at: new Date().toISOString() };
         memory.requests.unshift(created);
         return created;
       },
@@ -110,11 +95,15 @@ function createStore(env) {
   const enc = encodeURIComponent;
   return {
     live: true,
-    facilities: () => sbFetch(cfg, 'GET', 'facilities', {
-      query: 'select=id,name,short:short_name,area,street,phone,source:source_url,category,supported_topics,lat,lng&order=id.asc'
-    }),
     helpers: () => sbFetch(cfg, 'GET', 'helpers', { query: 'select=*&order=id.asc' }),
     requests: () => sbFetch(cfg, 'GET', 'requests', { query: 'select=*&order=created_at.desc' }),
+    activeAt: async (day, hour) => {
+      const states = ACTIVE_STATES.map(enc).join(',');
+      const rows = await sbFetch(cfg, 'GET', 'requests', {
+        query: `select=id&day=eq.${enc(day)}&hour=eq.${Number(hour)}&state=in.(${states})&limit=1`
+      });
+      return rows[0] || null;
+    },
     getRequest: async id => (await sbFetch(cfg, 'GET', 'requests', { query: `select=*&id=eq.${enc(id)}&limit=1` }))[0] || null,
     createRequest: async row => (await sbFetch(cfg, 'POST', 'requests', { body: row, prefer: 'return=representation' }))[0],
     patchRequest: async (id, patch, guard = {}) => {
@@ -142,12 +131,12 @@ function json(data, status = 200) {
   });
 }
 
-// 역할 판정 (server.js의 getActorRole과 같음)
+// 역할 판정 (x-role 헤더 → 본문 → 쿼리 순서)
 function actorRoleOf(request, url, body) {
   return String(request.headers.get('x-role') || body.role || url.searchParams.get('role') || 'user').trim();
 }
 
-// 역할 확인 (server.js의 requireRole과 같음). 통과하면 null, 막히면 403 응답을 돌려준다.
+// 역할 확인. 통과하면 null, 막히면 403 응답을 돌려준다.
 function requireRole(ctx, allowedRoles) {
   const isAllowed = allowedRoles.some(r => (r === 'helper' ? /^h\d+$/.test(ctx.role) : r === ctx.role));
   if (isAllowed) return null;
@@ -166,18 +155,45 @@ function haversineKm(lat1, lng1, lat2, lng2) {
   return Number((R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a))).toFixed(2));
 }
 
+function sortByDistance(rows, lat, lng) {
+  return rows
+    .map(r => ({ ...r, distanceKm: haversineKm(lat, lng, r.lat, r.lng) }))
+    .sort((a, b) => (a.distanceKm ?? 999) - (b.distanceKm ?? 999));
+}
+
+// 만남 장소가 될 수 있는 곳: 좌표가 있는 경로당 (PRD RT-3)
+function meetingVenues(facilities) {
+  return facilities.filter(f => f.category === 'venue' && f.lat != null && f.lng != null);
+}
+
+// 데모 기준점에서 가장 가까운 만남 장소 (대화 기본 장소)
+function defaultVenue(facilities) {
+  const c = publicData.DEMO_CENTER;
+  return sortByDistance(meetingVenues(facilities), c.lat, c.lng)[0];
+}
+
+function fetchFacilities() {
+  return publicData.listFacilities();
+}
+
+function withinRange(helper, venue) {
+  if (!venue) return false;
+  const d = haversineKm(helper.lat, helper.lng, venue.lat, venue.lng);
+  return d != null && d <= MAX_HELPER_DISTANCE_KM;
+}
+
+// 필수 조건(인증·승인·시간·3km·기술·안전)을 모두 맞춰야 수락·추천 대상이 된다.
 function isEligible(helper, reqItem) {
-  if (['P1','P2'].includes(reqItem.priority) ||
+  if (['P1', 'P2'].includes(reqItem.priority) ||
       (reqItem.summary_note && !evaluateSafety(reqItem.summary_note).allowed)) return false;
   const hours = Array.isArray(helper?.hours) ? helper.hours : [];
-  const places = Array.isArray(helper?.places) ? helper.places : [];
   const skills = Array.isArray(helper?.skills) ? helper.skills : [];
   return Boolean(
     helper &&
     helper.verified &&
     helper.approval_status === 'approved' &&
     hours.includes(Number(reqItem.hour)) &&
-    places.includes(reqItem.venue) &&
+    withinRange(helper, publicData.getFacility(reqItem.venue)) &&
     skills.includes(reqItem.topic)
   );
 }
@@ -213,7 +229,7 @@ route('GET', 'health', async ({ store }) => {
     return json({ ok: true, service: 'IeumON Server API (Local Memory Mode)', supabaseConnected: false, time: now() });
   }
   try {
-    await store.facilities();
+    await store.helpers();
     return json({ ok: true, service: 'IeumON Supabase API', supabaseConnected: true, dbError: null, time: now() });
   } catch (err) {
     return json({ ok: false, service: 'IeumON Supabase API', supabaseConnected: false, dbError: err.message, time: now() });
@@ -284,17 +300,19 @@ route('POST', 'dialog', async ctx => {
   }
 
   try {
-    const facilities = await ctx.store.facilities();
+    const facilities = fetchFacilities();
+    const venueId = defaultVenue(facilities)?.id;
     const result = await runDialogTurn(
       { session, utterance: safety.redactedText, dayOptions: Array.isArray(dayOptions) ? dayOptions : [] },
       {
+        defaultVenueId: venueId,
         venueName: id => (facilities.find(f => f.id === id) || {}).name,
         makeCard: async s => {
           const aiResult = await analyzeWithAI(
             { ...safety, topic: s.topic, redactedText: s.history.join(' ') },
             { dayOptions }
           );
-          return { ...aiResult.card, topic: s.topic, suggestedDay: s.day, suggestedHour: s.hour, suggestedVenue: 'plaza' };
+          return { ...aiResult.card, topic: s.topic, suggestedDay: s.day, suggestedHour: s.hour, suggestedVenue: venueId };
         }
       }
     );
@@ -305,7 +323,7 @@ route('POST', 'dialog', async ctx => {
   }
 });
 
-// 2-1. 간단한 질문 안내
+// 2-1. 간단한 말로 설명하기 (AI 구어체 요약 안내)
 route('POST', 'quick-help', async ctx => {
   const { text = '' } = ctx.body;
   const role = ctx.role;
@@ -334,98 +352,109 @@ route('POST', 'quick-help', async ctx => {
   });
 });
 
-// 3. 공식서비스와 주변 기관 조회
+// 3. 공식서비스와 기관 조회 (공공데이터)
 route('GET', 'facilities', async ctx => {
   const { searchParams } = ctx.url;
   const area = searchParams.get('area');
   const category = searchParams.get('category');
-  const topic = searchParams.get('topic');
+  const kind = searchParams.get('kind');
   const lat = searchParams.get('lat');
   const lng = searchParams.get('lng');
-  let rows = await ctx.store.facilities();
+  let rows = fetchFacilities();
 
   if (area) rows = rows.filter(r => r.area === area);
   if (category) rows = rows.filter(r => r.category === category);
-  if (topic) rows = rows.filter(r => Array.isArray(r.supported_topics) && r.supported_topics.includes(topic));
-
-  if (lat != null && lng != null) {
-    rows = rows
-      .map(r => ({ ...r, distanceKm: haversineKm(Number(lat), Number(lng), r.lat, r.lng) }))
-      .sort((a, b) => (a.distanceKm ?? 999) - (b.distanceKm ?? 999));
-  }
+  if (kind) rows = rows.filter(r => r.kind === kind);
+  if (lat != null && lng != null) rows = sortByDistance(rows.filter(r => r.lat != null), Number(lat), Number(lng));
   return json({ facilities: rows });
 });
 
+// 안내 순서(PRD 10.3): 공식서비스 → 가까운 만남 장소(경로당) → 가까운 기관. 모두 출처·기준일 포함.
 route('GET', 'services', async ctx => {
   const { searchParams } = ctx.url;
   const topic = searchParams.get('topic');
-  const area = searchParams.get('area');
-  const lat = searchParams.get('lat');
-  const lng = searchParams.get('lng');
-  let rows = await ctx.store.facilities();
+  const lat = searchParams.get('lat') != null ? Number(searchParams.get('lat')) : publicData.DEMO_CENTER.lat;
+  const lng = searchParams.get('lng') != null ? Number(searchParams.get('lng')) : publicData.DEMO_CENTER.lng;
+  const facilities = fetchFacilities();
 
-  if (area) rows = rows.filter(r => r.area.includes(area) || r.street.includes(area));
-  if (topic) rows = rows.filter(r => !Array.isArray(r.supported_topics) || r.supported_topics.includes(topic));
-
-  rows = rows.map(r => ({
-    id: r.id,
-    name: r.name,
-    short: r.short || r.short_name || '',
-    area: r.area,
-    street: r.street,
-    phone: r.phone || '',
-    category: r.category,
-    supported_topics: r.supported_topics || [],
-    source: r.source || r.source_url || '',
-    distanceKm: (lat != null && lng != null) ? haversineKm(Number(lat), Number(lng), r.lat, r.lng) : null
-  }));
-
-  if (lat != null && lng != null) {
-    rows.sort((a, b) => (a.distanceKm ?? 999) - (b.distanceKm ?? 999));
-  }
+  const officialServices = topic ? publicData.findWelfareServices(topic, 3) : [];
+  const nearbyVenues = sortByDistance(meetingVenues(facilities), lat, lng).slice(0, 5);
+  const nearbyInstitutions = sortByDistance(
+    facilities.filter(f => f.category === 'institution' && f.lat != null), lat, lng
+  ).slice(0, 5);
 
   return json({
-    query: { topic: topic || null, area: area || null },
-    officialServices: rows.filter(r => r.category === 'official'),
-    nearbyVenues: rows.filter(r => r.category !== 'official'),
-    total: rows.length
+    query: { topic: topic || null, lat, lng },
+    officialServices,
+    nearbyVenues,
+    nearbyInstitutions,
+    total: officialServices.length + nearbyVenues.length + nearbyInstitutions.length
   });
 });
 
 // 4. 도움자 목록 조회
 route('GET', 'helpers', async ctx => json({ helpers: await ctx.store.helpers() }));
 
-// 5. 후보 선별과 추천 (P1·P2는 추천하지 않음, 상위 3명)
+// 5. 후보 선별과 추천 결과 처리 (위험도·인증·승인·3km·시간 확인 후 PRD 9.2 점수순 상위 3명)
 route('POST', 'recommendations', async ctx => {
-  const { topic, priority = 'P3', venue, hour, day, limit = 3 } = ctx.body;
+  const { topic, venue, hour, day, limit = 3 } = ctx.body;
 
+  // P1/P2 위험도는 봉사자 추천을 절대 수행하지 않음
   const rejection = checkSubmission(ctx.body);
-  if (rejection) {
-    const denied = { ...rejection, allowed: false, recommendations: [] };
-    return json(denied, 403);
-  }
+  if (rejection) return json({ ...rejection, allowed: false, recommendations: [] }, 403);
 
-  const [helpers, facilities] = await Promise.all([ctx.store.helpers(), ctx.store.facilities()]);
+  const helpers = await ctx.store.helpers();
+  const facilities = fetchFacilities();
   const targetVenue = facilities.find(f => f.id === venue);
+  if (!targetVenue) return json({ error: '만남 장소를 확인해 주세요.', allowed: false, recommendations: [] }, 400);
   const reqItem = { topic, venue, hour: Number(hour), day };
 
-  const candidates = helpers
-    .filter(h => isEligible(h, reqItem))
-    .map(h => {
-      const dist = targetVenue ? haversineKm(h.lat, h.lng, targetVenue.lat, targetVenue.lng) : null;
-      return {
-        id: h.id,
-        name: h.name,
-        verified: h.verified,
-        approval_status: h.approval_status,
-        distanceKm: dist,
-        reason: `${targetVenue ? targetVenue.name : venue} · ${hour}시 활동 가능 · ${topic} 지원`
-      };
-    })
-    .sort((a, b) => (a.distanceKm ?? 999) - (b.distanceKm ?? 999))
-    .slice(0, Math.min(Number(limit) || 3, 3));
+  // 1) 서버 필수 조건으로 거른 뒤 2) PRD 9.2 점수순으로 최대 3명 (RT-4, RT-5)
+  const eligible = helpers.filter(h => isEligible(h, reqItem));
+  const hh = String(Number(hour)).padStart(2, '0');
+  let ranked;
+  try {
+    ranked = rankHelpers(
+      {
+        id: 'preview', type: topic === 'companion' ? 'companion' : 'digital', risk: 'medium',
+        place: { lat: targetVenue.lat, lng: targetVenue.lng },
+        desiredStart: `${day}T${hh}:00:00+09:00`
+      },
+      eligible.map(h => ({
+        id: h.id, certification: h.certification || 'idOnly', certificationValid: true,
+        types: ['digital', 'companion'], experienced: h.experienced || [],
+        base: { lat: h.lat, lng: h.lng },
+        availability: (h.hours || []).map(x => {
+          const t = String(x).padStart(2, '0');
+          return { start: `${day}T${t}:00:00+09:00`, end: `${day}T${t}:59:59+09:00` };
+        }),
+        restricted: false
+      })),
+      { limit: Math.min(Number(limit) || 3, 3) }
+    );
+  } catch (e) {
+    if (e instanceof MatchNotAllowedError) return json({ allowed: false, error: e.message, recommendations: [] }, 403);
+    throw e;
+  }
+  const byId = new Map(eligible.map(h => [h.id, h]));
+  const candidates = ranked.map(r => ({
+    id: r.helperId,
+    name: byId.get(r.helperId).name,
+    verified: true,
+    approval_status: 'approved',
+    score: r.total,
+    distanceKm: Number(r.distanceKm.toFixed(2)),
+    reason: r.reason
+  }));
 
-  return json({ allowed: true, totalEligible: candidates.length, recommendations: candidates });
+  // RT-6: 후보가 없으면 숨기지 않고 알린다. 화면은 공식서비스·기관 안내(/api/services)로 이어 간다.
+  return json({
+    allowed: true,
+    totalEligible: candidates.length,
+    recommendations: candidates,
+    unmatched: candidates.length === 0,
+    message: candidates.length === 0 ? '지금 맞는 도움자가 없어요. 공식서비스와 가까운 기관을 먼저 안내해 드릴게요.' : undefined
+  });
 });
 
 // 6. 요청 목록 조회
@@ -446,18 +475,18 @@ route('GET', 'requests', async ctx => {
   const available = all.filter(t =>
     t.state === 'open' &&
     isEligible(helper, t) &&
-    !mine.some(o => o.day === t.day && o.hour === t.hour && ACTIVE_STATES.has(o.state))
+    !mine.some(o => o.day === t.day && o.hour === t.hour && ACTIVE_STATES.includes(o.state))
   );
   return json({ mine, available });
 });
 
-// 7. 도움 요청 생성
+// 7. 도움 요청 생성. 공식서비스·기관으로 해결되면(route=official|venue) 연락처와 신청방법을 돌려주고 요청을 마친다.
 route('POST', 'requests', async ctx => {
   const deny = requireRole(ctx, ['user']);
   if (deny) return deny;
   const store = ctx.store;
   const role = ctx.role;
-  const { id, topic, priority = 'P3', day, hour, venue, summary_note = '', rawText = '' } = ctx.body;
+  const { id, topic, priority = 'P3', day, hour, venue, summary_note = '' } = ctx.body;
 
   const denied = checkSubmission(ctx.body);
   if (denied) {
@@ -472,14 +501,30 @@ route('POST', 'requests', async ctx => {
     if (existing) return json(existing);
   }
 
-  const facilities = await store.facilities();
+  const facilities = fetchFacilities();
   const helpers = await store.helpers();
   if (!facilities.find(f => f.id === venue) || !VALID_TOPICS.has(topic) || !day || !VALID_TIMES.has(Number(hour))) {
     return json({ error: '선택 항목을 확인해 주세요.' }, 400);
   }
 
-  const all = await store.requests();
-  const dup = all.find(r => r.day === day && r.hour === Number(hour) && ACTIVE_STATES.has(r.state));
+  // PRD 5장 6~7단계: 공식서비스·기관으로 해결되면 연락처와 신청방법을 보여 주고 요청을 마친다.
+  // 도움자 찾기(route=helper)는 맞는 곳이 없거나 요청자가 원할 때만 들어온다.
+  const routeKind = normalizeRoute(ctx.body.route);
+  if (routeKind !== 'helper') {
+    const targetId = String(ctx.body.targetId || venue || '');
+    const target = routeKind === 'official'
+      ? (publicData.findWelfareServices(topic, 5).find(s => s.id === targetId) || facilities.find(f => f.id === targetId && f.category === 'official'))
+      : facilities.find(f => f.id === targetId);
+    if (!target) return json({ error: '선택 항목을 확인해 주세요.' }, 400);
+    const created = await store.createRequest({
+      id, topic, priority, day, hour: Number(hour), venue,
+      state: CLOSED_STATE, helper: null, owner_done: 0, helper_done: 0, summary_note: redactedNote
+    });
+    await writeLog(store, role, 'close_official', id, `route=${routeKind}, topic=${topic}, target=${targetId}`);
+    return json({ ...created, closure: buildClosure(routeKind, target) }, 201);
+  }
+
+  const dup = await store.activeAt(day, Number(hour));
   if (dup) return json({ error: '이미 같은 시간에 신청했어요. 다른 시간을 골라 주세요.' }, 409);
 
   const reqObj = { id, topic, priority, day, hour: Number(hour), venue };
@@ -493,7 +538,7 @@ route('POST', 'requests', async ctx => {
   return json(created, 201);
 });
 
-// 8. 매칭과 활동 상태 관리
+// 8. 매칭과 활동 상태 관리 (수락 / 체크인 / 중단 / 재개 / 양쪽 완료 확인 / 취소)
 route('POST', 'requests/:id/accept', async ctx => {
   const deny = requireRole(ctx, ['helper']);
   if (deny) return deny;
@@ -606,7 +651,7 @@ route('POST', 'requests/:id/cancel', async ctx => {
   const id = ctx.params.id;
 
   const item = await store.getRequest(id);
-  if (!item || !ACTIVE_STATES.has(item.state) || item.owner_done || item.helper_done) {
+  if (!item || !ACTIVE_STATES.includes(item.state) || item.owner_done || item.helper_done) {
     return json({ error: '취소할 수 없는 상태예요.' }, 409);
   }
   const updated = await store.patchRequest(id, { state: 'cancelled', updated_at: now() });
