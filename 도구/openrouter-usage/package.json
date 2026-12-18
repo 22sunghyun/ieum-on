@@ -1,0 +1,12 @@
+{
+  "name": "openrouter-usage",
+  "displayName": "OpenRouter 사용량",
+  "publisher": "local",
+  "version": "0.0.1",
+  "engines": { "vscode": "^1.90.0" },
+  "main": "./extension.js",
+  "activationEvents": ["onStartupFinished"],
+  "contributes": {
+    "commands": [{ "command": "openrouterUsage.refresh", "title": "OpenRouter 사용량 새로고침" }]
+  }
+}
