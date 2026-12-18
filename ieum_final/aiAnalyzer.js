@@ -37,6 +37,18 @@ const TOPIC_CATALOG = {
     ],
     caution: '진료 기록·건강정보 등 민감한 의료 내용은 최소한으로만 다루세요.'
   },
+  companion: {
+    topic: 'companion',
+    label: '말동무',
+    title: '말동무와 이야기 나누기',
+    scope: '공공장소에서 이야기를 나누는 만남이에요. 집 방문이나 금전 거래는 하지 않아요.',
+    steps: [
+      '약속한 장소에서 도움자를 만나 인사해요.',
+      '편안한 주제로 이야기를 나눠요.',
+      '약속한 시간이 끝나면 함께 마무리해요.'
+    ],
+    caution: '계좌·비밀번호 같은 개인정보나 돈 이야기는 나누지 않아요.'
+  },
   phone: {
     topic: 'phone',
     label: '스마트폰 사용',
@@ -51,7 +63,7 @@ const TOPIC_CATALOG = {
   }
 };
 
-const VALID_TOPICS = new Set(['auth', 'welfare', 'booking', 'phone']);
+const VALID_TOPICS = new Set(['auth', 'welfare', 'booking', 'phone', 'companion']);
 const VALID_PRIORITIES = new Set(['P1', 'P2', 'P3']);
 const VALID_VENUES = new Set(['plaza', 'station', 'green']);
 const VALID_HOURS = new Set([10, 11, 14, 16]);
@@ -202,7 +214,7 @@ async function analyzeWithAI(safetyResult, options = {}) {
           {
             role: 'system',
             content:
-              '너는 고령자·디지털 취약계층을 돕는 이음ON 과제카드 생성기다. 반드시 JSON 객체만 반환하라. 키: topic("auth"|"welfare"|"booking"|"phone"), priority("P3"), cardTitle(문자열), scope(문자열), steps(문자열 배열 3개), caution(문자열), suggestedHour(10|11|14|16), suggestedVenue("plaza"|"station"|"green"). 개인정보나 금융대리는 절대 포함하지 마라.'
+              '너는 고령자·디지털 취약계층을 돕는 이음ON 과제카드 생성기다. 반드시 JSON 객체만 반환하라. 키: topic("auth"|"welfare"|"booking"|"phone"|"companion"), priority("P3"), cardTitle(문자열), scope(문자열), steps(문자열 배열 3개), caution(문자열), suggestedHour(10|11|14|16), suggestedVenue("plaza"|"station"|"green"). 개인정보나 금융대리는 절대 포함하지 마라.'
           },
           {
             role: 'user',
@@ -259,6 +271,7 @@ const SPOKEN_FALLBACKS = {
   auth: '본인인증을 하시려면 화면에서 통신사나 인증 방법을 누르시고, 문자로 온 인증번호를 직접 입력하시면 됩니다. 인증번호나 비밀번호는 남에게 알려주지 마세요.',
   welfare: '복지 신청은 정부24나 복지로 메뉴에 들어가서 안내대로 순서대로 눌러 보시면 됩니다. 신청 전에는 주민등록번호나 계좌번호가 화면에 보이지 않게 조심하세요.',
   booking: '병원 예약은 병원 앱이나 안내 화면에서 진료과와 날짜를 차례로 고르시면 됩니다. 예약이 끝났는지 화면에서 한 번만 확인해 주세요.',
+  companion: '이야기 나눌 분이 필요하시군요. 가까운 공공장소에서 도움자와 편하게 이야기 나눌 수 있도록 약속을 잡아 드릴게요.',
   phone: '스마트폰 설정이나 앱 화면에서 글자 크기나 소리를 먼저 조절해 보세요. 잘 안 되시면 천천히 한 단계씩 눌러 보시면 됩니다.'
 };
 
