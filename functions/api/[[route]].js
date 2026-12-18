@@ -7,7 +7,7 @@
 import safetyModule from '../../ieum_final/safety.js';
 import aiModule from '../../ieum_final/aiAnalyzer.js';
 
-const { evaluateSafety, redactPII } = safetyModule;
+const { evaluateSafety, redactPII, checkSubmission } = safetyModule;
 const { analyzeWithAI, explainSimplyWithAI } = aiModule;
 
 // aiAnalyzer.js는 process.env를 읽는다. Workers에는 process가 없을 수 있어서 빈 객체로 채운다.
@@ -165,6 +165,8 @@ function haversineKm(lat1, lng1, lat2, lng2) {
 }
 
 function isEligible(helper, reqItem) {
+  if (['P1','P2'].includes(reqItem.priority) ||
+      (reqItem.summary_note && !evaluateSafety(reqItem.summary_note).allowed)) return false;
   const hours = Array.isArray(helper?.hours) ? helper.hours : [];
   const places = Array.isArray(helper?.places) ? helper.places : [];
   const skills = Array.isArray(helper?.skills) ? helper.skills : [];
@@ -236,6 +238,7 @@ route('POST', 'analyze', async ctx => {
       priority: safety.priority,
       tel: safety.tel,
       telLabel: safety.telLabel,
+      guidance: safety.guidance,
       reason: safety.reason,
       advice: safety.advice,
       safety
@@ -273,6 +276,7 @@ route('POST', 'quick-help', async ctx => {
       kind: safety.kind,
       tel: safety.tel,
       telLabel: safety.telLabel,
+      guidance: safety.guidance,
       spokenExplanation: `${safety.reason} ${safety.advice}`
     });
   }
@@ -352,12 +356,10 @@ route('GET', 'helpers', async ctx => json({ helpers: await ctx.store.helpers() }
 route('POST', 'recommendations', async ctx => {
   const { topic, priority = 'P3', venue, hour, day, limit = 3 } = ctx.body;
 
-  if (priority === 'P1' || priority === 'P2') {
-    return json({
-      allowed: false,
-      reason: '긴급(P1) 또는 차단(P2) 요청은 도움자 추천 대상이 아닙니다.',
-      recommendations: []
-    });
+  const rejection = checkSubmission(ctx.body);
+  if (rejection) {
+    const denied = { ...rejection, allowed: false, recommendations: [] };
+    return json(denied, 403);
   }
 
   const [helpers, facilities] = await Promise.all([ctx.store.helpers(), ctx.store.facilities()]);
@@ -414,15 +416,13 @@ route('POST', 'requests', async ctx => {
   const role = ctx.role;
   const { id, topic, priority = 'P3', day, hour, venue, summary_note = '', rawText = '' } = ctx.body;
 
-  if (rawText) {
-    const safety = evaluateSafety(rawText);
-    if (safety.kind === 'urgent' || safety.kind === 'blocked') {
-      await writeLog(store, role, 'blocked_create', id, `rule=${safety.ruleCode}`);
-      return json({ error: safety.reason, ruleCode: safety.ruleCode, tel: safety.tel }, 400);
-    }
+  const denied = checkSubmission(ctx.body);
+  if (denied) {
+    await writeLog(store, role, 'blocked_create', null, 'rule=' + (denied.ruleCode || 'invalid'));
+    return json(denied, 403);
   }
 
-  const redactedNote = redactPII(String(summary_note || rawText || '')).redactedText.slice(0, 180);
+  const redactedNote = redactPII(String(summary_note || '')).redactedText.slice(0, 180);
 
   if (id) {
     const existing = await store.getRequest(id);

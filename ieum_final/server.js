@@ -11,7 +11,7 @@ require('dotenv').config();
 const express = require('express');
 const cors = require('cors');
 const { createClient } = require('@supabase/supabase-js');
-const { evaluateSafety, redactPII } = require('./safety');
+const { evaluateSafety, redactPII, checkSubmission } = require('./safety');
 const { analyzeWithAI, explainSimplyWithAI } = require('./aiAnalyzer');
 
 const app = express();
@@ -98,6 +98,8 @@ function haversineKm(lat1, lng1, lat2, lng2) {
 }
 
 function isEligible(helper, reqItem) {
+  if (['P1','P2'].includes(reqItem.priority) ||
+      (reqItem.summary_note && !evaluateSafety(reqItem.summary_note).allowed)) return false;
   const hours = Array.isArray(helper?.hours) ? helper.hours : [];
   const places = Array.isArray(helper?.places) ? helper.places : [];
   const skills = Array.isArray(helper?.skills) ? helper.skills : [];
@@ -190,6 +192,7 @@ app.post('/api/analyze', async (req, res) => {
       priority: safety.priority,
       tel: safety.tel,
       telLabel: safety.telLabel,
+      guidance: safety.guidance,
       reason: safety.reason,
       advice: safety.advice,
       safety
@@ -229,6 +232,7 @@ app.post('/api/quick-help', async (req, res) => {
       kind: safety.kind,
       tel: safety.tel,
       telLabel: safety.telLabel,
+      guidance: safety.guidance,
       spokenExplanation: `${safety.reason} ${safety.advice}`
     });
   }
@@ -318,12 +322,10 @@ app.post('/api/recommendations', async (req, res) => {
     const { topic, priority = 'P3', venue, hour, day, limit = 3 } = req.body || {};
 
     // P1/P2 위험도는 봉사자 추천을 절대 수행하지 않음
-    if (priority === 'P1' || priority === 'P2') {
-      return res.json({
-        allowed: false,
-        reason: '긴급(P1) 또는 차단(P2) 요청은 도움자 추천 대상이 아닙니다.',
-        recommendations: []
-      });
+    const rejection = checkSubmission(req.body || {});
+    if (rejection) {
+      const denied = { ...rejection, allowed: false, recommendations: [] };
+      return res.status(403).json(denied);
     }
 
     const [helpers, facilities] = await Promise.all([fetchHelpers(), fetchFacilities()]);
@@ -390,15 +392,13 @@ app.post('/api/requests', requireRole(['user']), async (req, res) => {
   const role = req.actorRole;
   const { id, topic, priority = 'P3', day, hour, venue, summary_note = '', rawText = '' } = req.body || {};
 
-  if (rawText) {
-    const safety = evaluateSafety(rawText);
-    if (safety.kind === 'urgent' || safety.kind === 'blocked') {
-      await writeLog(role, 'blocked_create', id, `rule=${safety.ruleCode}`);
-      return res.status(400).json({ error: safety.reason, ruleCode: safety.ruleCode, tel: safety.tel });
-    }
+  const denied = checkSubmission(req.body || {});
+  if (denied) {
+    await writeLog(role, 'blocked_create', null, 'rule=' + (denied.ruleCode || 'invalid'));
+    return res.status(403).json(denied);
   }
 
-  const redactedNote = redactPII(String(summary_note || rawText || '')).redactedText.slice(0, 180);
+  const redactedNote = redactPII(String(summary_note || '')).redactedText.slice(0, 180);
   const facilities = await fetchFacilities();
   const helpers = await fetchHelpers();
 
