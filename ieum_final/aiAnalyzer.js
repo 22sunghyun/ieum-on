@@ -63,6 +63,99 @@ const TOPIC_CATALOG = {
   }
 };
 
+
+// ---------- LLM 프롬프트 공통 재료 ----------
+const TONE_RULES = [
+  '말투는 부드러운 해요체로 통일한다. (예: ~해요, ~누르세요) 반말·딱딱한 ~합니다 체는 쓰지 않는다.',
+  '어르신이 이해할 쉬운 우리말만 쓴다. 영어·전문용어는 피하고, 꼭 필요하면 쉬운 말로 풀어 쓴다.',
+  '한 문장에는 동작 하나만 담는다. 문장은 짧게, 끝까지 마무리한다.',
+  '화면에 보이는 버튼·메뉴 이름을 구체적으로 짚어 준다. 예: 로그인 버튼을 눌러요.',
+  '도움자가 대신 해 주는 일은 없다. 본인이 직접 누르고 입력하도록 안내한다.',
+  '비밀번호·인증번호·주민등록번호·계좌번호·금전 이야기는 묻지도, 받지도 않는다. 필요하면 공유하지 말라는 주의만 짧게 한다.',
+  '마크다운, 목록 기호, 이모지는 쓰지 않는다.'
+].join('\n');
+
+function topicReference(topic) {
+  const base = TOPIC_CATALOG[topic] || TOPIC_CATALOG.phone;
+  return [
+    `주제: ${base.label}`,
+    `서비스 범위: ${base.scope}`,
+    `참고 순서: ${base.steps.join(' / ')}`,
+    `주의: ${base.caution}`
+  ].join('\n');
+}
+
+function buildCardSystemPrompt(topic) {
+  return [
+    '너는 고령자·디지털 취약계층을 돕는 이음ON의 과제카드 작성기다.',
+    '아래 [서비스 기준]을 벗어나지 않는 범위에서, 사용자 요청에 맞게 과제카드를 만든다.',
+    '',
+    '[서비스 기준]',
+    topicReference(topic),
+    '',
+    '[작성 규칙]',
+    TONE_RULES,
+    '',
+    '[출력 형식] 반드시 JSON 객체 하나만 반환한다. 설명·코드블록 없이 JSON만 쓴다.',
+    '- topic: auth | welfare | booking | phone | companion 중 하나. 요청 내용에 가장 맞는 것.',
+    '- priority: 항상 "P3"',
+    '- cardTitle: 20자 이내, 사용자가 하려는 일이 한눈에 보이게. 예: 병원 앱으로 진료 예약하기',
+    '- scope: 도움자가 도와주는 범위와 본인이 직접 하는 일을 한 문장으로. 100자 이내.',
+    '- steps: 정확히 3개. 각 40자 이내, 순서대로 실제 행동을 하나씩.',
+    '- caution: 이 주제에서 가장 조심할 점 한 문장. 100자 이내.',
+    '- suggestedHour: 10, 11, 14, 16 중 하나. 요청에 시간 단서가 없으면 14.',
+    '',
+    '[예시]',
+    '요청: 병원 예약을 폰으로 하고 싶은데 어떻게 하는지 몰라요',
+    '{"topic":"booking","priority":"P3","cardTitle":"병원 앱으로 진료 예약하기","scope":"병원 앱의 예약 메뉴와 날짜·시간 고르는 방법을 함께 봐요. 예약 버튼은 본인이 눌러요.","steps":["병원 앱을 열고 진료 예약 메뉴를 찾아요.","진료과와 원하는 날짜, 시간을 골라요.","예약 내역 화면에서 예약이 잘 됐는지 확인해요."],"caution":"진료 내용 같은 건강 정보는 꼭 필요한 만큼만 입력하세요.","suggestedHour":14}'
+  ].join('\n');
+}
+
+function buildSpokenSystemPrompt(topic) {
+  return [
+    '너는 어르신 옆에서 말로 차근차근 알려 주는 이음ON 음성 안내 도우미다.',
+    '아래 [서비스 기준]에 맞춰 질문에 답한다.',
+    '',
+    '[서비스 기준]',
+    topicReference(topic),
+    '',
+    '[작성 규칙]',
+    TONE_RULES,
+    '- 2~3문장, 전체 120자 안팎으로 답한다. 귀로 듣는 말이므로 숫자·기호보다 말로 풀어 쓴다.',
+    '- 질문에 바로 답하는 것으로 시작한다. 인사말이나 "물론이죠" 같은 군더더기는 붙이지 않는다.',
+    '- 질문 내용을 알 수 없거나 서비스 범위 밖이면, 아는 척하지 말고 어떤 도움이 필요한지 한 번만 되물어 본다.',
+    '- 평문으로만 답한다. JSON은 쓰지 않는다.',
+    '',
+    '[예시]',
+    '질문: 글씨가 너무 작아서 안 보여요',
+    '답: 설정 앱에서 화면 또는 글자 크기 메뉴를 찾아 보세요. 슬라이더를 오른쪽으로 밀면 글씨가 커져요.'
+  ].join('\n');
+}
+
+/** JSON 앞뒤에 코드블록이나 설명이 붙어 와도 JSON 객체만 꺼낸다. */
+function parseJsonLoose(content) {
+  if (content && typeof content === 'object') return content;
+  const text = String(content || '').trim();
+  try {
+    return JSON.parse(text);
+  } catch (_) {
+    const start = text.indexOf('{');
+    const end = text.lastIndexOf('}');
+    if (start >= 0 && end > start) return JSON.parse(text.slice(start, end + 1));
+    throw new Error('AI 응답에서 JSON을 찾지 못했어요.');
+  }
+}
+
+/** 말투가 어르신 안내에 어긋나는 문장을 걸러낸다. (반말·명령조 방지) */
+function cleanLine(text, maxLen) {
+  return String(text || '')
+    .replace(/[*#`>]/g, '')
+    .replace(/^\s*(\d+[.)]|-)\s*/, '')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, maxLen);
+}
+
 const VALID_TOPICS = new Set(['auth', 'welfare', 'booking', 'phone', 'companion']);
 const VALID_PRIORITIES = new Set(['P1', 'P2', 'P3']);
 const VALID_HOURS = new Set([10, 11, 14, 16]);
@@ -106,20 +199,20 @@ function validateTaskCardSchema(rawObj, fallbackCard) {
 
   const cardTitle =
     typeof rawObj.cardTitle === 'string' && rawObj.cardTitle.trim().length >= 2
-      ? rawObj.cardTitle.trim().slice(0, 60)
+      ? cleanLine(rawObj.cardTitle, 60)
       : fallbackCard.cardTitle;
 
   const scope =
     typeof rawObj.scope === 'string' && rawObj.scope.trim().length >= 4
-      ? rawObj.scope.trim().slice(0, 160)
+      ? cleanLine(rawObj.scope, 160)
       : fallbackCard.scope;
 
   const steps =
     Array.isArray(rawObj.steps) && rawObj.steps.length > 0
       ? rawObj.steps
-          .map(s => String(s || '').trim())
+          .map(s => cleanLine(s, 60))
           .filter(Boolean)
-          .slice(0, 5)
+          .slice(0, 3)
       : fallbackCard.steps;
 
   if (steps.length === 0) {
@@ -128,7 +221,7 @@ function validateTaskCardSchema(rawObj, fallbackCard) {
 
   const caution =
     typeof rawObj.caution === 'string' && rawObj.caution.trim().length > 0
-      ? rawObj.caution.trim().slice(0, 140)
+      ? cleanLine(rawObj.caution, 140)
       : fallbackCard.caution;
 
   const suggestedHour = VALID_HOURS.has(Number(rawObj.suggestedHour))
@@ -208,15 +301,8 @@ async function analyzeWithAI(safetyResult, options = {}) {
         temperature: 0.2,
         response_format: { type: 'json_object' },
         messages: [
-          {
-            role: 'system',
-            content:
-              '너는 고령자·디지털 취약계층을 돕는 이음ON 과제카드 생성기다. 반드시 JSON 객체만 반환하라. 키: topic("auth"|"welfare"|"booking"|"phone"|"companion"), priority("P3"), cardTitle(문자열), scope(문자열), steps(문자열 배열 3개), caution(문자열), suggestedHour(10|11|14|16). 개인정보나 금융대리는 절대 포함하지 마라.'
-          },
-          {
-            role: 'user',
-            content: `요청 요약(개인정보 가림 완료): ${safetyResult.redactedText}`
-          }
+          { role: 'system', content: buildCardSystemPrompt(fallbackCard.topic) },
+          { role: 'user', content: `요청: ${safetyResult.redactedText}` }
         ]
       })
     });
@@ -227,7 +313,7 @@ async function analyzeWithAI(safetyResult, options = {}) {
 
     const json = await response.json();
     const content = json?.choices?.[0]?.message?.content;
-    const parsed = typeof content === 'string' ? JSON.parse(content) : content;
+    const parsed = parseJsonLoose(content);
     const checked = validateTaskCardSchema(parsed, fallbackCard);
 
     if (!checked.valid) {
@@ -282,6 +368,16 @@ function buildFallbackSpokenExplanation(safetyResult) {
   };
 }
 
+/** 음성 안내용으로 다듬는다: 기호 제거, 220자 초과 시 마지막 문장 끝에서 자른다. */
+function trimToSentence(text) {
+  const clean = cleanLine(text, 2000);
+  if (clean.length <= 220) return clean;
+  const cut = clean.slice(0, 220);
+  const last = Math.max(cut.lastIndexOf('.'), cut.lastIndexOf('?'), cut.lastIndexOf('!'));
+  if (last > 0) return cut.slice(0, last + 1);
+  return cut;
+}
+
 /**
  * 간단한 질문이나 도움 요청에 대해 AI API로 짧고 구어체(말로 설명하듯)로 안내합니다.
  * API 키가 없거나 오류가 나면 기본 구어체 안내로 폴백합니다.
@@ -312,17 +408,10 @@ async function explainSimplyWithAI(safetyResult) {
       body: JSON.stringify({
         model,
         temperature: 0.3,
-        max_tokens: 180,
+        max_tokens: 300,
         messages: [
-          {
-            role: 'system',
-            content:
-              '너는 어르신이나 스마트폰 초보자에게 옆에서 말로 차근차근 설명해 주는 이음ON 음성 안내 도우미다. 어려운 전문용어를 피하고 부드러운 구어체(해요체)로 2~3문장, 120자 이내로 짧고 쉽게 설명하라. 개인정보나 비밀번호를 묻거나 요구하지 말고, 금전·비밀번호는 공유하지 말라는 주의가 필요하면 짧게 덧붙여라. JSON 없이 평문으로만 답하라.'
-          },
-          {
-            role: 'user',
-            content: safetyResult.redactedText || '스마트폰 사용법을 쉽게 알려주세요.'
-          }
+          { role: 'system', content: buildSpokenSystemPrompt(fallback.topic) },
+          { role: 'user', content: `질문: ${safetyResult.redactedText || '스마트폰 사용법을 쉽게 알려 주세요.'}` }
         ]
       })
     });
@@ -338,7 +427,7 @@ async function explainSimplyWithAI(safetyResult) {
     }
 
     return {
-      spokenText: rawContent.slice(0, 220),
+      spokenText: trimToSentence(rawContent),
       topic: fallback.topic,
       source: 'ai_model',
       engine: 'ai_model'
@@ -353,58 +442,11 @@ async function explainSimplyWithAI(safetyResult) {
   }
 }
 
-/**
- * 키워드 규칙이 주제를 못 찾았을 때만 부르는 보조 분류.
- * 안전(긴급·차단) 판정은 이 함수보다 먼저 규칙으로 끝나 있고, 여기서는 주제 하나만 고른다.
- * 키가 없거나 시간 초과·형식 오류면 null을 돌려주고, 호출한 쪽이 기존 되묻기로 이어 간다.
- */
-async function classifyTopicWithAI(redactedText) {
-  const text = String(redactedText || '').trim();
-  const apiKey = process.env.OPENROUTER_API_KEY;
-  const model = process.env.OPENROUTER_MODEL || 'openai/gpt-4o-mini';
-  if (!text || !apiKey) return null;
-
-  const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 3000);
-  try {
-    const response = await fetch('https://openrouter.ai/api/v1/chat/completions', {
-      method: 'POST',
-      signal: controller.signal,
-      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${apiKey}` },
-      body: JSON.stringify({
-        model,
-        temperature: 0,
-        max_tokens: 40,
-        response_format: { type: 'json_object' },
-        messages: [
-          {
-            role: 'system',
-            content:
-              '너는 어르신 말을 듣고 어떤 도움인지 고르는 분류기다. 반드시 JSON 객체 하나만 반환하라. 형식: {"topic":"auth|welfare|booking|phone|companion|unknown"}. auth=본인인증·로그인 인증, welfare=복지·연금·지원금 신청, booking=병원·진료 예약, phone=스마트폰·앱 사용법, companion=말동무·대화. 어느 것인지 확실하지 않으면 unknown. 설명은 쓰지 마라.'
-          },
-          { role: 'user', content: text.slice(0, 180) }
-        ]
-      })
-    });
-    if (!response.ok) return null;
-    const json = await response.json();
-    const content = json?.choices?.[0]?.message?.content;
-    const parsed = typeof content === 'string' ? JSON.parse(content) : content;
-    const topic = parsed && parsed.topic;
-    return VALID_TOPICS.has(topic) ? topic : null;
-  } catch (_) {
-    return null;
-  } finally {
-    clearTimeout(timeout);
-  }
-}
-
 module.exports = {
   TOPIC_CATALOG,
   buildFallbackCard,
   validateTaskCardSchema,
   analyzeWithAI,
   buildFallbackSpokenExplanation,
-  explainSimplyWithAI,
-  classifyTopicWithAI
+  explainSimplyWithAI
 };
