@@ -61,3 +61,17 @@ test('어르신 말투: 카톡·키오스크·적적해', async () => {
     assert.strictEqual(r.kind, 'say', t);
   }
 });
+
+test('"가려고"는 피부과가 아니고 "가려워서"는 피부과다', () => {
+  assert.strictEqual(deptOf('병원 좀 가려고'), null);
+  assert.strictEqual(deptOf('병원 가려고 하는데'), null);
+  assert.strictEqual(deptOf('피부가 가려워서 병원 가려고').label, '피부과');
+});
+
+test('"아이고" 같은 감탄사는 아동 돌봄으로 막지 않는다', () => {
+  const safety = require('./safety');
+  for (const t of ['아이고 허리가 쑤셔가지고 병원 가야 되는디 혼자 못 가것어', '아이구 무릎이야 혼자는 못 가겠어', '아이참 병원 가기 힘들어']) {
+    assert.ok(safety.evaluateSafety(t).allowed, t);
+  }
+  assert.ok(!safety.evaluateSafety('아이고 우리 애기 좀 혼자 봐 줄 사람 있어요?').allowed);
+});

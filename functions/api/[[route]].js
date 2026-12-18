@@ -221,9 +221,29 @@ function isEligible(helper, reqItem) {
   );
 }
 
+// 진료 시간(평일 9~17시, 한국 시간)인지. 병원 데이터에 진료시간이 없으므로 평일 낮으로 본다.
+function inClinicHours(d) {
+  const k = new Date(d.getTime() + 9 * 3600000);
+  const dow = k.getUTCDay(), h = k.getUTCHours();
+  return dow >= 1 && dow <= 5 && h >= 9 && h < 17;
+}
 // 지금부터 minutes분 뒤를 만남 시간으로 제안한다(한국 시간 기준 날짜·시).
-function meetPatch(minutes) {
-  const at = new Date(Date.now() + minutes * 60000);
+// 진료 시간 밖이면 다음 진료일 오전 10시로 미루고, prev(앞서 제안한 날짜·시)와 같은 시각이면 한 시간 옮긴다.
+function meetPatch(minutes, prev) {
+  let at = new Date(Date.now() + minutes * 60000);
+  if (!inClinicHours(at)) {
+    const k = new Date(at.getTime() + 9 * 3600000);
+    const day = new Date(Date.UTC(k.getUTCFullYear(), k.getUTCMonth(), k.getUTCDate(), 10));
+    const dow = k.getUTCDay(), h = k.getUTCHours();
+    if (!(dow >= 1 && dow <= 5 && h < 9)) day.setUTCDate(day.getUTCDate() + 1);
+    while ([0, 6].includes(day.getUTCDay())) day.setUTCDate(day.getUTCDate() + 1);
+    at = new Date(day.getTime() - 9 * 3600000);
+  }
+  const stamp = d => new Date(d.getTime() + 9 * 3600000).toISOString().slice(0, 13);
+  if (prev && prev.day != null && prev.hour != null && stamp(at) === `${prev.day}T${String(prev.hour).padStart(2, '0')}`) {
+    const later = new Date(at.getTime() + 3600000);
+    at = inClinicHours(later) ? later : new Date(at.getTime() - 3600000);
+  }
   const kst = new Date(at.getTime() + 9 * 3600000).toISOString();
   return { meet_at: at.toISOString(), day: kst.slice(0, 10), hour: Number(kst.slice(11, 13)) };
 }
@@ -672,7 +692,7 @@ route('POST', 'requests/:id/accept', async ctx => {
   if (!updated) return json({ error: '다른 봉사자가 먼저 수락했어요.' }, 409);
 
   await writeLog(store, role, 'accept', id, 'matched');
-  return json(updated);
+  return json((await withVenueNames([updated], ctx.env))[0]);
 });
 
 // 병원동행 시간 확인. 요청자가 앱이 제안한 시간에 응/아니로 답한다. time_ok: 0 첫 제안, 2 두 번째 제안, 1 확정, 3 도움자와 따로 정함
@@ -686,12 +706,12 @@ route('POST', 'requests/:id/time', async ctx => {
   }
   let patch;
   if (ctx.body.ok === true) patch = { time_ok: 1 };
-  else if (Number(item.time_ok) === 0) patch = { ...meetPatch(ESCORT_OFFSET_MIN * 2), time_ok: 2 };
+  else if (Number(item.time_ok) === 0) patch = { ...meetPatch(ESCORT_OFFSET_MIN * 2, item), time_ok: 2 };
   else patch = { time_ok: 3 };
   const updated = await store.patchRequest(item.id, { ...patch, updated_at: now() }, { state: 'paired' });
   if (!updated) return json({ error: '시간을 확인할 수 없는 상태예요.' }, 409);
   await writeLog(store, ctx.role, 'time_check', item.id, `ok=${ctx.body.ok === true}, time_ok=${patch.time_ok}`);
-  return json(updated);
+  return json((await withVenueNames([updated], ctx.env))[0]);
 });
 
 route('POST', 'requests/:id/checkin', async ctx => {
@@ -710,7 +730,7 @@ route('POST', 'requests/:id/checkin', async ctx => {
   if (!updated) return json({ error: '체크인할 수 없는 상태예요.' }, 409);
 
   await writeLog(store, role, 'checkin', id, `at=${time}`);
-  return json(updated);
+  return json((await withVenueNames([updated], ctx.env))[0]);
 });
 
 route('POST', 'requests/:id/pause', async ctx => {
@@ -748,7 +768,7 @@ route('POST', 'requests/:id/resume', async ctx => {
   if (!updated) return json({ error: '재개할 수 없는 상태예요.' }, 409);
 
   await writeLog(store, role, 'resume', id, `state=${nextState}`);
-  return json(updated);
+  return json((await withVenueNames([updated], ctx.env))[0]);
 });
 
 route('POST', 'requests/:id/confirm', async ctx => {
@@ -771,7 +791,7 @@ route('POST', 'requests/:id/confirm', async ctx => {
   if (!updated) return json({ error: '완료 확인을 할 수 없는 상태예요.' }, 409);
 
   await writeLog(store, role, 'confirm', id, `owner_done=${ownerDone}, helper_done=${helperDone}`);
-  return json(updated);
+  return json((await withVenueNames([updated], ctx.env))[0]);
 });
 
 route('POST', 'requests/:id/cancel', async ctx => {
